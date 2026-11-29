@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.primitiveaudio
 
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
+import com.vsevolodganin.clicktrack.soundlibrary.UserSoundFiles
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -27,11 +28,11 @@ import platform.CoreMedia.CMAudioFormatDescriptionGetStreamBasicDescription
 import platform.CoreMedia.CMBlockBufferCopyDataBytes
 import platform.CoreMedia.CMBlockBufferGetDataLength
 import platform.CoreMedia.CMSampleBufferGetDataBuffer
-import platform.Foundation.NSURL
 
 @SingleIn(ApplicationScope::class)
 @Inject
 actual class PrimitiveAudioExtractor(
+    private val userSoundFiles: UserSoundFiles,
     private val logger: Logger,
 ) {
 
@@ -41,7 +42,7 @@ actual class PrimitiveAudioExtractor(
         maxSeconds: Int,
     ): PrimitiveAudioData? {
         return try {
-            val url = NSURL.URLWithString(uri)
+            val url = userSoundFiles.resolve(uri)
                 ?: run {
                     logger.logError(TAG, "Failed to create NSURL from $uri")
                     return null
