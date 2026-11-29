@@ -63,12 +63,8 @@ jobs:
 
           echo "SIGNING_KEYCHAIN_PATH=$keychain_path" >> "$GITHUB_ENV"
           echo "PROVISIONING_PROFILE_UUID=$profile_uuid" >> "$GITHUB_ENV"
-      - name: Generate dummy framework
-        run: ./gradlew :multiplatform:generateDummyFramework
       - name: Install pods
-        run: |
-          cd ios-app
-          pod install --repo-update
+        run: ./gradlew :multiplatform:podInstall
       - name: Archive iOS app
         run: >
           xcodebuild
