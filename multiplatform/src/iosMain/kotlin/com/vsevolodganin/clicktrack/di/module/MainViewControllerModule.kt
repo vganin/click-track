@@ -2,10 +2,14 @@ package com.vsevolodganin.clicktrack.di.module
 
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.window.ComposeUIViewController
 import com.vsevolodganin.clicktrack.RootViewModel
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
+import com.vsevolodganin.clicktrack.language.LanguageStore
 import com.vsevolodganin.clicktrack.migration.MigrationManager
 import com.vsevolodganin.clicktrack.theme.ThemeManager
 import com.vsevolodganin.clicktrack.ui.RootView
@@ -25,6 +29,7 @@ class MainViewControllerModule {
         rootViewModel: RootViewModel,
         migrationManager: MigrationManager,
         themeManager: ThemeManager,
+        languageStore: LanguageStore,
     ): UIViewController {
         return ComposeUIViewController {
             DisposableEffect(Unit) {
@@ -37,7 +42,10 @@ class MainViewControllerModule {
                 themeManager.applyTo(viewController)
             }
 
-            RootView(rootViewModel)
+            val appLanguage by languageStore.appLanguage.collectAsState()
+            key(appLanguage) {
+                RootView(rootViewModel)
+            }
         }
     }
 }
