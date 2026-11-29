@@ -64,6 +64,9 @@ CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects becau
 - Preferences go through `UserPreferencesRepository` (multiplatform-settings / DataStore).
 - Repositories (`ClickTrackRepository`, `ClickSoundsRepository`) wrap the SQLDelight queries.
 
+**iOS platform integration.**
+- Theme: `iosMain/theme/ThemeManager` applies the theme from settings by overriding the user interface style of the main view controller and its window. `Theme.AUTO` follows Low Power Mode, the iOS counterpart of Android's Battery Saver.
+
 **Resources.** Strings and drawables are Compose Multiplatform resources in `commonMain/composeResources`, available in English and Russian (`values-ru`). The `publicResClass` setting is enabled. Android-only resources (icons, notification assets) are in `androidMain/res`.
 
 ## Testing
