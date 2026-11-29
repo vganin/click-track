@@ -67,6 +67,7 @@ CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects becau
 **iOS platform integration.**
 - Theme: `iosMain/theme/ThemeManager` applies the theme from settings by overriding the user interface style of the main view controller and its window. `Theme.AUTO` follows Low Power Mode, the iOS counterpart of Android's Battery Saver.
 - Language: `iosMain/language/LanguageStoreImpl` stores the chosen language in the app's `AppleLanguages` user default, the same key that the per-app language setting in iOS Settings uses. `MainViewControllerModule` re-keys `RootView` when the language changes, so Compose resources resolve against the new locale.
+- Playback: `iosMain/player/PlayerServiceAccessImpl` is the counterpart of Android's `PlayerService`. It publishes the playing item to Now Playing and handles remote commands through `NowPlaying`, and it stops playback when the audio session is interrupted (`AudioSession`), like Android does on audio focus loss. The "Play with other audio" setting maps to the `mixWithOthers` audio session option.
 
 **Resources.** Strings and drawables are Compose Multiplatform resources in `commonMain/composeResources`, available in English and Russian (`values-ru`). The `publicResClass` setting is enabled. Android-only resources (icons, notification assets) are in `androidMain/res`.
 
