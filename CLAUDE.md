@@ -27,6 +27,8 @@ You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWar
 
 To build iOS: run `./gradlew :multiplatform:generateDummyFramework`, then `cd ios-app && pod install`, then build `ios-app/ClickTrack.xcworkspace` (scheme `ClickTrack`) with Xcode. The shared code reaches iOS as the CocoaPods framework `ClickTrackMultiplatform`.
 
+CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects because some pods target iOS versions below 15. To build with them, create an xcconfig file containing `IPHONEOS_DEPLOYMENT_TARGET = 15.0` and set the `XCODE_XCCONFIG_FILE` environment variable to its path when running `xcodebuild`. The variable also reaches the synthetic Pods project that the Kotlin CocoaPods plugin builds through Gradle.
+
 ## Module layout
 
 - `multiplatform/` holds almost all of the code, including Android-specific code. Android's `MainActivity`, `MainApplication`, `PlayerService` and export worker live in `multiplatform/src/androidMain`.
