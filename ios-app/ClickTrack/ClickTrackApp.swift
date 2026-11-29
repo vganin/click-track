@@ -16,6 +16,7 @@ struct ClickTrackApp: App {
                 applicationComponent: applicationComponent,
                 decomposeComponentContext: appDelegate.componentContext
             )
+            .ignoresSafeArea()
         }
     }
 }
