@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compose Multiplatform and targets Android and iOS. A "click track" is a sequence of cues, and each cue has its own tempo, time signature and subdivisions. The app ships on Google Play.
+Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compose Multiplatform and targets Android and iOS. A "click track" is a sequence of cues, and each cue has its own tempo, time signature and subdivisions. The app ships on Google Play and the App Store.
 
 ## Commands
 
@@ -35,7 +35,14 @@ CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects becau
 - `android-app/` is a thin application shell. It contains only the manifest and the Gradle config (versioning, signing, Firebase plugins).
 - `ios-app/` is the SwiftUI host. It calls `createApplicationComponent()` and `createMainViewController()` from `iosMain/.../Main.kt`. `AppDelegate` creates the root `ComponentContext` once, with an Essenty `ApplicationLifecycle`, so lifecycle-bound Decompose code (`doOnStart`, `subscribe(lifecycle)`) follows the app's foreground state like it does with an Android activity. The host ignores safe areas, so Compose draws edge-to-edge and handles window insets the same way as on Android.
 - `build-src/` holds the convention plugins `clicktrack.multiplatform`, `clicktrack.android.library`, `clicktrack.android.application`, `clicktrack.ktlint` and `clicktrack.include-in-coverage`. SDK levels are set there: compile/target SDK 36, min SDK 23.
-- Dependency versions are kept in `gradle/libs.versions.toml`. The Android version code and name are kept in `gradle.properties` (`clicktrack.android.versionCode` / `versionName`). The deploy workflow bumps the version code.
+- Dependency versions are kept in `gradle/libs.versions.toml`. The Android version code and name are kept in `gradle.properties` (`clicktrack.android.versionCode` / `versionName`). The Deploy Android workflow bumps the version code with `:incrementAndroidAppVersion`. The iOS version and build number are `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `ios-app/ClickTrack.xcodeproj`. The Deploy iOS workflow bumps the build number with `:incrementIosAppVersion`.
+
+## Deployment
+
+Both deploy workflows run manually (`workflow_dispatch`), share one concurrency group, and push a version bump commit to the branch they ran on using the `GIT_PAT` secret.
+
+- Deploy Android uploads a signed bundle to the Google Play internal track as a draft.
+- Deploy iOS archives the app with manual signing and uploads it to App Store Connect, where it appears in TestFlight. It needs these secrets: `IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64` and `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` (Apple Distribution certificate), `IOS_APP_STORE_PROVISIONING_PROFILE_BASE64` (App Store provisioning profile for `com.vsevolodganin.clicktrack`), and `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID` and `APP_STORE_CONNECT_API_KEY_P8` (App Store Connect API key with the App Manager role, the `.p8` file content as is). Export options are in `ios-app/ExportOptions.plist`. Linking the release iOS framework needs the 4 GB Gradle heap set in `gradle.properties`.
 
 ## Architecture
 

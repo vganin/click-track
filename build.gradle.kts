@@ -130,3 +130,16 @@ tasks.register("incrementAndroidAppVersion") {
         gradlePropertiesFile.writeText(updatedGradleProperties)
     }
 }
+
+tasks.register("incrementIosAppVersion") {
+    doLast {
+        val projectFile = rootProject.file("ios-app/ClickTrack.xcodeproj/project.pbxproj")
+        val buildNumberRegex = "CURRENT_PROJECT_VERSION = (\\d+);".toRegex()
+        val currentProject = projectFile.readText()
+        val currentBuildNumbers = buildNumberRegex.findAll(currentProject).map { it.groupValues[1].toInt() }.toSet()
+        val currentBuildNumber = currentBuildNumbers.singleOrNull()
+            ?: throw GradleException("Expected a single iOS app build number, found $currentBuildNumbers")
+        val nextBuildNumber = currentBuildNumber + 1
+        projectFile.writeText(currentProject.replace(buildNumberRegex, "CURRENT_PROJECT_VERSION = $nextBuildNumber;"))
+    }
+}
