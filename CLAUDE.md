@@ -33,7 +33,7 @@ CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects becau
 
 - `multiplatform/` holds almost all of the code, including Android-specific code. Android's `MainActivity`, `MainApplication`, `PlayerService` and export worker live in `multiplatform/src/androidMain`.
 - `android-app/` is a thin application shell. It contains only the manifest and the Gradle config (versioning, signing, Firebase plugins).
-- `ios-app/` is the SwiftUI host. It calls `createApplicationComponent()` and `createMainViewController()` from `iosMain/.../Main.kt`.
+- `ios-app/` is the SwiftUI host. It calls `createApplicationComponent()` and `createMainViewController()` from `iosMain/.../Main.kt`. `AppDelegate` creates the root `ComponentContext` once, with an Essenty `ApplicationLifecycle`, so lifecycle-bound Decompose code (`doOnStart`, `subscribe(lifecycle)`) follows the app's foreground state like it does with an Android activity.
 - `build-src/` holds the convention plugins `clicktrack.multiplatform`, `clicktrack.android.library`, `clicktrack.android.application`, `clicktrack.ktlint` and `clicktrack.include-in-coverage`. SDK levels are set there: compile/target SDK 36, min SDK 23.
 - Dependency versions are kept in `gradle/libs.versions.toml`. The Android version code and name are kept in `gradle.properties` (`clicktrack.android.versionCode` / `versionName`). The deploy workflow bumps the version code.
 
