@@ -18,8 +18,6 @@ import platform.AVFAudio.AVAudioFormat
 import platform.AVFAudio.AVAudioPCMBuffer
 import platform.AVFAudio.AVAudioPlayerNode
 import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryPlayback
-import platform.AVFAudio.AVAudioSessionModeDefault
 import platform.AVFAudio.IOBufferDuration
 import platform.AVFAudio.setActive
 import platform.posix.memcpy
@@ -47,10 +45,6 @@ actual class PrimitiveAudioPlayer(
     )
 
     init {
-        with(audioSession) {
-            setCategory(AVAudioSessionCategoryPlayback, error = null)
-            setMode(AVAudioSessionModeDefault, error = null)
-        }
         with(audioEngine) {
             attachNode(audioPlayerNode)
             connect(audioPlayerNode, mainMixerNode, audioFormat)
