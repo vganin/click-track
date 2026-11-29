@@ -14,7 +14,7 @@ struct ClickTrackApp: App {
         WindowGroup {
             ContentView(
                 applicationComponent: applicationComponent,
-                decomposeComponentContext: ComponentContextKt.createComponentContext(stateKeeper: appDelegate.stateKeeper)
+                decomposeComponentContext: appDelegate.componentContext
             )
         }
     }
@@ -23,6 +23,8 @@ struct ClickTrackApp: App {
 class AppDelegate: NSObject, UIApplicationDelegate {
     
     var stateKeeper = StateKeeperUtilsKt.createStateKeeperDispatcher(savedState: nil)
+
+    lazy var componentContext = ComponentContextKt.createComponentContext(stateKeeper: stateKeeper)
     
     func application(
         _ application: UIApplication,
