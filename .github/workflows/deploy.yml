@@ -51,5 +51,5 @@ jobs:
           git config user.email github-actions@github.com
           git add gradle.properties
           git commit -m "Bump Android app version code to $version_code"
-          git pull --rebase origin "$GITHUB_REF_NAME"
+          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
           git push origin HEAD
