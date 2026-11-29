@@ -1,0 +1,69 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compose Multiplatform and targets Android and iOS. A "click track" is a sequence of cues, and each cue has its own tempo, time signature and subdivisions. The app ships on Google Play.
+
+## Commands
+
+You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWarningsAsErrors` in `gradle-local.properties` or the Gradle properties can override this).
+
+```bash
+./gradlew :checkAndroid                 # CI Android check: android-app:check, multiplatform Android unit tests, ktlint (common+android), DB migration verification
+./gradlew :checkIos                     # CI iOS check: iosSimulatorArm64Test, ktlint (common+ios), DB migration verification
+./gradlew :android-app:assembleDebug    # Debug APK (applicationId suffix .debug)
+./gradlew :android-app:bundleRelease    # Release bundle (minified; signed only if android-app/keystore.properties exists)
+
+./gradlew :multiplatform:testDebugUnitTest                                   # Android-side unit tests
+./gradlew :multiplatform:testDebugUnitTest --tests "*.PrimitiveFloatAudioDataTest"  # Single test class
+./gradlew :multiplatform:iosSimulatorArm64Test
+
+./gradlew ktlintCheck / ktlintFormat    # ktlint 1.3.0, rules configured in .editorconfig (android_studio style, max line 140)
+./gradlew :multiplatform:verifyCommonMainDatabaseMigration
+./gradlew :koverHtmlReport              # Coverage → build/reports/kover/html
+```
+
+To build iOS: run `./gradlew :multiplatform:generateDummyFramework`, then `cd ios-app && pod install`, then build `ios-app/ClickTrack.xcworkspace` (scheme `ClickTrack`) with Xcode. The shared code reaches iOS as the CocoaPods framework `ClickTrackMultiplatform`.
+
+## Module layout
+
+- `multiplatform/` holds almost all of the code, including Android-specific code. Android's `MainActivity`, `MainApplication`, `PlayerService` and export worker live in `multiplatform/src/androidMain`.
+- `android-app/` is a thin application shell. It contains only the manifest and the Gradle config (versioning, signing, Firebase plugins).
+- `ios-app/` is the SwiftUI host. It calls `createApplicationComponent()` and `createMainViewController()` from `iosMain/.../Main.kt`.
+- `build-src/` holds the convention plugins `clicktrack.multiplatform`, `clicktrack.android.library`, `clicktrack.android.application`, `clicktrack.ktlint` and `clicktrack.include-in-coverage`. SDK levels are set there: compile/target SDK 36, min SDK 23.
+- Dependency versions are kept in `gradle/libs.versions.toml`. The Android version code and name are kept in `gradle.properties` (`clicktrack.android.versionCode` / `versionName`). The deploy workflow bumps the version code.
+
+## Architecture
+
+**Navigation and view models (Decompose).**
+- `ScreenConfiguration` is a `@Serializable` sealed interface with one entry per screen. A Decompose `childStack` turns each configuration into a `ScreenViewModel` (a sealed wrapper) through `ScreenViewModelFactory`.
+- `ui/RootView.kt` maps each `ScreenViewModel` variant to its `*ScreenView` composable in `ui/screen/`.
+- To add a screen, touch all four places: `ScreenConfiguration`, `ScreenViewModel`, `ScreenViewModelFactory` and the `when` in `RootView`.
+- Each feature package (for example `metronome/`, `edit/`, `list/`) has a `XxxViewModel` interface that exposes `StateFlow<XxxState>`, plus an `XxxViewModelImpl`.
+- The Impl is `@AssistedInject` with an `@AssistedFactory fun interface Factory`. It takes a `ComponentContext` and implements `ComponentContext by componentContext`.
+- The Impl gets a coroutine scope from `utils/decompose.coroutineScope()` and persists UI state with `registerSaveStateFor` / `consumeSavedState`.
+- Navigation means injecting `ScreenStackNavigation` (and `DrawerNavigation`) and calling push or pop on it.
+
+**DI (Metro, `dev.zacsweers.metro`).**
+- There are three scopes in `commonMain/di/component`: `ApplicationScope`, `MainControllerScope` (per activity or view controller, tied to the root `ComponentContext`) and `PlayerServiceScope`.
+- Each platform defines its own graphs/components in `androidMain/di` and `iosMain/di`. Common bindings come from `@ContributesTo` / `@ContributesBinding` modules.
+- Migrations are a multibound `Set<CanMigrate>` that `MigrationManager` runs when the stored app version code changes.
+
+**Playback.**
+- `player/Player.kt` is scoped to `PlayerServiceScope`. It turns a `PlayableId` (a DB click track, a builtin metronome, a polyrhythm or a sound test) into audio, using `PlayableContentProvider` and `PrimitiveAudioPlayer`.
+- `PrimitiveAudioPlayer` and `PrimitiveAudioExtractor` are `expect`/`actual` (`*.android.kt` / `*.ios.kt`).
+- UI code never talks to `Player` directly. It goes through `PlayerServiceAccess`: on Android this binds to the foreground `PlayerService`, and on iOS it uses an in-process implementation.
+
+**Storage.**
+- SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
+- If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.
+- Preferences go through `UserPreferencesRepository` (multiplatform-settings / DataStore).
+- Repositories (`ClickTrackRepository`, `ClickSoundsRepository`) wrap the SQLDelight queries.
+
+**Resources.** Strings and drawables are Compose Multiplatform resources in `commonMain/composeResources`, available in English and Russian (`values-ru`). The `publicResClass` setting is enabled. Android-only resources (icons, notification assets) are in `androidMain/res`.
+
+## Testing
+
+Unit tests are in `multiplatform/src/androidUnitTest`. They use JUnit, MockK and TestParameterInjector, and PCM test fixtures are in `resources/pcm`. `commonTest` only has `kotlin("test")` available.
