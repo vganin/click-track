@@ -10,7 +10,9 @@ import kotlin.experimental.ExperimentalNativeApi
 @SingleIn(ApplicationScope::class)
 @Inject
 actual class ApplicationBuildConfig {
-    actual val versionCode: Int = 0
-    actual val versionName: String = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString").toString()
+    actual val versionCode: Int = infoDictionaryValue("CFBundleVersion").toIntOrNull() ?: 0
+    actual val versionName: String = infoDictionaryValue("CFBundleShortVersionString")
     actual val isDebug: Boolean = Platform.isDebugBinary
 }
+
+private fun infoDictionaryValue(key: String): String = NSBundle.mainBundle.objectForInfoDictionaryKey(key).toString()
