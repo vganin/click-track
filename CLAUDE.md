@@ -29,6 +29,8 @@ To build iOS: run `./gradlew :multiplatform:generateDummyFramework`, then `cd io
 
 CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects because some pods target iOS versions below 15. To build with them, create an xcconfig file containing `IPHONEOS_DEPLOYMENT_TARGET = 15.0` and set the `XCODE_XCCONFIG_FILE` environment variable to its path when running `xcodebuild`. The variable also reaches the synthetic Pods project that the Kotlin CocoaPods plugin builds through Gradle.
 
+The Build Check workflow skips the Android job when a change touches only iOS code, and the iOS job when it touches only Android code, so macOS runners are used only when needed. Markdown-only changes skip both. The `changes` job decides this, and a job skipped this way still satisfies the required status check. If you add platform-specific paths, update its filters.
+
 ## Module layout
 
 - `multiplatform/` holds almost all of the code, including Android-specific code. Android's `MainActivity`, `MainApplication`, `PlayerService` and export worker live in `multiplatform/src/androidMain`.

@@ -9,8 +9,43 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.android == 'true' }}
+      ios: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.ios == 'true' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Detect affected platforms
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@v3
+        with:
+          predicate-quantifier: 'every'
+          filters: |
+            android:
+              - '**'
+              - '!ios-app/**'
+              - '!multiplatform/src/iosMain/**'
+              - '!multiplatform/src/iosTest/**'
+              - '!.github/workflows/deploy-ios.yml'
+              - '!**/*.md'
+            ios:
+              - '**'
+              - '!android-app/**'
+              - '!multiplatform/src/androidMain/**'
+              - '!multiplatform/src/androidUnitTest/**'
+              - '!.github/workflows/deploy.yml'
+              - '!**/*.md'
   android:
     name: Android
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.android == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,6 +62,8 @@ jobs:
         run: ./gradlew :android-app:bundleRelease
   ios:
     name: iOS
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.ios == 'true') }}
     runs-on: macos-15
     steps:
       - name: Checkout
