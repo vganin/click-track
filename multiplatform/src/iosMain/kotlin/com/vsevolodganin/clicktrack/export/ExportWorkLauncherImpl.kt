@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.export
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
+import com.vsevolodganin.clicktrack.utils.uikit.topViewController
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -19,7 +20,6 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskInvalid
-import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
 
 @SingleIn(MainControllerScope::class)
@@ -85,13 +85,6 @@ class ExportWorkLauncherImpl(
             }
         }
         presenter.presentViewController(activityViewController, animated = true, completion = null)
-    }
-
-    private fun topViewController(): UIViewController? {
-        var viewController = UIApplication.sharedApplication.keyWindow?.rootViewController ?: return null
-        while (true) {
-            viewController = viewController.presentedViewController ?: return viewController
-        }
     }
 
     private companion object {
