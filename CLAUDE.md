@@ -27,7 +27,7 @@ You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWar
 
 To build iOS: run `./gradlew :multiplatform:generateDummyFramework`, then `cd ios-app && pod install`, then build `ios-app/ClickTrack.xcworkspace` (scheme `ClickTrack`) with Xcode. The shared code reaches iOS as the CocoaPods framework `ClickTrackMultiplatform`.
 
-CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects because some pods target iOS versions below 15. To build with them, create an xcconfig file containing `IPHONEOS_DEPLOYMENT_TARGET = 15.0` and set the `XCODE_XCCONFIG_FILE` environment variable to its path when running `xcodebuild`. The variable also reaches the synthetic Pods project that the Kotlin CocoaPods plugin builds through Gradle.
+CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 refuses deployment targets below iOS 15, but some pods declare lower ones. The `post_install` hook in `ios-app/Podfile` raises them to 15.0 for the app's Pods project. The Kotlin CocoaPods plugin generates its own synthetic Podfile, which only raises targets to 12.0, so `multiplatform/build.gradle.kts` patches the output of the `PodGenTask` to raise them to 15.0. The patch fails the build if a Kotlin upgrade changes the generated Podfile.
 
 ## Module layout
 
