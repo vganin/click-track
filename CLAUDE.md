@@ -43,6 +43,7 @@ Both deploy workflows run manually (`workflow_dispatch`), share one concurrency 
 
 - Deploy Android uploads a signed bundle to the Google Play internal track as a draft.
 - Deploy iOS archives the app with manual signing and uploads it to App Store Connect, where it appears in TestFlight. It needs these secrets: `IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64` and `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` (Apple Distribution certificate), `IOS_APP_STORE_PROVISIONING_PROFILE_BASE64` (App Store provisioning profile for `com.vsevolodganin.clicktrack`), and `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID` and `APP_STORE_CONNECT_API_KEY_P8` (App Store Connect API key with the App Manager role, the `.p8` file content as is). Export options are in `ios-app/ExportOptions.plist`. Linking the release iOS framework needs the 4 GB Gradle heap set in `gradle.properties`.
+- Release builds of the iOS app upload dSYMs to Crashlytics in the "Upload Symbols To Crashlytics" build phase. A failed upload doesn't fail the build. Don't use `xargs -I` in Xcode script phases: macOS `xargs` limits each assembled command to 255 bytes, and DerivedData paths in CI archives are longer.
 
 ## Architecture
 

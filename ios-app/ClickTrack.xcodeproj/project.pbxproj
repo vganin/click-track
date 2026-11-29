@@ -214,7 +214,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    find \"${DWARF_DSYM_FOLDER_PATH}\" -name \"*.dSYM\" | xargs -I \\{\\} \"$PODS_ROOT/FirebaseCrashlytics/upload-symbols\" \\\n        -gsp \"${PROJECT_DIR}/ClickTrack/GoogleService-Info.plist\" \\\n        -p ios \\\n        \\{\\}\nfi\n";
+			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    find \"${DWARF_DSYM_FOLDER_PATH}\" -name \"*.dSYM\" -exec \"${PODS_ROOT}/FirebaseCrashlytics/upload-symbols\" \\\n        -gsp \"${PROJECT_DIR}/ClickTrack/GoogleService-Info.plist\" \\\n        -p ios \\\n        {} \\;\nfi\n";
 		};
 		89774DA68A362F87E297C2E6 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
