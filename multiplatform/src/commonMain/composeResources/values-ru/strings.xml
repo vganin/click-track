@@ -56,6 +56,7 @@
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_auto">Авто</string>
     <string name="settings_theme_auto_description">Использовать темную тему при включении режима энергосбережения, иначе — светлую.</string>
+    <string name="settings_theme_auto_description_low_power_mode">Использовать темную тему при включении режима энергосбережения, иначе — светлую.</string>
     <string name="settings_theme_dark">Темная</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_system">Системная</string>
