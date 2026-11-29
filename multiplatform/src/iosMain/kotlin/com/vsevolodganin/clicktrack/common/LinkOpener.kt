@@ -9,11 +9,12 @@ import platform.UIKit.UIApplication
 @SingleIn(MainControllerScope::class)
 @Inject
 actual class LinkOpener {
-    actual fun url(url: String) {
-        UIApplication.sharedApplication.openURL(URLWithString(url)!!)
-    }
+    actual fun url(url: String) = open(url)
 
-    actual fun email(email: String) {
-        UIApplication.sharedApplication.openURL(URLWithString("mailto:$email")!!)
+    actual fun email(email: String) = open("mailto:$email")
+
+    private fun open(url: String) {
+        val nsUrl = URLWithString(url) ?: return
+        UIApplication.sharedApplication.openURL(nsUrl, options = emptyMap<Any?, Any?>(), completionHandler = null)
     }
 }
