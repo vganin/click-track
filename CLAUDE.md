@@ -73,6 +73,7 @@ CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects becau
 - UIKit holds delegates weakly. Keep Kotlin delegate objects referenced while UIKit may call them, or they can be garbage collected before the callback arrives.
 - `UIApplication.openURL(_:)` without options does nothing since iOS 18. Use `openURL(_:options:completionHandler:)`.
 - `ApplicationBuildConfig.versionCode` on iOS is the bundle version (`CFBundleVersion`), so migrations run when the build number changes.
+- `ios-app/ClickTrack/PrivacyInfo.xcprivacy` declares the required reason APIs that the app uses. Update it when code starts using another API from Apple's required reason list, or App Store Connect rejects the upload.
 
 **Resources.** Strings and drawables are Compose Multiplatform resources in `commonMain/composeResources`, available in English and Russian (`values-ru`). The `publicResClass` setting is enabled. Android-only resources (icons, notification assets) are in `androidMain/res`.
 
