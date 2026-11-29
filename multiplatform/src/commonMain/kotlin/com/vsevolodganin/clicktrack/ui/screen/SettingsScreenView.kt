@@ -26,7 +26,6 @@ import clicktrack.multiplatform.generated.resources.settings_language_system_rus
 import clicktrack.multiplatform.generated.resources.settings_screen_title
 import clicktrack.multiplatform.generated.resources.settings_theme
 import clicktrack.multiplatform.generated.resources.settings_theme_auto
-import clicktrack.multiplatform.generated.resources.settings_theme_auto_description
 import clicktrack.multiplatform.generated.resources.settings_theme_dark
 import clicktrack.multiplatform.generated.resources.settings_theme_light
 import clicktrack.multiplatform.generated.resources.settings_theme_system
@@ -35,6 +34,7 @@ import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.settings.SettingsState
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
 import com.vsevolodganin.clicktrack.theme.Theme
+import com.vsevolodganin.clicktrack.theme.themeAutoDescription
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.settings.BooleanChooser
 import com.vsevolodganin.clicktrack.ui.piece.settings.ListChooser
@@ -139,7 +139,7 @@ private fun Theme.description(): String? = when (this) {
     Theme.LIGHT -> null
     Theme.DARK -> null
     Theme.SYSTEM -> Res.string.settings_theme_system_description
-    Theme.AUTO -> Res.string.settings_theme_auto_description
+    Theme.AUTO -> themeAutoDescription
 }?.let { stringResource(it) }
 
 @Composable
