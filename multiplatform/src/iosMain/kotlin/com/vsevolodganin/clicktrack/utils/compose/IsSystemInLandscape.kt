@@ -2,10 +2,11 @@ package com.vsevolodganin.clicktrack.utils.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalWindowInfo
 
 @ReadOnlyComposable
 @Composable
 actual fun isSystemInLandscape(): Boolean {
-    // FIXME: Support landscape
-    return false
+    val containerSize = LocalWindowInfo.current.containerSize
+    return containerSize.width > containerSize.height
 }

@@ -71,6 +71,8 @@ CI builds iOS with Xcode 26.1. Xcode 27 and newer refuse the Pods projects becau
 - Export: `iosMain/export/ExportToAudioFile` encodes AAC `.m4a` files with ExtAudioFile, which closes files deterministically on iOS 15 unlike `AVAudioFile`. `ExportWorkLauncherImpl` runs exports in a background task and presents the share sheet with the result.
 - Custom sounds: `iosMain/soundlibrary/SoundChooser` picks a copy of the audio file, and `UserSoundFiles` moves it to `Application Support/sounds/<uuid>/`. `ClickSoundSource.uri` stores that path relative to Application Support because the app container path changes between app updates. `UserSoundFiles.resolve` turns stored URIs into file URLs.
 - UIKit holds delegates weakly. Keep Kotlin delegate objects referenced while UIKit may call them, or they can be garbage collected before the callback arrives.
+- `UIApplication.openURL(_:)` without options does nothing since iOS 18. Use `openURL(_:options:completionHandler:)`.
+- `ApplicationBuildConfig.versionCode` on iOS is the bundle version (`CFBundleVersion`), so migrations run when the build number changes.
 
 **Resources.** Strings and drawables are Compose Multiplatform resources in `commonMain/composeResources`, available in English and Russian (`values-ru`). The `publicResClass` setting is enabled. Android-only resources (icons, notification assets) are in `androidMain/res`.
 
