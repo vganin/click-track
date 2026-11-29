@@ -43,12 +43,8 @@ jobs:
           xcode-version: '27.2'
       - name: Check code
         run: ./gradlew :checkIos
-      - name: Generate dummy framework
-        run: ./gradlew :multiplatform:generateDummyFramework
       - name: Install pods
-        run: |
-          cd ios-app
-          pod install --repo-update
+        run: ./gradlew :multiplatform:podInstall
       - name: Build iOS app
         run: >
           xcodebuild
