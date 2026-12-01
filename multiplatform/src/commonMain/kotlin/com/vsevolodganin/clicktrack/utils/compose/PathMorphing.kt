@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.utils.compose
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -232,7 +233,7 @@ private fun lerp(from: PathNode, to: PathNode, fraction: Float): PathNode {
 
 @Preview
 @Composable
-private fun PreviewPathMorphing() {
+private fun PreviewPathMorphing() = ClickTrackTheme {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

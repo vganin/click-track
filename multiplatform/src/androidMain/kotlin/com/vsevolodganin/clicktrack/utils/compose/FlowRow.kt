@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.utils.compose
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -74,7 +75,7 @@ private class Row(
 }
 
 @Composable
-private fun Preview(alignment: Alignment.Horizontal) {
+private fun Preview(alignment: Alignment.Horizontal) = ClickTrackTheme {
     Box(Modifier.width(100.dp)) {
         FlowRow(
             horizontalGap = 8.dp,

@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece.settings
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,7 +98,7 @@ private fun <T> DialogContent(variants: List<ListChooserItem<T>>, onChoose: (T) 
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     ListChooser(
         title = "Number option",
         value = PreviewData[1].displayValue,
@@ -109,7 +110,7 @@ private fun Preview() {
 
 @Preview
 @Composable
-private fun DialogPreview() {
+private fun DialogPreview() = ClickTrackTheme {
     DialogContent(
         variants = PreviewData,
         onChoose = {},

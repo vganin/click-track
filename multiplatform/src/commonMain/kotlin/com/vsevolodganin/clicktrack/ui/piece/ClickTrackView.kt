@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.LinearEasing
@@ -525,7 +526,7 @@ private val TRACKING_MODE_PADDING = 6.dp
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     ClickTrackView(
         clickTrack = PREVIEW_CLICK_TRACK_1.value,
         drawTextMarks = true,

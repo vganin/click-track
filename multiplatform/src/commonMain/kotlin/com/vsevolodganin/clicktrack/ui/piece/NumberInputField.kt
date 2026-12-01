@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
@@ -172,7 +173,7 @@ private val DEFAULT_ALLOWED_NUMBERS_RANGE = 0..999999
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     Column {
         NumberInputField(state = remember { mutableStateOf(666) })
         NumberInputField(state = remember { mutableStateOf(1666) }, allowedNumbersRange = -999..999)

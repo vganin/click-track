@@ -2,6 +2,7 @@
 
 package com.vsevolodganin.clicktrack.ui.piece
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -245,7 +246,7 @@ private const val MINUTES_PER_HOUR = 60L
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     val sharedState = remember {
         mutableStateOf(
             1.hours + 2.minutes + 3.seconds + 4.milliseconds,

@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.EaseOutQuad
 import androidx.compose.foundation.background
@@ -196,7 +197,7 @@ private fun LazyListLayoutInfo.visibleItemsAverageSize(): Int {
 
 @Preview
 @Composable
-private fun WheelPickerPreview() {
+private fun WheelPickerPreview() = ClickTrackTheme {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

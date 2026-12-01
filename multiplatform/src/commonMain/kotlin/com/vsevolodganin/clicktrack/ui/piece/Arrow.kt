@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -76,7 +77,7 @@ fun arrowVectorResource(direction: ArrowDirection): ImageVector {
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     Row {
         Arrow(LEFT)
         Arrow(UP)

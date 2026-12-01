@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -66,6 +67,6 @@ private const val EXPANDED_PATH_DATA = "M 12 8 L 6 14 L 7.41 15.41 L 12 10.83 L 
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     ExpandableChevron(false)
 }

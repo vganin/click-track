@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece.settings
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,7 +38,7 @@ fun BooleanChooser(
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     BooleanChooser(
         title = "Very nice",
         value = false,

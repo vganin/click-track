@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -139,7 +140,7 @@ private const val WHEEL_WIDTH_MULTIPLIER = 0.125f
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     BpmWheel(
         state = remember { mutableStateOf(60.bpm) },
         modifier = Modifier.size(200.dp),
