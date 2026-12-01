@@ -143,7 +143,7 @@ tasks.register("checkAndroid") {
     description = "Runs all checks on Android code"
     dependsOn(
         ":android-app:check",
-        ":multiplatform:testAndroidHostTest",
+        ":multiplatform:verifyRoborazziAndroidHostTest",
         project(":multiplatform").tasks.matching {
             it.name.startsWith("ktlintCommon") || it.name.startsWith("ktlintAndroid")
         },

@@ -70,6 +70,7 @@ import com.vsevolodganin.clicktrack.ui.piece.Checkbox
 import com.vsevolodganin.clicktrack.ui.piece.CueView
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.ExpandableChevron
+import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.SwipeToDelete
@@ -317,6 +318,7 @@ private fun ReorderableCollectionItemScope.CueListItem(
 
 private val TEMPO_OFFSET_RANGE = -20..20
 
+@ScreenshotTest
 @Preview
 @Composable
 internal fun EditClickTrackScreenPreview() = ClickTrackTheme {

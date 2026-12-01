@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.metro)
     alias(libs.plugins.buildconfig)
+    alias(libs.plugins.roborazzi)
     kotlin("native.cocoapods")
     kotlin("plugin.serialization")
 }
@@ -83,6 +84,12 @@ kotlin {
                 implementation(libs.sqldelight.sqliteDriver)
                 implementation(libs.robolectric)
                 implementation(libs.androidx.test.core)
+                implementation(libs.androidx.compose.ui.test.junit4)
+                implementation(libs.androidx.compose.ui.test.manifest)
+                implementation(libs.roborazzi)
+                implementation(libs.roborazzi.compose)
+                implementation(libs.roborazzi.junitRule)
+                implementation(libs.composablePreviewScanner)
             }
         }
 
@@ -137,6 +144,14 @@ buildConfig {
 
 dependencies {
     coreLibraryDesugaring(libs.desugarJdkLibs)
+}
+
+roborazzi {
+    outputDir.set(file("src/androidHostTest/screenshots"))
+}
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2g"
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.PodGenTask>().configureEach {

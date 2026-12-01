@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,6 +242,7 @@ private fun FileField(text: String, onClick: () -> Unit) {
     }
 }
 
+@ScreenshotTest
 @Preview
 @Composable
 internal fun SoundLibraryScreenPreview() = ClickTrackTheme {

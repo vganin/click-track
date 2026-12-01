@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -185,6 +186,7 @@ private fun Duration.toAngle(totalDuration: Duration): Float {
     }
 }
 
+@ScreenshotTest
 @Preview
 @Composable
 internal fun PolyrhythmsScreenPreview() = ClickTrackTheme {
@@ -198,7 +200,7 @@ internal fun PolyrhythmsScreenPreview() = ClickTrackTheme {
                         layer2 = 2,
                     ),
                     isPlaying = true,
-                    playableProgress = PlayProgress(100.milliseconds),
+                    playableProgress = PlayProgress(100.milliseconds, isPaused = true),
                 ),
             )
 

@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -149,6 +150,7 @@ private fun AppLanguage.displayValue(): String = when (this) {
     AppLanguage.RUSSIAN -> Res.string.settings_language_system_russian
 }.let { stringResource(it) }
 
+@ScreenshotTest
 @Preview
 @Composable
 internal fun SettingsScreenPreview() = ClickTrackTheme {

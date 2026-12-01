@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,6 +238,7 @@ private fun bottomSheetState(viewModel: MetronomeViewModel): SheetState {
     return localBottomSheetState
 }
 
+@ScreenshotTest
 @Preview
 @Composable
 internal fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
@@ -247,7 +249,7 @@ internal fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme
                     bpm = 90.bpm,
                     pattern = NotePattern.QUINTUPLET_X2,
                     timeSignature = TimeSignature(4, 4),
-                    progress = PlayProgress(100.milliseconds),
+                    progress = PlayProgress(100.milliseconds, isPaused = true),
                     isPlaying = false,
                     areOptionsExpanded = expanded,
                 ),

@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -148,6 +149,7 @@ private fun Content(
     }
 }
 
+@ScreenshotTest
 @Preview
 @Composable
 internal fun AboutScreenPreview() = ClickTrackTheme {
