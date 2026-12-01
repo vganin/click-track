@@ -23,8 +23,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -56,13 +55,15 @@ class EditClickTrackViewModelImpl(
         registerSaveStateFor(state)
 
         scope.launch {
-            _state.value = clickTrackRepository.getById(config.id)
+            val loadedState = clickTrackRepository.getById(config.id)
                 .map { it?.toEditState(showForwardButton = config.isInitialEdit) }
                 .firstOrNull()
 
+            _state.value = loadedState
+
             _state
-                .drop(1)
-                .collectLatest(::onEditStateChange)
+                .filter { it !== loadedState }
+                .collect(::onEditStateChange)
         }
     }
 

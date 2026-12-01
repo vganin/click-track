@@ -19,7 +19,9 @@ kotlin {
             enable = true
         }
 
-        withHostTest {}
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
     }
 
     sourceSets {
@@ -49,6 +51,9 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.turbine)
+                implementation(libs.multiplatformSettings.test)
             }
         }
 
@@ -75,6 +80,9 @@ kotlin {
                 implementation(libs.mockk.android)
                 implementation(libs.mockk.agent)
                 implementation(libs.testParameterInjector)
+                implementation(libs.sqldelight.sqliteDriver)
+                implementation(libs.robolectric)
+                implementation(libs.androidx.test.core)
             }
         }
 
