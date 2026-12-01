@@ -16,8 +16,8 @@ You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWar
 ./gradlew :android-app:assembleDebug    # Debug APK (applicationId suffix .debug)
 ./gradlew :android-app:bundleRelease    # Release bundle (minified; signed only if android-app/keystore.properties exists)
 
-./gradlew :multiplatform:testDebugUnitTest                                   # Android-side unit tests
-./gradlew :multiplatform:testDebugUnitTest --tests "*.PrimitiveFloatAudioDataTest"  # Single test class
+./gradlew :multiplatform:testAndroidHostTest                                   # Android-side unit tests
+./gradlew :multiplatform:testAndroidHostTest --tests "*.PrimitiveFloatAudioDataTest"  # Single test class
 ./gradlew :multiplatform:iosSimulatorArm64Test
 
 ./gradlew ktlintCheck / ktlintFormat    # ktlint 1.3.0, rules configured in .editorconfig (android_studio style, max line 140)
@@ -34,7 +34,8 @@ CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 re
 - `multiplatform/` holds almost all of the code, including Android-specific code. Android's `MainActivity`, `MainApplication`, `PlayerService` and export worker live in `multiplatform/src/androidMain`.
 - `android-app/` is a thin application shell. It contains only the manifest and the Gradle config (versioning, signing, Firebase plugins).
 - `ios-app/` is the SwiftUI host. It calls `createApplicationComponent()` and `createMainViewController()` from `iosMain/.../Main.kt`. `AppDelegate` creates the root `ComponentContext` once, with an Essenty `ApplicationLifecycle`, so lifecycle-bound Decompose code (`doOnStart`, `subscribe(lifecycle)`) follows the app's foreground state like it does with an Android activity. The host ignores safe areas, so Compose draws edge-to-edge and handles window insets the same way as on Android.
-- `build-src/` holds the convention plugins `clicktrack.multiplatform`, `clicktrack.android.library`, `clicktrack.android.application`, `clicktrack.ktlint` and `clicktrack.include-in-coverage`. SDK levels are set there: compile/target SDK 36, min SDK 23.
+- `build-src/` holds the convention plugins `clicktrack.multiplatform`, `clicktrack.android.application`, `clicktrack.ktlint` and `clicktrack.include-in-coverage`. SDK levels are set in `AndroidCommon` there: compile/target SDK 36, min SDK 23.
+- The build uses AGP 9 on Gradle 9. `multiplatform` applies the Android KMP library plugin (`com.android.kotlin.multiplatform.library`), configured in `kotlin { android { } }`. That plugin has a single variant and no build types, so the library has no `androidDebug`/`androidRelease` source sets. Debug-only Android resources (such as `shortcuts.xml`, which targets the `.debug` package) live in `android-app/src/debug`, and `ApplicationBuildConfig.isDebug` on Android reads `ApplicationInfo.FLAG_DEBUGGABLE`. `android-app` uses AGP's built-in Kotlin and the new DSL (`ApplicationExtension`).
 - Dependency versions are kept in `gradle/libs.versions.toml`. The Android version code and name are kept in `gradle.properties` (`clicktrack.android.versionCode` / `versionName`). The Deploy Android workflow bumps the version code with `:incrementAndroidAppVersion`. The iOS version and build number are `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `ios-app/ClickTrack.xcodeproj`. The Deploy iOS workflow bumps the build number with `:incrementIosAppVersion`.
 
 ## Deployment
@@ -87,4 +88,4 @@ Both deploy workflows run manually (`workflow_dispatch`), share one concurrency 
 
 ## Testing
 
-Unit tests are in `multiplatform/src/androidUnitTest`. They use JUnit, MockK and TestParameterInjector, and PCM test fixtures are in `resources/pcm`. `commonTest` only has `kotlin("test")` available.
+Unit tests are in `multiplatform/src/androidHostTest`. They use JUnit, MockK and TestParameterInjector, and PCM test fixtures are in `resources/pcm`. `commonTest` only has `kotlin("test")` available.

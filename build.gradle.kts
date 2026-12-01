@@ -39,13 +39,13 @@ allprojects {
 }
 
 tasks.register<Delete>("clean") {
-    delete(rootProject.buildDir)
+    delete(rootProject.layout.buildDirectory)
 }
 
 allprojects {
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
         compilerOptions {
-            val allKotlinWarningsAsErrors: String? by project
+            val allKotlinWarningsAsErrors = project.findProperty("allKotlinWarningsAsErrors")?.toString()
             allWarningsAsErrors.set(allKotlinWarningsAsErrors?.toBoolean() ?: true)
             freeCompilerArgs.add("-Xexpect-actual-classes")
         }
@@ -124,7 +124,7 @@ tasks.register("checkAndroid") {
     description = "Runs all checks on Android code"
     dependsOn(
         ":android-app:check",
-        ":multiplatform:testDebugUnitTest",
+        ":multiplatform:testAndroidHostTest",
         project(":multiplatform").tasks.matching {
             it.name.startsWith("ktlintCommon") || it.name.startsWith("ktlintAndroid")
         },

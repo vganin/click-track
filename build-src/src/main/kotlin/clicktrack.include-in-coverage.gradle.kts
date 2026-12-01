@@ -3,5 +3,5 @@ plugins {
 }
 
 rootProject.dependencies {
-    add("kover", project)
+    add("kover", dependencyFactory.createProjectDependency(path))
 }

@@ -23,10 +23,10 @@ android {
         applicationId = "com.vsevolodganin.clicktrack"
         versionCode = providers.gradleProperty("clicktrack.android.versionCode").get().toInt()
         versionName = providers.gradleProperty("clicktrack.android.versionName").get()
+    }
 
-        resourceConfigurations += setOf("en", "ru")
-
-        setProperty("archivesBaseName", "click-track-v$versionName")
+    androidResources {
+        localeFilters += setOf("en", "ru")
     }
 
     signingConfigs {
@@ -54,6 +54,10 @@ android {
             applicationIdSuffix = ".debug"
         }
     }
+}
+
+base {
+    archivesName = "click-track-v${providers.gradleProperty("clicktrack.android.versionName").get()}"
 }
 
 dependencies {
