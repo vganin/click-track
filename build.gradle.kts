@@ -1,5 +1,8 @@
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
+import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.xpath.XPathConstants
+import javax.xml.xpath.XPathFactory
 
 plugins {
     id("clicktrack.ktlint")
@@ -58,37 +61,28 @@ tasks.withType<DependencyUpdatesTask>().configureEach {
     }
 }
 
-tasks.register("printLineCoverage") {
+tasks.register("koverBadge") {
     group = "verification"
-    dependsOn("koverXmlReport")
+    dependsOn("koverXmlReport", "koverHtmlReport")
+    val xmlReport = layout.buildDirectory.file("reports/kover/report.xml")
+    val badgeFile = layout.buildDirectory.file("reports/kover/html/coverage-badge.json")
     doLast {
-        val report = file("$buildDir/reports/kover/report.xml")
-
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(report)
-        val rootNode = doc.firstChild
-        var childNode = rootNode.firstChild
-
-        var coveragePercent = 0.0
-
-        while (childNode != null) {
-            if (childNode.nodeName == "counter") {
-                val typeAttr = childNode.attributes.getNamedItem("type")
-                if (typeAttr.textContent == "LINE") {
-                    val missedAttr = childNode.attributes.getNamedItem("missed")
-                    val coveredAttr = childNode.attributes.getNamedItem("covered")
-
-                    val missed = missedAttr.textContent.toLong()
-                    val covered = coveredAttr.textContent.toLong()
-
-                    coveragePercent = (covered * 100.0) / (missed + covered)
-
-                    break
-                }
-            }
-            childNode = childNode.nextSibling
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xmlReport.get().asFile)
+        val counter = XPathFactory.newInstance().newXPath()
+            .evaluate("/report/counter[@type='LINE']", doc, XPathConstants.NODE) as Element
+        val covered = counter.getAttribute("covered").toDouble()
+        val missed = counter.getAttribute("missed").toDouble()
+        val percent = covered * 100 / (covered + missed)
+        val color = when {
+            percent >= 80 -> "brightgreen"
+            percent >= 60 -> "green"
+            percent >= 40 -> "yellow"
+            percent >= 20 -> "orange"
+            else -> "red"
         }
-
-        println("%.1f".format(coveragePercent))
+        badgeFile.get().asFile.writeText(
+            """{"schemaVersion":1,"label":"Coverage","message":"${"%.1f".format(percent)}%","color":"$color"}""",
+        )
     }
 }
 

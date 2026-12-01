@@ -26,9 +26,7 @@ jobs:
           java-version: 21
           cache: 'gradle'
       - name: Generate coverage output
-        run: |
-          ./gradlew :koverHtmlReport
-          echo "COVERAGE=$(./gradlew -q :printLineCoverage)" >> $GITHUB_ENV
+        run: ./gradlew :koverBadge
       - name: Configure Pages
         uses: actions/configure-pages@v4
       - name: Upload coverage artifact
@@ -38,14 +36,3 @@ jobs:
       - name: Deploy coverage report
         id: coverage-deployment
         uses: actions/deploy-pages@v4
-      - name: Update coverage badge
-        uses: schneegans/dynamic-badges-action@v1.7.0
-        with:
-          auth: ${{ secrets.GIST_TOKEN }}
-          gistID: d911211e98e25a98f2fa644c9526d062
-          filename: click-track-coverage-badge.json
-          label: Coverage
-          message: ${{ env.COVERAGE }}%
-          valColorRange: ${{ env.COVERAGE }}
-          minColorRange: 0
-          maxColorRange: 100
