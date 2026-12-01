@@ -2,13 +2,13 @@ package com.vsevolodganin.clicktrack.primitiveaudio
 
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
-import org.junit.Test
-import org.junit.runner.RunWith
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
 
 @RunWith(TestParameterInjector::class)
 class PrimitiveFloatAudioDataTest {

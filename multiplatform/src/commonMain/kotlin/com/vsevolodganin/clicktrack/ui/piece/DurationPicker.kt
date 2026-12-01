@@ -52,12 +52,12 @@ import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.duration_picker_hours
 import clicktrack.multiplatform.generated.resources.duration_picker_minutes
 import clicktrack.multiplatform.generated.resources.duration_picker_seconds
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DurationPicker(state: MutableState<Duration>, modifier: Modifier = Modifier) {

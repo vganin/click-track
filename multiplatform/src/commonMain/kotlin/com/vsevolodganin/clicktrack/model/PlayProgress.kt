@@ -1,6 +1,5 @@
 package com.vsevolodganin.clicktrack.model
 
-import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -8,6 +7,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.time.toDuration
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class PlayProgress(

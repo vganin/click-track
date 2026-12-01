@@ -1,9 +1,9 @@
 package com.vsevolodganin.clicktrack.model
 
-import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class BeatsPerMinute(val value: Int) : Comparable<BeatsPerMinute> {

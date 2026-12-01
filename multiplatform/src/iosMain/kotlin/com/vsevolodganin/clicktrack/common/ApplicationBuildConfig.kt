@@ -3,8 +3,8 @@ package com.vsevolodganin.clicktrack.common
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import platform.Foundation.NSBundle
 import kotlin.experimental.ExperimentalNativeApi
+import platform.Foundation.NSBundle
 
 @OptIn(ExperimentalNativeApi::class)
 @SingleIn(ApplicationScope::class)

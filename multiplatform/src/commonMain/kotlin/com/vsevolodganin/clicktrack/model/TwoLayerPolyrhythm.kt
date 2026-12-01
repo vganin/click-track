@@ -1,7 +1,7 @@
 package com.vsevolodganin.clicktrack.model
 
-import kotlinx.serialization.Serializable
 import kotlin.time.Duration
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class TwoLayerPolyrhythm(

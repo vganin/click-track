@@ -1,8 +1,8 @@
 package com.vsevolodganin.clicktrack.model
 
+import kotlin.time.Duration
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.time.Duration
 
 @Serializable
 sealed interface CueDuration {

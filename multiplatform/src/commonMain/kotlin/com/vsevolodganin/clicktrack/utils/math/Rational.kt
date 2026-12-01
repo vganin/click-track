@@ -1,8 +1,8 @@
 package com.vsevolodganin.clicktrack.utils.math
 
+import kotlin.time.Duration
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlin.time.Duration
 
 @Serializable
 data class Rational(
