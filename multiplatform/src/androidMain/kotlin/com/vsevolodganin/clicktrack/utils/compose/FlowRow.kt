@@ -1,6 +1,5 @@
 package com.vsevolodganin.clicktrack.utils.compose
 
-import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -14,6 +13,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.math.roundToInt
 
 @Composable

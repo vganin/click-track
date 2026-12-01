@@ -1,6 +1,5 @@
 package com.vsevolodganin.clicktrack.utils.compose
 
-import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +23,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 
 @Composable
 fun animatePathAsState(path: String): State<List<PathNode>> {

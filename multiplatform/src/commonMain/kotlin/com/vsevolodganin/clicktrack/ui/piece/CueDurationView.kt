@@ -1,6 +1,5 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
-import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -20,6 +19,7 @@ import clicktrack.multiplatform.generated.resources.cue_duration_beats
 import clicktrack.multiplatform.generated.resources.cue_duration_measures
 import clicktrack.multiplatform.generated.resources.cue_duration_time
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.time.Duration.Companion.minutes
 import org.jetbrains.compose.resources.stringResource
 
