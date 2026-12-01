@@ -18,7 +18,7 @@ You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWar
 ./gradlew :android-app:updateDebugScreenshotTestDefaultTestSuite  # Record screenshot test reference images
 ./gradlew :android-app:testDebugScreenshotTestDefaultTestSuite    # Compare previews against reference images
 
-./gradlew :multiplatform:testAndroidHostTest                                   # Android-side unit tests
+./gradlew :multiplatform:testAndroidHostTest                                   # Common and Android unit tests on the JVM
 ./gradlew :multiplatform:testAndroidHostTest --tests "*.PrimitiveFloatAudioDataTest"  # Single test class
 ./gradlew :multiplatform:iosSimulatorArm64Test
 
@@ -92,9 +92,32 @@ Both deploy workflows run manually (`workflow_dispatch`), share one concurrency 
 
 ## Testing
 
-Unit tests are in `multiplatform/src/androidHostTest`. They use JUnit, MockK and TestParameterInjector, and PCM test fixtures are in `resources/pcm`. `commonTest` only has `kotlin("test")` available.
+**Where tests live.**
+- `commonTest` holds tests for shared code. They run on the JVM in `testAndroidHostTest` and on the iOS simulator in `iosSimulatorArm64Test`. Available libraries: `kotlin("test")`, kotlinx-coroutines-test, Turbine and multiplatform-settings-test.
+- `androidHostTest` holds Android-only tests: Android platform classes and code behind `expect` classes such as `Player`, `PrimitiveAudioMonoRenderer` and `PrimitiveAudioProvider`. Available libraries: JUnit, MockK, TestParameterInjector, Robolectric and the SQLDelight JDBC driver. PCM test fixtures are in `resources/pcm`.
+- `iosTest` holds iOS-only tests, which run on the simulator. `testutil/TestFiles.kt` writes temporary files and WAV fixtures.
 
-Screenshot tests use Android's Compose Preview Screenshot Testing in its experimental test suite form (`testOptions.screenshotTests`, enabled by the `android.experimental.*` flags in `gradle.properties`). It renders previews with layoutlib on the host, with no Robolectric or emulator.
+**Naming and shape.** Test names read `given <state> when <action> then <outcome>`, start lowercase and contain no commas, because Kotlin/Native rejects commas in function names. Each body sets up, performs one action, then asserts, with the three parts separated by blank lines.
+
+**Shared helpers** live in `commonTest/.../testutil`, with platform `actual`s in `androidHostTest` and `iosTest`.
+- `PlatformTest` runs a common test under Robolectric on Android and does nothing on iOS. Extend it when a test touches compose resources, for example `BuiltinClickSounds`, `UserPreferencesRepository`, or `getString`.
+- `MainDispatcherTest` extends `PlatformTest` and replaces `Dispatchers.Main`. Use it for code that switches to `Main`. Under Robolectric, `Main` is the paused main looper, and `runTest` blocking it deadlocks.
+- `createTestDatabase()` gives an in-memory database: JDBC on Android, the native driver on iOS.
+- `TestUserPreferences` builds a `UserPreferencesRepository` over `MapSettings`. `MapSettings` isn't thread-safe, so writes go through a single-threaded dispatcher.
+- `awaitValue` waits on a flow in real time, up to 10 s. Use it for code that launches on `GlobalScope` or `Dispatchers.Default`, such as `UserPreferencesRepository`, `UserSelectedSounds`, `Player` and view models, where virtual time doesn't help.
+- `TestComponentContext`, `RecordingScreenNavigation`, `RecordingDrawerNavigation` and `FakePlayerServiceAccess` stand in for Decompose and the player in view model tests. `TestComponentContext.recreate()` round-trips saved state.
+- `awaitOnMainLooper` in `androidHostTest` idles Robolectric's main looper until a condition holds.
+
+**Gotchas.**
+- MockK passes value-class arguments such as `Duration` as their raw backing value. Capture them with `slot<Duration>()` instead of `arg()`. For lambda parameters, `registerInstanceFactory` avoids Objenesis failures under Robolectric.
+- Compose resources need an Android context, so anything that touches `Res` must run under Robolectric (`PlatformTest`).
+- On iOS, the first compose-resources string lookup in a test process can take several seconds.
+- `ClickTrackId.Builtin.ClickSoundsTest` has no `equals`. Compare its `soundsId` instead.
+- iOS tests need an available simulator device for the installed runtime (`xcrun simctl list devices available`).
+
+**Coverage.** Kover measures JVM runs only, so the number covers common and Android code. iOS tests run but aren't measured. Generated code is excluded in the root `build.gradle.kts`: Compose `Res`, `BuildConfig`, SQLDelight `DatabaseImpl` and Metro factories.
+
+**Screenshot tests** use Android's Compose Preview Screenshot Testing in its experimental test suite form (`testOptions.screenshotTests`, enabled by the `android.experimental.*` flags in `gradle.properties`). It renders previews with layoutlib on the host, with no Robolectric or emulator.
 - The suite lives in `android-app`, because the Android KMP library plugin has no `testOptions` and can't host one. `android-app/src/screenshotTest` holds `@PreviewTest` functions that call the screen previews from `multiplatform`, so those previews are public. Reference images are in `android-app/src/screenshotTestDefaultDebug/reference`. The report for a failed run is in `android-app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite`, and CI uploads it as an artifact.
 - To screenshot another preview, make it public and add a `@PreviewTest` wrapper next to the others. Then record references and check the new image.
 - Layoutlib captures the first frame and doesn't advance animations or wall-clock time. A tested preview has to show its final state at first composition: use a paused `PlayProgress`, and start intro animations at their target when `LocalInspectionMode` is set, like `PolyrhythmCircle` does.
