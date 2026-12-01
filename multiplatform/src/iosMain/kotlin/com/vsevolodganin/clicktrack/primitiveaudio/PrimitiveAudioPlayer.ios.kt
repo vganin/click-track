@@ -144,7 +144,7 @@ actual class PrimitiveAudioPlayer(
     }
 
     private fun convertDurationToFramesNumber(duration: Duration): Int {
-        return convertDurationToFramesNumber(duration, SAMPLE_RATE, 1)
+        return convertDurationToFramesNumber(duration, SAMPLE_RATE)
     }
 
     private companion object {

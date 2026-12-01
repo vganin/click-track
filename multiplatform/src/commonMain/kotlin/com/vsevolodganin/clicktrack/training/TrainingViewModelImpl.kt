@@ -19,10 +19,10 @@ import com.vsevolodganin.clicktrack.utils.optionalCast
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -57,10 +57,10 @@ class TrainingViewModelImpl(
     override val state: StateFlow<TrainingEditState> = _state
 
     init {
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             _state
                 .drop(1)
-                .collectLatest(::onTrainingStateChange)
+                .collect(::onTrainingStateChange)
         }
     }
 

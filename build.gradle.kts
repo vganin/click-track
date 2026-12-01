@@ -38,6 +38,25 @@ allprojects {
     }
 }
 
+kover {
+    reports {
+        filters {
+            excludes {
+                packages(
+                    "clicktrack.multiplatform.generated.resources",
+                    "com.vsevolodganin.clicktrack.multiplatform",
+                )
+                classes(
+                    "*MetroFactory*",
+                    "*MetroMembersInjector*",
+                    "*BindsMirror*",
+                    "*MetroContribution*",
+                )
+            }
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
