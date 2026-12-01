@@ -2,8 +2,8 @@ package com.vsevolodganin.clicktrack.utils.settings
 
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.coroutines.FlowSettings
-import kotlinx.coroutines.flow.Flow
 import kotlin.reflect.KSuspendFunction2
+import kotlinx.coroutines.flow.Flow
 
 @ExperimentalSettingsApi
 sealed interface PreferenceKey<T> {

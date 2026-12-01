@@ -6,6 +6,8 @@ import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.utils.time.rem
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -21,8 +23,6 @@ import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.IOBufferDuration
 import platform.AVFAudio.setActive
 import platform.posix.memcpy
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalForeignApi::class)
 @Inject

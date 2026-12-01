@@ -10,6 +10,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.premade.PreMadeClickTracks
+import com.vsevolodganin.clicktrack.storage.ClickTrack as StorageClickTrack
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,6 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
-import com.vsevolodganin.clicktrack.storage.ClickTrack as StorageClickTrack
 
 @SingleIn(ApplicationScope::class)
 @Inject

@@ -19,8 +19,8 @@ import clicktrack.multiplatform.generated.resources.cue_duration_beats
 import clicktrack.multiplatform.generated.resources.cue_duration_measures
 import clicktrack.multiplatform.generated.resources.cue_duration_time
 import com.vsevolodganin.clicktrack.model.CueDuration
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CueDurationView(
