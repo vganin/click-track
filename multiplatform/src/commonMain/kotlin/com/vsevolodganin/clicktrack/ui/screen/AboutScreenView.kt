@@ -1,6 +1,5 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
-import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +40,7 @@ import clicktrack.multiplatform.generated.resources.myself
 import com.vsevolodganin.clicktrack.about.AboutState
 import com.vsevolodganin.clicktrack.about.AboutViewModel
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.preview.ScreenshotTest
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.UrlClickableText
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
