@@ -2,9 +2,9 @@ package com.vsevolodganin.clicktrack.training
 
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.CueDuration
+import kotlin.time.Duration
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.time.Duration
 
 @Serializable
 data class TrainingValidState(

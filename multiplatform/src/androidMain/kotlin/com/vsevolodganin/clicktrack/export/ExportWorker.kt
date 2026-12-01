@@ -29,8 +29,8 @@ import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.notification.NotificationChannels
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.firstOrNull
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.firstOrNull
 
 class ExportWorker(private val appContext: Context, workerParams: WorkerParameters) : CoroutineWorker(appContext, workerParams) {
     companion object {

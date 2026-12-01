@@ -46,10 +46,10 @@ import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.DropdownSelector
 import com.vsevolodganin.clicktrack.ui.piece.DurationPicker
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifier) {
