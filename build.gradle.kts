@@ -1,8 +1,10 @@
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
 import org.w3c.dom.Element
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.xpath.XPathConstants
 import javax.xml.xpath.XPathFactory
+import kotlin.math.roundToInt
 
 plugins {
     id("clicktrack.ktlint")
@@ -65,7 +67,7 @@ tasks.register("koverBadge") {
     group = "verification"
     dependsOn("koverXmlReport", "koverHtmlReport")
     val xmlReport = layout.buildDirectory.file("reports/kover/report.xml")
-    val badgeFile = layout.buildDirectory.file("reports/kover/html/coverage-badge.json")
+    val badgeFile = layout.buildDirectory.file("reports/kover/html/coverage-badge.svg")
     doLast {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xmlReport.get().asFile)
         val counter = XPathFactory.newInstance().newXPath()
@@ -74,14 +76,45 @@ tasks.register("koverBadge") {
         val missed = counter.getAttribute("missed").toDouble()
         val percent = covered * 100 / (covered + missed)
         val color = when {
-            percent >= 80 -> "brightgreen"
-            percent >= 60 -> "green"
-            percent >= 40 -> "yellow"
-            percent >= 20 -> "orange"
-            else -> "red"
+            percent >= 80 -> "#4c1"
+            percent >= 60 -> "#97ca00"
+            percent >= 40 -> "#dfb317"
+            percent >= 20 -> "#fe7d37"
+            else -> "#e05d44"
         }
+        val label = "Coverage"
+        val message = "%.1f%%".format(Locale.ROOT, percent)
+        val labelTextWidth = 52
+        val messageTextWidth = message.sumOf {
+            when (it) {
+                '.' -> 3.9
+                '%' -> 11.9
+                else -> 7.0
+            }
+        }.roundToInt()
+        val labelWidth = labelTextWidth + 10
+        val messageWidth = messageTextWidth + 10
+        val width = labelWidth + messageWidth
+        fun text(value: String, x: Double, textWidth: Int) =
+            """<text x="$x" y="15" fill="#010101" fill-opacity=".3" textLength="$textWidth">$value</text>""" +
+                """<text x="$x" y="14" textLength="$textWidth">$value</text>"""
         badgeFile.get().asFile.writeText(
-            """{"schemaVersion":1,"label":"Coverage","message":"${"%.1f".format(percent)}%","color":"$color"}""",
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" width="$width" height="20" role="img" aria-label="$label: $message">
+            <title>$label: $message</title>
+            <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+            <clipPath id="r"><rect width="$width" height="20" rx="3" fill="#fff"/></clipPath>
+            <g clip-path="url(#r)">
+            <rect width="$labelWidth" height="20" fill="#555"/>
+            <rect x="$labelWidth" width="$messageWidth" height="20" fill="$color"/>
+            <rect width="$width" height="20" fill="url(#s)"/>
+            </g>
+            <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+            ${text(label, labelWidth / 2.0, labelTextWidth)}
+            ${text(message, labelWidth + messageWidth / 2.0, messageTextWidth)}
+            </g>
+            </svg>
+            """.trimIndent(),
         )
     }
 }
