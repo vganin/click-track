@@ -1,7 +1,7 @@
 package com.vsevolodganin.clicktrack.player
 
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import platform.MediaPlayer.MPMediaItemPropertyTitle
