@@ -8,10 +8,10 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess.Call
+import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
-import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
