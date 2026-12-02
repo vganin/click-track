@@ -20,7 +20,7 @@ enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val a
         assetExtension = "apk",
         storeBadge = """
             <a href="https://play.google.com/store/apps/details?id=${ReleaseDraft.ANDROID_PACKAGE_NAME}&utm_source=github.com">
-                <img alt="Get it On Google Play" src="https://raw.githubusercontent.com/vganin/click-track/master/.github/google-play-badge.svg" width="260">
+                <img alt="Get it on Google Play" src="https://raw.githubusercontent.com/vganin/click-track/master/.github/google-play-badge.svg" width="260">
             </a>
         """.trimIndent(),
     ),
