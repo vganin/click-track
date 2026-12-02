@@ -16,10 +16,10 @@ import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.test.runTest
 
 class MetronomeViewModelImplTest : MainDispatcherTest() {
     private val componentContext = TestComponentContext()

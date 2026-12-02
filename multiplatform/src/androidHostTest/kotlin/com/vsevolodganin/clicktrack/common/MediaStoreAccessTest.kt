@@ -8,13 +8,13 @@ import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.ByteArrayOutputStream
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.robolectric.annotation.Config
-import java.io.ByteArrayOutputStream
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class MediaStoreAccessTest : PlatformTest() {
     @get:Rule

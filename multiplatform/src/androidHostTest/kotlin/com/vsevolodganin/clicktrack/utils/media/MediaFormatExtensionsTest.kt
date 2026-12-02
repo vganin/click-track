@@ -3,10 +3,10 @@ package com.vsevolodganin.clicktrack.utils.media
 import android.media.AudioFormat
 import android.media.MediaFormat
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
-import org.junit.Test
-import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import org.junit.Test
+import org.robolectric.annotation.Config
 
 class MediaFormatExtensionsTest : PlatformTest() {
     @Test

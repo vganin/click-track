@@ -22,13 +22,13 @@ import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.time.Duration.Companion.seconds
 
 class SoundLibraryViewModelImplTest : MainDispatcherTest() {
     private val componentContext = TestComponentContext()

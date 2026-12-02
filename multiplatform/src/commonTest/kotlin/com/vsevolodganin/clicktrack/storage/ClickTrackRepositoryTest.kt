@@ -7,12 +7,12 @@ import com.vsevolodganin.clicktrack.model.ClickTrackWithSpecificId
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.premade.PreMadeClickTracks
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 
 class ClickTrackRepositoryTest {
     private val repository = ClickTrackRepository(createTestDatabase(), Json)

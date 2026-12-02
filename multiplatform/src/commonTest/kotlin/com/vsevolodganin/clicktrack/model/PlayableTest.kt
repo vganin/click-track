@@ -1,11 +1,11 @@
 package com.vsevolodganin.clicktrack.model
 
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.json.Json
 
 class PlayableTest {
     @Test

@@ -1,7 +1,6 @@
 package com.vsevolodganin.clicktrack.settings
 
 import com.vsevolodganin.clicktrack.ScreenConfiguration
-import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
@@ -10,14 +9,15 @@ import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
+import com.vsevolodganin.clicktrack.testutil.createTestApplicationBuildConfig
 import com.vsevolodganin.clicktrack.theme.Theme
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.provider
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
 
 class SettingsViewModelImplTest : MainDispatcherTest() {
     private class RecordingLogger : Logger {
@@ -38,7 +38,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
         override val appLanguage = MutableStateFlow(AppLanguage.SYSTEM)
     }
     private val logger = RecordingLogger()
-    private val buildConfig = ApplicationBuildConfig()
+    private val buildConfig = createTestApplicationBuildConfig()
 
     private val viewModel = SettingsViewModelImpl(
         componentContext = TestComponentContext().context,

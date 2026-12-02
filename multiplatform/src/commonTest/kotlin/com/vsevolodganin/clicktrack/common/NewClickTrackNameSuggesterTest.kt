@@ -3,9 +3,9 @@ package com.vsevolodganin.clicktrack.common
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
 
 class NewClickTrackNameSuggesterTest {
     private val repository = ClickTrackRepository(createTestDatabase(), Json)

@@ -8,10 +8,10 @@ import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Test
 
 class PrimitiveAudioMonoRendererTest {
     private val strong = ClickSoundSource("strong")

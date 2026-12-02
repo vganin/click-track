@@ -7,10 +7,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import org.junit.Test
-import org.robolectric.shadows.ShadowLog
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import org.junit.Test
+import org.robolectric.shadows.ShadowLog
 
 class LoggerImplTest : PlatformTest() {
     private val crashlytics = mockk<FirebaseCrashlytics>(relaxed = true)

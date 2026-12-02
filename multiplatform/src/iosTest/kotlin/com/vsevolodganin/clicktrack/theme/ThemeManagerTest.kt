@@ -1,6 +1,8 @@
 package com.vsevolodganin.clicktrack.theme
 
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -9,8 +11,6 @@ import platform.Foundation.NSProcessInfo
 import platform.Foundation.lowPowerModeEnabled
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ThemeManagerTest {

@@ -12,14 +12,14 @@ import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
 import com.vsevolodganin.clicktrack.testutil.awaitValue
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 
 class PlayerServiceAccessImplTest : PlatformTest() {
     private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()

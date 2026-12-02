@@ -7,10 +7,10 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.create
 import com.arkivanov.essenty.lifecycle.resume
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
+import kotlin.test.assertEquals
 import org.junit.After
 import org.junit.Test
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
 
 @Config(sdk = [32])
 class LanguageStoreImplTest : PlatformTest() {

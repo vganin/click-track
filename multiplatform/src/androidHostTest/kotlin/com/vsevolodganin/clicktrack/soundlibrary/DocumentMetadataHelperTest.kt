@@ -10,11 +10,11 @@ import com.vsevolodganin.clicktrack.utils.log.Logger
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class DocumentMetadataHelperTest : PlatformTest() {
     private val uri = "content://sounds/1"

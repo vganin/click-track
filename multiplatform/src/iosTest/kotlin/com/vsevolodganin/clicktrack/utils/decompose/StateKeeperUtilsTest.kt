@@ -1,13 +1,13 @@
 package com.vsevolodganin.clicktrack.utils.decompose
 
 import com.arkivanov.essenty.statekeeper.SerializableContainer
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.serialization.builtins.serializer
 import platform.Foundation.NSKeyedArchiver
 import platform.Foundation.NSKeyedUnarchiver
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalForeignApi::class)
 class StateKeeperUtilsTest {

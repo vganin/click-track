@@ -5,11 +5,11 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
-import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 class AudioFocusManagerTest : PlatformTest() {
     private val audioManager = ApplicationProvider.getApplicationContext<Application>().getSystemService(
