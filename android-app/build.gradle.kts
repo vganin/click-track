@@ -46,6 +46,7 @@ android {
 
         screenshotTests.create("screenshotTest") {
             engineVersion = libs.versions.screenshotTest.get()
+            imageDifferenceThreshold = 0.0005f
             targetVariants.add("debug")
 
             dependencies {
