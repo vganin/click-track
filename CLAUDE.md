@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compose Multiplatform and targets Android and iOS. A "click track" is a sequence of cues, and each cue has its own tempo, time signature and subdivisions. The app ships on Google Play and the App Store.
 
+## Code style
+
+Don't write code comments. Put knowledge worth keeping for future work in this file instead.
+
 ## Commands
 
 You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWarningsAsErrors` in `gradle-local.properties` or the Gradle properties can override this).
@@ -43,6 +47,8 @@ CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 re
 ## Deployment
 
 Both deploy workflows run manually (`workflow_dispatch`), share one concurrency group, and push a version bump commit to the branch they ran on using the `GIT_PAT` secret.
+
+Both take an optional `version_name` input, which they pass to `:incrementAndroidAppVersion` / `:incrementIosAppVersion` as `-PversionName`. When it is empty, the committed version name is kept: `workflow_dispatch` defaults are static, so they can't show the committed version. The iOS marketing version must be at most three period-separated integers, which App Store Connect requires.
 
 - Android Deploy uploads a signed bundle to the Google Play internal track and releases it to internal testers.
 - iOS Deploy archives the app with manual signing and uploads it to App Store Connect, where it appears in TestFlight. It commits the build number bump before `podInstall`, which rewrites `project.pbxproj` on CI, and pushes that commit after the upload. If a deploy uploads a build but fails to push, set `CURRENT_PROJECT_VERSION` on master to the uploaded build number before deploying again, because App Store Connect rejects reused build numbers. It needs these secrets: `IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64` and `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` (Apple Distribution certificate), `IOS_APP_STORE_PROVISIONING_PROFILE_BASE64` (App Store provisioning profile for `com.vsevolodganin.clicktrack`), and `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID` and `APP_STORE_CONNECT_API_KEY_P8` (App Store Connect API key with the App Manager role, the `.p8` file content as is). Export options are in `ios-app/ExportOptions.plist`. Linking the release iOS framework needs the 4 GB Gradle heap set in `gradle.properties`.

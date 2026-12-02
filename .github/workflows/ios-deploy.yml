@@ -1,6 +1,11 @@
 name: iOS Deploy
 on:
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Marketing version, e.g. 1.5.0. Leave empty to keep MARKETING_VERSION from ios-app/ClickTrack.xcodeproj."
+        required: false
+        type: string
 concurrency:
   group: "deploy"
   cancel-in-progress: false
@@ -24,14 +29,17 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '27.2'
-      - name: Bump iOS app build number
+      - name: Bump iOS app build number and set marketing version
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          ./gradlew :incrementIosAppVersion
+          ./gradlew :incrementIosAppVersion -PversionName="$VERSION_NAME"
           build_number=$(grep -m 1 -oE "CURRENT_PROJECT_VERSION = [0-9]+" ios-app/ClickTrack.xcodeproj/project.pbxproj | grep -oE "[0-9]+$")
+          marketing_version=$(grep -m 1 -oE "MARKETING_VERSION = [^;]+" ios-app/ClickTrack.xcodeproj/project.pbxproj | cut -d' ' -f3)
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add ios-app/ClickTrack.xcodeproj/project.pbxproj
-          git commit -m "Bump iOS app build number to $build_number"
+          git commit -m "Bump iOS app version to $marketing_version ($build_number)"
       - name: Install signing certificate and provisioning profile
         env:
           CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
@@ -99,7 +107,7 @@ jobs:
             -authenticationKeyPath "$api_key_path" \
             -authenticationKeyID "$API_KEY_ID" \
             -authenticationKeyIssuerID "$API_ISSUER_ID"
-      - name: Push iOS app build number bump
+      - name: Push iOS app version bump
         run: |
           git reset --hard HEAD
           git pull --rebase origin "$GITHUB_REF_NAME"
