@@ -1,4 +1,4 @@
-name: Check iOS
+name: iOS Check
 on:
   push:
     branches: [ master ]

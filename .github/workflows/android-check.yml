@@ -1,4 +1,4 @@
-name: Check Android
+name: Android Check
 on:
   push:
     branches: [ master ]
