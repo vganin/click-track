@@ -9,8 +9,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  ios:
-    name: iOS
+  ios-check:
+    name: iOS Check
     runs-on: xcode-27
     steps:
       - name: Checkout
