@@ -13,6 +13,8 @@ jobs:
   app-store:
     name: App Store
     runs-on: xcode-27
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -107,11 +109,27 @@ jobs:
             -authenticationKeyPath "$api_key_path" \
             -authenticationKeyID "$API_KEY_ID" \
             -authenticationKeyIssuerID "$API_ISSUER_ID"
+      - name: Package unsigned iOS app for sideloading
+        run: |
+          app_path=$(find "$RUNNER_TEMP/ClickTrack.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -n 1)
+          ipa_dir="$RUNNER_TEMP/ipa"
+          mkdir -p "$ipa_dir/Payload"
+          cp -R "$app_path" "$ipa_dir/Payload/"
+          app_copy="$ipa_dir/Payload/$(basename "$app_path")"
+          rm -f "$app_copy/embedded.mobileprovision"
+          find "$app_copy" -depth \( -name '*.framework' -o -name '*.appex' -o -name '*.dylib' \) -exec codesign --remove-signature {} \;
+          codesign --remove-signature "$app_copy"
+          find "$app_copy" -type d -name _CodeSignature -prune -exec rm -rf {} +
+          (cd "$ipa_dir" && zip -qry ClickTrack.ipa Payload)
       - name: Push iOS app version bump
         run: |
           git reset --hard HEAD
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin HEAD
+      - name: Create or update GitHub release draft
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew :updateIosReleaseDraft -PreleaseAsset="$RUNNER_TEMP/ipa/ClickTrack.ipa"
       - name: Clean up signing
         if: always()
         run: |

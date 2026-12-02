@@ -183,3 +183,32 @@ tasks.register("incrementIosAppVersion") {
         projectFile.writeText(updatedProject)
     }
 }
+
+tasks.register("updateAndroidReleaseDraft") {
+    val versionCode = providers.gradleProperty("clicktrack.android.versionCode").map(String::toInt)
+    val versionName = providers.gradleProperty("clicktrack.android.versionName")
+    val apkFile = layout.buildDirectory.file("release/click-track.apk")
+    val serviceAccountJson = providers.environmentVariable("PLAY_SERVICE_ACCOUNT_JSON")
+    val repository = providers.environmentVariable("GITHUB_REPOSITORY")
+    val token = providers.environmentVariable("GITHUB_TOKEN")
+    val gitDir = rootDir
+    doLast {
+        val apk = apkFile.get().asFile
+        PlayGeneratedApks.downloadUniversalApk(serviceAccountJson.get(), ReleaseDraft.ANDROID_PACKAGE_NAME, versionCode.get(), apk)
+        ReleaseDraft.update(ReleasePlatform.ANDROID, versionName.get(), apk, repository.get(), token.get(), gitDir)
+    }
+}
+
+tasks.register("updateIosReleaseDraft") {
+    val ipaFile = providers.gradleProperty("releaseAsset").map(::file)
+    val projectFile = file("ios-app/ClickTrack.xcodeproj/project.pbxproj")
+    val repository = providers.environmentVariable("GITHUB_REPOSITORY")
+    val token = providers.environmentVariable("GITHUB_TOKEN")
+    val gitDir = rootDir
+    doLast {
+        val marketingVersions = "MARKETING_VERSION = ([^;]+);".toRegex().findAll(projectFile.readText()).map { it.groupValues[1] }.toSet()
+        val marketingVersion = marketingVersions.singleOrNull()
+            ?: throw GradleException("Expected a single iOS app marketing version, found $marketingVersions")
+        ReleaseDraft.update(ReleasePlatform.IOS, marketingVersion, ipaFile.get(), repository.get(), token.get(), gitDir)
+    }
+}

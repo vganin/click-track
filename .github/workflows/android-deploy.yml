@@ -13,6 +13,8 @@ jobs:
   google-play:
     name: Google Play
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,3 +63,8 @@ jobs:
           git commit -m "Bump Android app version to $version_name ($version_code)"
           git pull --rebase --autostash origin "$GITHUB_REF_NAME"
           git push origin HEAD
+      - name: Create or update GitHub release draft
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
+        run: ./gradlew :updateAndroidReleaseDraft
