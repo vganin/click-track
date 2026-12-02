@@ -43,7 +43,7 @@ jobs:
           packageName: com.vsevolodganin.clicktrack
           releaseFiles: ${{ steps.sign_app.outputs.signedReleaseFile }}
           track: internal
-          status: draft
+          status: completed
       - name: Commit and push Android app version code bump
         run: |
           version_code=$(grep -oE "^clicktrack.android.versionCode=[0-9]+" gradle.properties | cut -d= -f2)
