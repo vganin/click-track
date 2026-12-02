@@ -6,8 +6,8 @@
 
 <h1 align="center">Click Track</h1>
 
-[![Check Android](https://github.com/vganin/click-track/actions/workflows/check-android.yml/badge.svg)](https://github.com/vganin/click-track/actions/workflows/check-android.yml)
-[![Check iOS](https://github.com/vganin/click-track/actions/workflows/check-ios.yml/badge.svg)](https://github.com/vganin/click-track/actions/workflows/check-ios.yml)
+[![Android Check](https://github.com/vganin/click-track/actions/workflows/android-check.yml/badge.svg)](https://github.com/vganin/click-track/actions/workflows/android-check.yml)
+[![iOS Check](https://github.com/vganin/click-track/actions/workflows/ios-check.yml/badge.svg)](https://github.com/vganin/click-track/actions/workflows/ios-check.yml)
 [![Coverage](https://vganin.github.io/click-track/coverage-badge.svg)](https://vganin.github.io/click-track/)
 
 **Click Track** is a free metronome app for Android. Click track entity is a sequence of sections (cues), each having its own tempo, time signature, and subdivisions.

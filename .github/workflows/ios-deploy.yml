@@ -1,4 +1,4 @@
-name: Deploy iOS
+name: iOS Deploy
 on:
   workflow_dispatch:
 concurrency:

@@ -1,4 +1,4 @@
-name: Check Android
+name: Android Check
 on:
   push:
     branches: [ master ]
@@ -9,8 +9,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  android:
-    name: Android
+  android-check:
+    name: Android Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
