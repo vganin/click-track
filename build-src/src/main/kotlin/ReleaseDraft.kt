@@ -30,7 +30,7 @@ enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val a
         assetExtension = "ipa",
         storeBadge = """
             <a href="https://apps.apple.com/app/id${ReleaseDraft.IOS_APP_STORE_ID}">
-                <img alt="Download on the App Store" src="https://tools.applemarketingtools.com/api/badges/download-on-the-app-store/black/en-us" width="230">
+                <img alt="Download on the App Store" src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" width="230">
             </a>
         """.trimIndent(),
     ),
