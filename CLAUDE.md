@@ -46,7 +46,7 @@ CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 re
 
 ## Deployment
 
-Both deploy workflows run manually (`workflow_dispatch`), share one concurrency group, and push a version bump commit to the branch they ran on using the `GIT_PAT` secret.
+Both deploy workflows run manually (`workflow_dispatch`) and push a version bump commit to the branch they ran on using the `GIT_PAT` secret. Each platform has its own concurrency group (`deploy-android`, `deploy-ios`) without cancel-in-progress, so the two platforms deploy in parallel while deploys of one platform queue. Since both can push to the same branch at once, the push step retries `git pull --rebase` and `git push` up to five times.
 
 Both take an optional `version_name` input, which they pass to `:incrementAndroidAppVersion` / `:incrementIosAppVersion` as `-PversionName`. When it is empty, the committed version name is kept: `workflow_dispatch` defaults are static, so they can't show the committed version. The iOS marketing version must be at most three period-separated integers, which App Store Connect requires.
 

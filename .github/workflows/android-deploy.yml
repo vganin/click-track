@@ -7,7 +7,7 @@ on:
         required: false
         type: string
 concurrency:
-  group: "deploy"
+  group: "deploy-android"
   cancel-in-progress: false
 jobs:
   google-play:
@@ -60,8 +60,14 @@ jobs:
           git config user.email github-actions@github.com
           git add gradle.properties
           git commit -m "Bump Android app version to $version_name ($version_code)"
-          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
-          git push origin HEAD
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin HEAD; then
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 10))
+          done
+          exit 1
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}

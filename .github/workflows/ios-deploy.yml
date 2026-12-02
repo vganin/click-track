@@ -7,7 +7,7 @@ on:
         required: false
         type: string
 concurrency:
-  group: "deploy"
+  group: "deploy-ios"
   cancel-in-progress: false
 jobs:
   app-store:
@@ -124,8 +124,14 @@ jobs:
       - name: Push iOS app version bump
         run: |
           git reset --hard HEAD
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin HEAD
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD; then
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 10))
+          done
+          exit 1
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
