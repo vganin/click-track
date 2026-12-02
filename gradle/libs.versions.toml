@@ -6,6 +6,7 @@ kotlinx-serialization = "1.10.0"
 kover = "0.9.6"
 metro = "0.10.1"
 mockk = "1.14.9"
+screenshotTest = "0.0.1-alpha16"
 multiplatformSettings = "1.3.0"
 sqldelight = "2.2.1"
 
@@ -13,6 +14,7 @@ sqldelight = "2.2.1"
 android-gradlePlugin = "com.android.tools.build:gradle:9.5.0"
 androidx-activity-compose = "androidx.activity:activity-compose:1.12.4"
 androidx-annotation = "androidx.annotation:annotation:1.9.1"
+androidx-compose-uiTooling = "androidx.compose.ui:ui-tooling:1.10.0"
 androidx-appcompat = "androidx.appcompat:appcompat:1.7.1"
 androidx-constraintLayout-compose = "androidx.constraintlayout:constraintlayout-compose:1.1.1"
 androidx-dataStore = "androidx.datastore:datastore-preferences:1.2.0"
@@ -48,6 +50,7 @@ mockk-android = { module = "io.mockk:mockk-android", version.ref = "mockk" }
 multiplatformSettings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformSettings" }
 multiplatformSettings-coroutines = { module = "com.russhwolf:multiplatform-settings-coroutines", version.ref = "multiplatformSettings" }
 reorderable = "sh.calvin.reorderable:reorderable:2.5.1"
+screenshotTest-validationApi = { module = "com.android.tools.screenshot:screenshot-validation-api", version.ref = "screenshotTest" }
 simpleIcons = "br.com.devsrsouza.compose.icons:simple-icons:1.1.1"
 sqldelight-androidDriver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }

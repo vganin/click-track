@@ -11,10 +11,12 @@ Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compos
 You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWarningsAsErrors` in `gradle-local.properties` or the Gradle properties can override this).
 
 ```bash
-./gradlew :checkAndroid                 # CI Android check: android-app:check, multiplatform Android unit tests, DB migration verification
+./gradlew :checkAndroid                 # CI Android check: android-app:check, multiplatform Android unit tests, screenshot tests, DB migration verification
 ./gradlew :checkIos                     # CI iOS check: iosSimulatorArm64Test, DB migration verification
 ./gradlew :android-app:assembleDebug    # Debug APK (applicationId suffix .debug)
 ./gradlew :android-app:bundleRelease    # Release bundle (minified; signed only if android-app/keystore.properties exists)
+./gradlew :android-app:updateDebugScreenshotTestDefaultTestSuite  # Record screenshot test reference images
+./gradlew :android-app:testDebugScreenshotTestDefaultTestSuite    # Compare previews against reference images
 
 ./gradlew :multiplatform:testAndroidHostTest                                   # Android-side unit tests
 ./gradlew :multiplatform:testAndroidHostTest --tests "*.PrimitiveFloatAudioDataTest"  # Single test class
@@ -91,3 +93,10 @@ Both deploy workflows run manually (`workflow_dispatch`), share one concurrency 
 ## Testing
 
 Unit tests are in `multiplatform/src/androidHostTest`. They use JUnit, MockK and TestParameterInjector, and PCM test fixtures are in `resources/pcm`. `commonTest` only has `kotlin("test")` available.
+
+Screenshot tests use Android's Compose Preview Screenshot Testing in its experimental test suite form (`testOptions.screenshotTests`, enabled by the `android.experimental.*` flags in `gradle.properties`). It renders previews with layoutlib on the host, with no Robolectric or emulator.
+- The suite lives in `android-app`, because the Android KMP library plugin has no `testOptions` and can't host one. `android-app/src/screenshotTest` holds `@PreviewTest` functions that call the screen previews from `multiplatform`, so those previews are public. Reference images are in `android-app/src/screenshotTestDefaultDebug/reference`. The report for a failed run is in `android-app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite`, and CI uploads it as an artifact.
+- To screenshot another preview, make it public and add a `@PreviewTest` wrapper next to the others. Then record references and check the new image.
+- Layoutlib captures the first frame and doesn't advance animations or wall-clock time. A tested preview has to show its final state at first composition: use a paused `PlayProgress`, and start intro animations at their target when `LocalInspectionMode` is set, like `PolyrhythmCircle` does.
+- Listing every task (`./gradlew :android-app:tasks --all`) fails, because AGP also creates a preview task for release, which has no host tests. Run the suite tasks by name.
+- ktlint doesn't check `android-app` Kotlin sources, so keep `android-app/src/screenshotTest` formatted by hand.
