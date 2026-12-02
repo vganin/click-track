@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check-ios:
-    name: Check iOS
+    name: iOS
     runs-on: xcode-27
     steps:
       - name: Checkout

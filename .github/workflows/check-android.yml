@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check-android:
-    name: Check Android
+    name: Android
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
