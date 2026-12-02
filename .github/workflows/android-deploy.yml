@@ -35,7 +35,6 @@ jobs:
         run: >
           ./gradlew -s
           :android-app:bundleRelease
-          :android-app:uploadCrashlyticsSymbolFileRelease
       - name: Sign Android app
         uses: r0adkll/sign-android-release@v1
         id: sign_app
