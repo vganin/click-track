@@ -42,7 +42,6 @@ jobs:
           git config user.email github-actions@github.com
           git add ios-app/ClickTrack.xcodeproj/project.pbxproj
           git commit -m "Bump iOS app version to $marketing_version ($build_number)"
-          echo "VERSION_NAME=$marketing_version" >> "$GITHUB_ENV"
       - name: Install signing certificate and provisioning profile
         env:
           CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
@@ -126,12 +125,8 @@ jobs:
           git push origin HEAD
       - name: Create or update GitHub release draft
         env:
-          GH_TOKEN: ${{ github.token }}
-          IOS_APP_STORE_ID: ${{ vars.IOS_APP_STORE_ID }}
-        run: |
-          ipa_path="$RUNNER_TEMP/click-track-v$VERSION_NAME.ipa"
-          cp "$(find "$RUNNER_TEMP/ipa" -name '*.ipa' | head -n 1)" "$ipa_path"
-          .github/scripts/update-release-draft.sh ios "$VERSION_NAME" "$ipa_path"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew :updateIosReleaseDraft -PreleaseAsset="$(find "$RUNNER_TEMP/ipa" -name '*.ipa' | head -n 1)"
       - name: Clean up signing
         if: always()
         run: |
