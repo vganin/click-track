@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIconState.PLAY
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIconState.STOP
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 
 @Composable
 fun PlayStopButton(isPlaying: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
@@ -112,7 +113,7 @@ private fun PathBuilder.lineTo(point: Offset) = lineTo(point.x, point.y)
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     PlayStopButton(
         isPlaying = false,
         onToggle = {},

@@ -52,6 +52,7 @@ import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.duration_picker_hours
 import clicktrack.multiplatform.generated.resources.duration_picker_minutes
 import clicktrack.multiplatform.generated.resources.duration_picker_seconds
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -245,7 +246,7 @@ private const val MINUTES_PER_HOUR = 60L
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     val sharedState = remember {
         mutableStateOf(
             1.hours + 2.minutes + 3.seconds + 4.milliseconds,

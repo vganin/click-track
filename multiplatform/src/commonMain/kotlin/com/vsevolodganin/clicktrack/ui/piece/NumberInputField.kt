@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 
@@ -172,7 +173,7 @@ private val DEFAULT_ALLOWED_NUMBERS_RANGE = 0..999999
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     Column {
         NumberInputField(state = remember { mutableStateOf(666) })
         NumberInputField(state = remember { mutableStateOf(1666) }, allowedNumbersRange = -999..999)

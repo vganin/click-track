@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 
 @Composable
 fun animatePathAsState(path: String): State<List<PathNode>> {
@@ -232,7 +233,7 @@ private fun lerp(from: PathNode, to: PathNode, fraction: Float): PathNode {
 
 @Preview
 @Composable
-private fun PreviewPathMorphing() {
+private fun PreviewPathMorphing() = ClickTrackTheme {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

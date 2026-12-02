@@ -16,6 +16,7 @@ import com.vsevolodganin.clicktrack.ui.piece.ArrowDirection.DOWN
 import com.vsevolodganin.clicktrack.ui.piece.ArrowDirection.LEFT
 import com.vsevolodganin.clicktrack.ui.piece.ArrowDirection.RIGHT
 import com.vsevolodganin.clicktrack.ui.piece.ArrowDirection.UP
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 
 enum class ArrowDirection {
     UP,
@@ -76,7 +77,7 @@ fun arrowVectorResource(direction: ArrowDirection): ImageVector {
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     Row {
         Arrow(LEFT)
         Arrow(UP)

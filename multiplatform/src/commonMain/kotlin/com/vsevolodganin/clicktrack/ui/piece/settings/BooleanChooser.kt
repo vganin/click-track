@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 
 @Composable
 fun BooleanChooser(
@@ -37,7 +38,7 @@ fun BooleanChooser(
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     BooleanChooser(
         title = "Very nice",
         value = false,

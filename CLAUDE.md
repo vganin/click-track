@@ -86,6 +86,8 @@ Both deploy workflows run manually (`workflow_dispatch`), share one concurrency 
 
 **Resources.** Strings and drawables are Compose Multiplatform resources in `commonMain/composeResources`, available in English and Russian (`values-ru`). The `publicResClass` setting is enabled. Android-only resources (icons, notification assets) are in `androidMain/res`.
 
+**Previews.** Every `@Preview` renders inside `ClickTrackTheme`. Wrap the body (`= ClickTrackTheme { ... }`) or delegate to a preview that already does. Multi-preview annotations (`@VersatilePreview`, `@LightModePreview`, `@DarkModePreview`) are in `androidMain/.../utils/compose/Preview.kt`.
+
 ## Testing
 
 Unit tests are in `multiplatform/src/androidHostTest`. They use JUnit, MockK and TestParameterInjector, and PCM test fixtures are in `resources/pcm`. `commonTest` only has `kotlin("test")` available.

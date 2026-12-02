@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_cancel
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import org.jetbrains.compose.resources.stringResource
 
 data class ListChooserItem<T>(
@@ -97,7 +98,7 @@ private fun <T> DialogContent(variants: List<ListChooserItem<T>>, onChoose: (T) 
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     ListChooser(
         title = "Number option",
         value = PreviewData[1].displayValue,
@@ -109,7 +110,7 @@ private fun Preview() {
 
 @Preview
 @Composable
-private fun DialogPreview() {
+private fun DialogPreview() = ClickTrackTheme {
     DialogContent(
         variants = PreviewData,
         onChoose = {},

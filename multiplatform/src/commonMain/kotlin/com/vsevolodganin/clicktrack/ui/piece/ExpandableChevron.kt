@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 
 @Composable
 fun ExpandableChevron(
@@ -66,6 +67,6 @@ private const val EXPANDED_PATH_DATA = "M 12 8 L 6 14 L 7.41 15.41 L 12 10.83 L 
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     ExpandableChevron(false)
 }

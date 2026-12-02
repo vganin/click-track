@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastSumBy
 import androidx.compose.ui.util.lerp
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.math.abs
 
 /**
@@ -196,7 +197,7 @@ private fun LazyListLayoutInfo.visibleItemsAverageSize(): Int {
 
 @Preview
 @Composable
-private fun WheelPickerPreview() {
+private fun WheelPickerPreview() = ClickTrackTheme {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

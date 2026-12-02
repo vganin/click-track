@@ -62,6 +62,7 @@ import clicktrack.multiplatform.generated.resources.whole
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.NotePatternGroup
 import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -1032,7 +1033,7 @@ private fun RowAnimatedVisibility(visible: Boolean, content: @Composable Animate
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     Column(
         modifier = Modifier
             .fillMaxSize()

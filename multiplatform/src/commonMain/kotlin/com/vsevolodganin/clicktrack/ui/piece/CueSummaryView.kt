@@ -22,6 +22,7 @@ import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.widthInByText
 
 @Composable
@@ -76,7 +77,7 @@ private fun tempoToText(tempo: BeatsPerMinute, tempoOffset: BeatsPerMinuteOffset
 
 @Preview
 @Composable
-private fun Preview() {
+private fun Preview() = ClickTrackTheme {
     CueSummaryView(
         Cue(
             bpm = 60.bpm,

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -74,7 +75,7 @@ private class Row(
 }
 
 @Composable
-private fun Preview(alignment: Alignment.Horizontal) {
+private fun Preview(alignment: Alignment.Horizontal) = ClickTrackTheme {
     Box(Modifier.width(100.dp)) {
         FlowRow(
             horizontalGap = 8.dp,
