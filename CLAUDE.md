@@ -11,8 +11,8 @@ Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compos
 You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWarningsAsErrors` in `gradle-local.properties` or the Gradle properties can override this).
 
 ```bash
-./gradlew :checkAndroid                 # CI Android check: android-app:check, multiplatform Android unit tests, ktlint (common+android), DB migration verification
-./gradlew :checkIos                     # CI iOS check: iosSimulatorArm64Test, ktlint (common+ios), DB migration verification
+./gradlew :checkAndroid                 # CI Android check: android-app:check, multiplatform Android unit tests, DB migration verification
+./gradlew :checkIos                     # CI iOS check: iosSimulatorArm64Test, DB migration verification
 ./gradlew :android-app:assembleDebug    # Debug APK (applicationId suffix .debug)
 ./gradlew :android-app:bundleRelease    # Release bundle (minified; signed only if android-app/keystore.properties exists)
 
@@ -20,7 +20,7 @@ You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWar
 ./gradlew :multiplatform:testAndroidHostTest --tests "*.PrimitiveFloatAudioDataTest"  # Single test class
 ./gradlew :multiplatform:iosSimulatorArm64Test
 
-./gradlew ktlintCheck / ktlintFormat    # ktlint 1.3.0, rules configured in .editorconfig (android_studio style, max line 140)
+./gradlew ktlintCheck / ktlintFormat    # CI Lint check over all source sets and .kts scripts; ktlint 1.3.0, rules configured in .editorconfig (android_studio style, max line 140)
 ./gradlew :multiplatform:verifyCommonMainDatabaseMigration
 ./gradlew :koverHtmlReport              # Coverage → build/reports/kover/html
 ```

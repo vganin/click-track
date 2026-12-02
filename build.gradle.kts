@@ -1,10 +1,10 @@
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
-import org.w3c.dom.Element
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.xpath.XPathConstants
 import javax.xml.xpath.XPathFactory
 import kotlin.math.roundToInt
+import org.w3c.dom.Element
 
 plugins {
     id("clicktrack.ktlint")
@@ -125,9 +125,6 @@ tasks.register("checkAndroid") {
     dependsOn(
         ":android-app:check",
         ":multiplatform:testAndroidHostTest",
-        project(":multiplatform").tasks.matching {
-            it.name.startsWith("ktlintCommon") || it.name.startsWith("ktlintAndroid")
-        },
         ":multiplatform:verifyCommonMainDatabaseMigration",
     )
 }
@@ -137,9 +134,6 @@ tasks.register("checkIos") {
     description = "Runs all checks on iOS code"
     dependsOn(
         ":multiplatform:iosSimulatorArm64Test",
-        project(":multiplatform").tasks.matching {
-            it.name.startsWith("ktlintCommon") || it.name.startsWith("ktlintIos")
-        },
         ":multiplatform:verifyCommonMainDatabaseMigration",
     )
 }
