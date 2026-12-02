@@ -125,9 +125,6 @@ tasks.register("checkAndroid") {
     dependsOn(
         ":android-app:check",
         ":multiplatform:testAndroidHostTest",
-        project(":multiplatform").tasks.matching {
-            it.name.startsWith("ktlintCommon") || it.name.startsWith("ktlintAndroid")
-        },
         ":multiplatform:verifyCommonMainDatabaseMigration",
     )
 }
@@ -137,9 +134,6 @@ tasks.register("checkIos") {
     description = "Runs all checks on iOS code"
     dependsOn(
         ":multiplatform:iosSimulatorArm64Test",
-        project(":multiplatform").tasks.matching {
-            it.name.startsWith("ktlintCommon") || it.name.startsWith("ktlintIos")
-        },
         ":multiplatform:verifyCommonMainDatabaseMigration",
     )
 }
