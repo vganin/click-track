@@ -13,7 +13,7 @@
 **Click Track** is a free metronome app for Android and iOS. Click track entity is a sequence of sections (cues), each having its own tempo, time signature, and subdivisions.
 
 <a href="https://play.google.com/store/apps/details?id=com.vsevolodganin.clicktrack&utm_source=github.com">
-    <img alt="Get it On Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" width="300" align="middle">
+    <img alt="Get it On Google Play" src=".github/google-play-badge.svg" width="260" align="middle">
 </a>
 <a href="https://apps.apple.com/app/id6840671907">
     <img alt="Download on the App Store" src=".github/app-store-badge.svg" width="230" align="middle">
