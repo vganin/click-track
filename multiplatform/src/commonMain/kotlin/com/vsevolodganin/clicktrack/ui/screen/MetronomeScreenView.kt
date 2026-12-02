@@ -239,7 +239,7 @@ private fun bottomSheetState(viewModel: MetronomeViewModel): SheetState {
 
 @Preview
 @Composable
-internal fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
+fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
     MetronomeScreenView(
         viewModel = object : MetronomeViewModel {
             override val state: StateFlow<MetronomeState?> = MutableStateFlow(
@@ -247,7 +247,7 @@ internal fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme
                     bpm = 90.bpm,
                     pattern = NotePattern.QUINTUPLET_X2,
                     timeSignature = TimeSignature(4, 4),
-                    progress = PlayProgress(100.milliseconds),
+                    progress = PlayProgress(100.milliseconds, isPaused = true),
                     isPlaying = false,
                     areOptionsExpanded = expanded,
                 ),

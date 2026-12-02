@@ -25,3 +25,9 @@ jobs:
         run: ./gradlew :checkAndroid
       - name: Build Android app
         run: ./gradlew :android-app:bundleRelease
+      - name: Upload screenshot test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-test-report
+          path: android-app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite

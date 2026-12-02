@@ -124,6 +124,7 @@ tasks.register("checkAndroid") {
     description = "Runs all checks on Android code"
     dependsOn(
         ":android-app:check",
+        ":android-app:testDebugScreenshotTestDefaultTestSuite",
         ":multiplatform:testAndroidHostTest",
         ":multiplatform:verifyCommonMainDatabaseMigration",
     )

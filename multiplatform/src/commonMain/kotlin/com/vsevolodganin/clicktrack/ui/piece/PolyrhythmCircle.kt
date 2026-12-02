@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -61,7 +62,10 @@ fun PolyrhythmCircle(
     val innerDotPulses = dotPulses(number = innerDotNumber, progressAngle = progressAngle)
     val outerDotPulses = dotPulses(number = outerDotNumber, progressAngle = progressAngle)
 
-    val sweepAngle = remember { Animatable(0f) }
+    val isInspectionMode = LocalInspectionMode.current
+    val sweepAngle = remember {
+        Animatable(if (isInspectionMode && progressAngle != null) PROGRESS_LINE_MAX_SWEEP_ANGLE_DEGREES else 0f)
+    }
     LaunchedEffect(progressAngle == null) {
         if (progressAngle == null) {
             sweepAngle.snapTo(0f)
@@ -226,7 +230,14 @@ private fun DrawScope.drawDotAnimations(color: Color, dotAnimations: List<DotPul
 
 @Composable
 private fun dots(number: Int): List<Dot> {
-    val activeDots = remember { mutableStateListOf<Dot>() }
+    val isInspectionMode = LocalInspectionMode.current
+    val activeDots = remember {
+        mutableStateListOf<Dot>().apply {
+            if (isInspectionMode) {
+                repeat(number) { index -> add(Dot(Animatable(FULL_ANGLE_DEGREES / number * index))) }
+            }
+        }
+    }
     val deletedDots = remember { mutableStateListOf<Dot>() }
 
     LaunchedEffect(number) {

@@ -8,6 +8,7 @@ plugins {
     id("clicktrack.ktlint")
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
+    alias(libs.plugins.compose.compiler)
 }
 
 val keystorePropertiesFile = file("keystore.properties")
@@ -36,6 +37,21 @@ android {
                 storePassword = keystoreProperties["releaseStorePassword"] as String?
                 keyAlias = keystoreProperties["releaseKeyAlias"] as String?
                 keyPassword = keystoreProperties["releaseKeyPassword"] as String?
+            }
+        }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+
+        screenshotTests.create("screenshotTest") {
+            engineVersion = libs.versions.screenshotTest.get()
+            imageDifferenceThreshold = 0.0005f
+            targetVariants.add("debug")
+
+            dependencies {
+                implementation(libs.androidx.compose.uiTooling)
+                implementation(libs.screenshotTest.validationApi)
             }
         }
     }

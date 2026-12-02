@@ -151,7 +151,7 @@ private fun progressAngle(progress: PlayProgress?, totalDuration: Duration): Ani
     progress ?: return null
 
     val animatableProgressAngle = remember {
-        Animatable(0f).apply {
+        Animatable(progress.realPosition.toAngle(totalDuration)).apply {
             updateBounds(0f, FULL_ANGLE_DEGREES)
         }
     }
@@ -187,7 +187,7 @@ private fun Duration.toAngle(totalDuration: Duration): Float {
 
 @Preview
 @Composable
-internal fun PolyrhythmsScreenPreview() = ClickTrackTheme {
+fun PolyrhythmsScreenPreview() = ClickTrackTheme {
     PolyrhythmsScreenView(
         viewModel = object : PolyrhythmsViewModel {
             override val state: StateFlow<PolyrhythmsState?> = MutableStateFlow(
@@ -198,7 +198,7 @@ internal fun PolyrhythmsScreenPreview() = ClickTrackTheme {
                         layer2 = 2,
                     ),
                     isPlaying = true,
-                    playableProgress = PlayProgress(100.milliseconds),
+                    playableProgress = PlayProgress(100.milliseconds, isPaused = true),
                 ),
             )
 
