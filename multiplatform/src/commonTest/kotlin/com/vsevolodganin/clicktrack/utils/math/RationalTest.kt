@@ -1,10 +1,10 @@
 package com.vsevolodganin.clicktrack.utils.math
 
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.json.Json
 
 class RationalTest {
     @Test

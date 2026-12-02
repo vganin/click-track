@@ -2,10 +2,10 @@ package com.vsevolodganin.clicktrack.utils.coroutine
 
 import android.os.Process
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Test
-import kotlin.test.assertTrue
 
 class SingleThreadCoroutineDispatcherTest : PlatformTest() {
     @Test

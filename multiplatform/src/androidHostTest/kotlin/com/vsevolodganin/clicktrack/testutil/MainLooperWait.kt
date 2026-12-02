@@ -1,9 +1,9 @@
 package com.vsevolodganin.clicktrack.testutil
 
-import org.robolectric.shadows.ShadowLooper
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import org.robolectric.shadows.ShadowLooper
 
 fun awaitOnMainLooper(timeout: Duration = 10.seconds, condition: () -> Boolean) {
     val deadline = TimeSource.Monotonic.markNow() + timeout

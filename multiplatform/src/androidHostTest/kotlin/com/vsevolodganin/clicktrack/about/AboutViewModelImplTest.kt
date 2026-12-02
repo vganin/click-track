@@ -8,8 +8,8 @@ import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
 
 class AboutViewModelImplTest {
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About))

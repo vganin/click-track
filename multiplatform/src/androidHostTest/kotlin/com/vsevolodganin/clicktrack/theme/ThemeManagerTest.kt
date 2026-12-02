@@ -4,8 +4,8 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
 
 class ThemeManagerTest : PlatformTest() {
     private val preferences = TestUserPreferences().repository

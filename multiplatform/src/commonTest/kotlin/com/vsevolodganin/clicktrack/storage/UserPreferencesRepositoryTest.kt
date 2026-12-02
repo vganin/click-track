@@ -15,12 +15,12 @@ import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.theme.Theme
 import com.vsevolodganin.clicktrack.training.TrainingEditState
 import com.vsevolodganin.clicktrack.training.TrainingValidState
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalSettingsApi::class)
 class UserPreferencesRepositoryTest : PlatformTest() {

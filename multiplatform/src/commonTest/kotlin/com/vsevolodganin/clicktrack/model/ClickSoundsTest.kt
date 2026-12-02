@@ -1,8 +1,8 @@
 package com.vsevolodganin.clicktrack.model
 
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
 
 class ClickSoundsTest {
     private val strong = ClickSoundSource("strong")

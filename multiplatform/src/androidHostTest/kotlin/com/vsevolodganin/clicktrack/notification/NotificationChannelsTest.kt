@@ -4,8 +4,8 @@ import android.app.Application
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
 
 class NotificationChannelsTest : PlatformTest() {
     private val application = ApplicationProvider.getApplicationContext<Application>()

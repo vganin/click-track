@@ -12,10 +12,10 @@ import dev.zacsweers.metro.provider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Test
-import org.robolectric.Robolectric
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
+import org.junit.Test
+import org.robolectric.Robolectric
 
 class InAppReviewTest : PlatformTest() {
     private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()

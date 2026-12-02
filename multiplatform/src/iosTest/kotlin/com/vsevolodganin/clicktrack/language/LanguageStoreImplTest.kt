@@ -1,10 +1,10 @@
 package com.vsevolodganin.clicktrack.language
 
-import platform.Foundation.NSUserDefaults
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import platform.Foundation.NSUserDefaults
 
 class LanguageStoreImplTest {
     private val userDefaults = NSUserDefaults.standardUserDefaults

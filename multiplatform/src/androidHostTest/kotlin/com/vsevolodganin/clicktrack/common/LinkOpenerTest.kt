@@ -3,11 +3,11 @@ package com.vsevolodganin.clicktrack.common
 import android.app.Activity
 import android.content.Intent
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.junit.Test
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class LinkOpenerTest : PlatformTest() {
     private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()

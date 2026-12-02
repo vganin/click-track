@@ -2,7 +2,6 @@ package com.vsevolodganin.clicktrack.soundlibrary
 
 import com.vsevolodganin.clicktrack.testutil.temporaryFileUrl
 import com.vsevolodganin.clicktrack.testutil.writeTemporaryFile
-import platform.Foundation.NSFileManager
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,6 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import platform.Foundation.NSFileManager
 
 class UserSoundFilesTest {
     private val userSoundFiles = UserSoundFiles()

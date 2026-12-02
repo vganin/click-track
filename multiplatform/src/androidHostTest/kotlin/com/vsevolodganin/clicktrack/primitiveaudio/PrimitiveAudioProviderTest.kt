@@ -3,11 +3,11 @@ package com.vsevolodganin.clicktrack.primitiveaudio
 import com.vsevolodganin.clicktrack.model.ClickSoundSource
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.Test
 
 class PrimitiveAudioProviderTest {
     private val extractor = mockk<PrimitiveAudioExtractor>()

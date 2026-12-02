@@ -1,10 +1,10 @@
 package com.vsevolodganin.clicktrack.model
 
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 class BuiltinClickSoundsTest : PlatformTest() {
     @Test

@@ -4,13 +4,13 @@ import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.After
-import org.junit.Test
-import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import org.junit.After
+import org.junit.Test
+import org.robolectric.shadows.ShadowLooper
 
 class LatencyTrackerTest : PlatformTest() {
     private var latency = 10

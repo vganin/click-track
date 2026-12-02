@@ -1,12 +1,12 @@
 package com.vsevolodganin.clicktrack.utils.time
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 class TimeTest {
     @Suppress("DEPRECATION")
