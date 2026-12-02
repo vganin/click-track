@@ -9,7 +9,6 @@ import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
-import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -23,7 +22,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalSettingsApi::class)
-class UserPreferencesRepositoryTest : PlatformTest() {
+class UserPreferencesRepositoryTest {
     @Test
     fun `given empty settings when creating repository then simple defaults are used`() {
         val preferences = TestUserPreferences()

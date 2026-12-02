@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
-abstract class MainDispatcherTest : PlatformTest() {
+abstract class MainDispatcherTest {
     @BeforeTest
     fun setUpMainDispatcher() {
         Dispatchers.setMain(UnconfinedTestDispatcher())

@@ -6,6 +6,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
+import com.vsevolodganin.clicktrack.common.StringResolver
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigation
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.getString
 
 @AssistedInject
 class ClickTrackListViewModelImpl(
@@ -36,6 +36,7 @@ class ClickTrackListViewModelImpl(
     private val drawerNavigation: DrawerNavigation,
     private val clickTrackRepository: ClickTrackRepository,
     private val newClickTrackNameSuggester: NewClickTrackNameSuggester,
+    private val stringResolver: StringResolver,
 ) : ClickTrackListViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -64,7 +65,7 @@ class ClickTrackListViewModelImpl(
         scope.launch {
             val suggestedNewClickTrackName = newClickTrackNameSuggester.suggest(
                 withContext(Dispatchers.Main) {
-                    getString(Res.string.general_unnamed_click_track_template)
+                    stringResolver.resolve(Res.string.general_unnamed_click_track_template)
                 },
             )
             val newClickTrack = defaultNewClickTrack(suggestedNewClickTrackName)

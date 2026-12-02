@@ -18,6 +18,7 @@ import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
@@ -79,7 +80,7 @@ class PlayerTest : PlatformTest() {
         playerDispatcher = Dispatchers.Default,
         primitiveAudioPlayer = audioPlayer,
         clickSoundsRepository = clickSoundsRepository,
-        playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences),
+        playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver()),
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
         latencyTracker = latencyTracker,
         logger = logger,

@@ -11,7 +11,7 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.soundlibrary.soundTestClickTrack
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
-import com.vsevolodganin.clicktrack.testutil.PlatformTest
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
@@ -23,10 +23,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
-class PlayableContentProviderTest : PlatformTest() {
+class PlayableContentProviderTest {
     private val preferences = TestUserPreferences().repository
     private val clickTrackRepository = ClickTrackRepository(createTestDatabase(), Json)
-    private val provider = PlayableContentProvider(clickTrackRepository, preferences)
+    private val provider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver())
 
     @Test
     fun `given stored click track when getting its flow then stored click track is emitted`() = runTest {

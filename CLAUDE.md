@@ -100,8 +100,10 @@ Both deploy workflows run manually (`workflow_dispatch`), share one concurrency 
 **Naming and shape.** Test names read `given <state> when <action> then <outcome>`, start lowercase and contain no commas, because Kotlin/Native rejects commas in function names. Each body sets up, performs one action, then asserts, with the three parts separated by blank lines.
 
 **Shared helpers** live in `commonTest/.../testutil`, with platform `actual`s in `androidHostTest` and `iosTest`.
-- `PlatformTest` runs a common test under Robolectric on Android and does nothing on iOS. Extend it when a test touches compose resources, for example `BuiltinClickSounds`, `UserPreferencesRepository`, or `getString`.
-- `MainDispatcherTest` extends `PlatformTest` and replaces `Dispatchers.Main`. Use it for code that switches to `Main`. Under Robolectric, `Main` is the paused main looper, and `runTest` blocking it deadlocks.
+- `PlatformTest` runs a common test under Robolectric on Android and does nothing on iOS. Extend it only when a test resolves compose resources, for example by reading `BuiltinClickSounds.sounds`. Prefer the plain JVM: Robolectric tests are much slower.
+- `MainDispatcherTest` replaces `Dispatchers.Main` with an unconfined test dispatcher, without Robolectric. Use it for code that switches to `Main`. If a subclass also needs Robolectric, annotate it with `@RunWith(RobolectricTestRunner::class)`: under Robolectric `Main` is the paused main looper, and `runTest` blocking it deadlocks.
+- `TestStringResolver` stands in for `StringResolver` and returns the resource key, so code that resolves strings through it runs without Robolectric.
+- `createTestApplicationBuildConfig()` builds `ApplicationBuildConfig` over a MockK `Application` on Android, so it needs no Robolectric.
 - `createTestDatabase()` gives an in-memory database: JDBC on Android, the native driver on iOS.
 - `TestUserPreferences` builds a `UserPreferencesRepository` over `MapSettings`. `MapSettings` isn't thread-safe, so writes go through a single-threaded dispatcher.
 - `awaitValue` waits on a flow in real time, up to 10 s. Use it for code that launches on `GlobalScope` or `Dispatchers.Default`, such as `UserPreferencesRepository`, `UserSelectedSounds`, `Player` and view models, where virtual time doesn't help.
@@ -110,7 +112,7 @@ Both deploy workflows run manually (`workflow_dispatch`), share one concurrency 
 
 **Gotchas.**
 - MockK passes value-class arguments such as `Duration` as their raw backing value. Capture them with `slot<Duration>()` instead of `arg()`. For lambda parameters, `registerInstanceFactory` avoids Objenesis failures under Robolectric.
-- Compose resources need an Android context, so anything that touches `Res` must run under Robolectric (`PlatformTest`).
+- Resolving compose resources (`getString`, `Res.getUri`, reading files) needs an Android context, so it runs only under Robolectric (`PlatformTest`). Referencing a `StringResource` doesn't. Non-UI code resolves strings through the injected `StringResolver`, and `BuiltinClickSounds` resolves its URIs lazily in `sounds`, so constructing `UserPreferencesRepository` and the view models works on the plain JVM. Keep new resource lookups out of static initializers and constructors.
 - On iOS, the first compose-resources string lookup in a test process can take several seconds.
 - `ClickTrackId.Builtin.ClickSoundsTest` has no `equals`. Compare its `soundsId` instead.
 - iOS tests need an available simulator device for the installed runtime (`xcrun simctl list devices available`).

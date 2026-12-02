@@ -1,5 +1,7 @@
 package com.vsevolodganin.clicktrack.training
 
+import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.general_unnamed_training_click_track_template
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.common.BpmValidator
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
@@ -9,6 +11,7 @@ import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
@@ -34,6 +37,7 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
         stateValidator = TrainingStateValidator(BpmValidator()),
         newClickTrackNameSuggester = NewClickTrackNameSuggester(repository),
         trainingClickTrackGenerator = TrainingClickTrackGenerator(),
+        stringResolver = TestStringResolver(),
     )
 
     @Test
@@ -177,7 +181,7 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
         val play = assertIs<ScreenConfiguration.PlayClickTrack>(stack.last())
         assertEquals(listOf(ScreenConfiguration.ClickTrackList, play), stack)
         val created = repository.getById(play.id).first()!!.value
-        assertEquals("Training 1", created.name)
+        assertEquals("${Res.string.general_unnamed_training_click_track_template.key} 1", created.name)
         assertEquals(listOf(120, 125, 130, 135, 140, 145, 150, 155, 160), created.cues.map { it.bpm.value })
     }
 }

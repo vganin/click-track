@@ -1,13 +1,12 @@
 package com.vsevolodganin.clicktrack.migration
 
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
-import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.createTestApplicationBuildConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class MigrationManagerTest : PlatformTest() {
+class MigrationManagerTest {
     private val buildConfig = createTestApplicationBuildConfig()
     private val migrations = mutableListOf<Pair<Int, Int>>()
     private val canMigrate = object : CanMigrate {

@@ -9,6 +9,7 @@ import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingDrawerNavigation
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
@@ -33,6 +34,7 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
         drawerNavigation = drawerNavigation,
         clickTrackRepository = repository,
         newClickTrackNameSuggester = NewClickTrackNameSuggester(repository),
+        stringResolver = TestStringResolver(),
     )
 
     @Test
