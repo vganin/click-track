@@ -13,6 +13,8 @@ jobs:
   google-play:
     name: Google Play
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,12 +35,24 @@ jobs:
         run: >
           ./gradlew -s
           :android-app:bundleRelease
+          :android-app:assembleRelease
           :android-app:uploadCrashlyticsSymbolFileRelease
       - name: Sign Android app
         uses: r0adkll/sign-android-release@v1
         id: sign_app
         with:
           releaseDirectory: android-app/build/outputs/bundle/release
+          signingKeyBase64: ${{ secrets.GPC_KEYSTORE }}
+          alias: ${{ secrets.GPC_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.GPC_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.GPC_KEY_PASSWORD }}
+      - name: Select Android build tools
+        run: echo "BUILD_TOOLS_VERSION=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)" >> "$GITHUB_ENV"
+      - name: Sign Android APK
+        uses: r0adkll/sign-android-release@v1
+        id: sign_apk
+        with:
+          releaseDirectory: android-app/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.GPC_KEYSTORE }}
           alias: ${{ secrets.GPC_KEY_ALIAS }}
           keyStorePassword: ${{ secrets.GPC_KEYSTORE_PASSWORD }}
@@ -61,3 +75,12 @@ jobs:
           git commit -m "Bump Android app version to $version_name ($version_code)"
           git pull --rebase --autostash origin "$GITHUB_REF_NAME"
           git push origin HEAD
+          echo "VERSION_NAME=$version_name" >> "$GITHUB_ENV"
+      - name: Create or update GitHub release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED_APK: ${{ steps.sign_apk.outputs.signedReleaseFile }}
+        run: |
+          apk_path="$RUNNER_TEMP/click-track-v$VERSION_NAME.apk"
+          cp "$SIGNED_APK" "$apk_path"
+          .github/scripts/update-release-draft.sh android "$VERSION_NAME" "$apk_path"
