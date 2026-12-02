@@ -1,17 +1,8 @@
-import com.android.build.gradle.BaseExtension
 import org.gradle.api.JavaVersion
 
-fun BaseExtension.applyAndroidCommon() {
-    compileSdkVersion(36)
-
-    defaultConfig {
-        minSdk = 23
-        targetSdk = 36
-    }
-
-    compileOptions {
-        isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
+object AndroidCommon {
+    const val COMPILE_SDK = 36
+    const val TARGET_SDK = 36
+    const val MIN_SDK = 23
+    val JAVA_VERSION = JavaVersion.VERSION_21
 }

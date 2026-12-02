@@ -12,6 +12,16 @@ plugins {
 }
 
 kotlin {
+    android {
+        namespace = "com.vsevolodganin.clicktrack.multiplatform"
+
+        androidResources {
+            enable = true
+        }
+
+        withHostTest {}
+    }
+
     sourceSets {
         commonMain {
             dependencies {
@@ -60,7 +70,7 @@ kotlin {
             }
         }
 
-        androidUnitTest {
+        getByName("androidHostTest") {
             dependencies {
                 implementation(libs.mockk.android)
                 implementation(libs.mockk.agent)
@@ -95,14 +105,6 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.vsevolodganin.clicktrack.multiplatform"
-
-    buildFeatures {
-        compose = true
-    }
-}
-
 sqldelight {
     databases {
         create("Database") {
@@ -122,14 +124,6 @@ buildConfig {
     sourceSets.named("androidMain") {
         buildConfigField("Int", "VERSION_CODE", "${providers.gradleProperty("clicktrack.android.versionCode").get().toInt()}")
         buildConfigField("String", "VERSION_NAME", "\"${providers.gradleProperty("clicktrack.android.versionName").get()}\"")
-    }
-
-    sourceSets.named("androidDebug") {
-        buildConfigField("Boolean", "DEBUG", "true")
-    }
-
-    sourceSets.named("androidRelease") {
-        buildConfigField("Boolean", "DEBUG", "false")
     }
 }
 
