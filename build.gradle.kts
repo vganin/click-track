@@ -139,7 +139,6 @@ tasks.register("checkIos") {
     )
 }
 
-// Pass -PversionName=<name> to also set the version name; without it the committed version name is kept.
 tasks.register("incrementAndroidAppVersion") {
     val newVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
     doLast {
@@ -164,7 +163,6 @@ tasks.register("incrementAndroidAppVersion") {
     }
 }
 
-// Pass -PversionName=<name> to also set the marketing version; without it the committed marketing version is kept.
 tasks.register("incrementIosAppVersion") {
     val newVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
     doLast {
@@ -177,7 +175,6 @@ tasks.register("incrementIosAppVersion") {
         val nextBuildNumber = currentBuildNumber + 1
         var updatedProject = currentProject.replace(buildNumberRegex, "CURRENT_PROJECT_VERSION = $nextBuildNumber;")
         if (newVersionName != null) {
-            // App Store Connect accepts up to three period-separated integers as the version
             if (!newVersionName.matches("\\d+(\\.\\d+){0,2}".toRegex())) {
                 throw GradleException("Invalid iOS app marketing version: '$newVersionName'")
             }
