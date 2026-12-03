@@ -8,7 +8,7 @@ metro = "0.10.1"
 mockk = "1.14.9"
 screenshotTest = "0.0.1-alpha16"
 multiplatformSettings = "1.3.0"
-sqldelight = "2.2.1"
+sqldelight = "2.4.1"
 
 [libraries]
 android-gradlePlugin = "com.android.tools.build:gradle:9.5.0"
