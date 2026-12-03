@@ -78,6 +78,7 @@ jobs:
           xcodebuild
           -project ios-app/ClickTrack.xcodeproj
           -scheme ClickTrack
+          -onlyUsePackageVersionsFromResolvedFile
           -configuration Release
           -destination generic/platform=iOS
           -archivePath "$RUNNER_TEMP/ClickTrack.xcarchive"

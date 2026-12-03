@@ -32,6 +32,7 @@ jobs:
           xcodebuild
           -project ios-app/ClickTrack.xcodeproj
           -scheme ClickTrack
+          -onlyUsePackageVersionsFromResolvedFile
           -configuration Debug
           -sdk iphonesimulator
           -arch arm64
