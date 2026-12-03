@@ -1,14 +1,14 @@
 package com.vsevolodganin.clicktrack.utils.log
 
-import cocoapods.FirebaseCrashlytics.FIRCrashlytics
-import cocoapods.FirebaseCrashlytics.FIRExceptionModel
-import cocoapods.FirebaseCrashlytics.FIRStackFrame
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.experimental.ExperimentalNativeApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import swiftPMImport.com.vsevolodganin.clicktrack.multiplatform.FIRCrashlytics
+import swiftPMImport.com.vsevolodganin.clicktrack.multiplatform.FIRExceptionModel
+import swiftPMImport.com.vsevolodganin.clicktrack.multiplatform.FIRStackFrame
 
 @OptIn(ExperimentalForeignApi::class)
 @SingleIn(ApplicationScope::class)

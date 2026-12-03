@@ -9,3 +9,5 @@ build/
 .externalNativeBuild
 .cxx
 .kotlin
+/.swiftpm-locks/*/swiftImport/*
+!/.swiftpm-locks/*/swiftImport/Package.resolved

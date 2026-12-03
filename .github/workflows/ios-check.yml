@@ -27,12 +27,10 @@ jobs:
           xcode-version: '27.2'
       - name: Check code
         run: ./gradlew :checkIos
-      - name: Install pods
-        run: ./gradlew :multiplatform:podInstall
       - name: Build iOS app
         run: >
           xcodebuild
-          -workspace ios-app/ClickTrack.xcworkspace
+          -project ios-app/ClickTrack.xcodeproj
           -scheme ClickTrack
           -configuration Debug
           -sdk iphonesimulator

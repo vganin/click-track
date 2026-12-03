@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+
 plugins {
     id("clicktrack.multiplatform")
     id("clicktrack.include-in-coverage")
@@ -7,9 +9,10 @@ plugins {
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.metro)
     alias(libs.plugins.buildconfig)
-    kotlin("native.cocoapods")
     kotlin("plugin.serialization")
 }
+
+group = "com.vsevolodganin.clicktrack"
 
 kotlin {
     android {
@@ -93,23 +96,21 @@ kotlin {
         }
     }
 
-    cocoapods {
-        name = "ClickTrackMultiplatform"
-        version = "1.0"
-        summary = "Shared multiplatform code"
-        homepage = "https://www.vsevolodganin.com/"
-
-        ios.deploymentTarget = "15.0"
-
-        framework {
+    targets.withType<KotlinNativeTarget>().configureEach {
+        binaries.framework {
             baseName = "ClickTrackMultiplatform"
+            isStatic = true
         }
+    }
 
-        pod("FirebaseCrashlytics") {
-            version = "12.19.0"
-        }
+    swiftPMDependencies {
+        iosMinimumDeploymentTarget.set("15.0")
 
-        podfile = rootProject.file("ios-app/Podfile")
+        swiftPackage(
+            url = url("https://github.com/firebase/firebase-ios-sdk.git"),
+            version = exact("13.2.0"),
+            products = listOf(product("FirebaseCrashlytics")),
+        )
     }
 }
 
@@ -124,6 +125,7 @@ sqldelight {
 
 compose.resources {
     publicResClass = true
+    packageOfResClass = "clicktrack.multiplatform.generated.resources"
 }
 
 buildConfig {
