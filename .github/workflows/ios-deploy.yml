@@ -73,12 +73,10 @@ jobs:
 
           echo "SIGNING_KEYCHAIN_PATH=$keychain_path" >> "$GITHUB_ENV"
           echo "PROVISIONING_PROFILE_UUID=$profile_uuid" >> "$GITHUB_ENV"
-      - name: Install pods
-        run: ./gradlew :multiplatform:podInstall
       - name: Archive iOS app
         run: >
           xcodebuild
-          -workspace ios-app/ClickTrack.xcworkspace
+          -project ios-app/ClickTrack.xcodeproj
           -scheme ClickTrack
           -configuration Release
           -destination generic/platform=iOS

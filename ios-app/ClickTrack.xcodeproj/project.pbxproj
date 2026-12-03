@@ -13,8 +13,8 @@
 		4F3ABDA1293187EA00DB6023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F3ABDA0293187EA00DB6023 /* Assets.xcassets */; };
 		4F3ABDA4293187EA00DB6023 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F3ABDA3293187EA00DB6023 /* Preview Assets.xcassets */; };
 		4F5ED37F2F1421700038A196 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4F5ED37E2F1421700038A196 /* AppIcon.icon */; };
-		4FBD90C71BFC3F827448AC2F /* Pods_ClickTrack.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C1D53B0EA9F03701E67DF125 /* Pods_ClickTrack.framework */; };
 		4FDAC2312F0B0FC100888848 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */; };
+		BFF46A42074BC83747395930 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 934DB72C81A155DBD19436FD /* KotlinMultiplatformLinkedPackage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,9 +27,6 @@
 		4FC0878F29F2074600ECE7A7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		973DBEDB5C7BE0B4F40880B3 /* Pods-ClickTrack.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ClickTrack.debug.xcconfig"; path = "Target Support Files/Pods-ClickTrack/Pods-ClickTrack.debug.xcconfig"; sourceTree = "<group>"; };
-		C1D53B0EA9F03701E67DF125 /* Pods_ClickTrack.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ClickTrack.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		CADECB568532290FC852942B /* Pods-ClickTrack.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ClickTrack.release.xcconfig"; path = "Target Support Files/Pods-ClickTrack/Pods-ClickTrack.release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -37,28 +34,18 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4FBD90C71BFC3F827448AC2F /* Pods_ClickTrack.framework in Frameworks */,
+				BFF46A42074BC83747395930 /* KotlinMultiplatformLinkedPackage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		299C411D90C319AB59B12A8C /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				C1D53B0EA9F03701E67DF125 /* Pods_ClickTrack.framework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
 		4F3ABD90293187EA00DB6023 = {
 			isa = PBXGroup;
 			children = (
 				4F3ABD9B293187EA00DB6023 /* ClickTrack */,
 				4F3ABD9A293187EA00DB6023 /* Products */,
-				E3F968F33D3ECA9CAB0FB4B9 /* Pods */,
-				299C411D90C319AB59B12A8C /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -93,15 +80,6 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
-		E3F968F33D3ECA9CAB0FB4B9 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				973DBEDB5C7BE0B4F40880B3 /* Pods-ClickTrack.debug.xcconfig */,
-				CADECB568532290FC852942B /* Pods-ClickTrack.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -109,12 +87,10 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4F3ABDA7293187EA00DB6023 /* Build configuration list for PBXNativeTarget "ClickTrack" */;
 			buildPhases = (
-				F56226A4B7446DE99774125B /* [CP] Check Pods Manifest.lock */,
+				0C9D3465CAD7B5E461827BCA /* Compile Kotlin Framework */,
 				4F3ABD95293187EA00DB6023 /* Sources */,
 				4F3ABD97293187EA00DB6023 /* Resources */,
-				89774DA68A362F87E297C2E6 /* [CP] Embed Pods Frameworks */,
 				0444A912D05438301350F401 /* Frameworks */,
-				3A4F6D87E60D21205A9161CB /* [CP] Copy Pods Resources */,
 				4FDAC2322F0B19C200888848 /* Upload Symbols To Crashlytics */,
 			);
 			buildRules = (
@@ -122,6 +98,9 @@
 			dependencies = (
 			);
 			name = ClickTrack;
+			packageProductDependencies = (
+				934DB72C81A155DBD19436FD /* KotlinMultiplatformLinkedPackage */,
+			);
 			productName = ClickTrack;
 			productReference = 4F3ABD99293187EA00DB6023 /* ClickTrack.app */;
 			productType = "com.apple.product-type.application";
@@ -150,6 +129,9 @@
 				Base,
 			);
 			mainGroup = 4F3ABD90293187EA00DB6023;
+			packageReferences = (
+				F02999E8C2F21AAFA5FEB5E5 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */,
+			);
 			productRefGroup = 4F3ABD9A293187EA00DB6023 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -175,22 +157,24 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		3A4F6D87E60D21205A9161CB /* [CP] Copy Pods Resources */ = {
+		0C9D3465CAD7B5E461827BCA /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ClickTrack/Pods-ClickTrack-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			name = "[CP] Copy Pods Resources";
+			inputPaths = (
+			);
+			name = "Compile Kotlin Framework";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ClickTrack/Pods-ClickTrack-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-ClickTrack/Pods-ClickTrack-resources.sh\"\n";
-			showEnvVarsInLog = 0;
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :multiplatform:embedAndSignAppleFrameworkForXcode -i";
 		};
 		4FDAC2322F0B19C200888848 /* Upload Symbols To Crashlytics */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -214,46 +198,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    find \"${DWARF_DSYM_FOLDER_PATH}\" -name \"*.dSYM\" -exec \"${PODS_ROOT}/FirebaseCrashlytics/upload-symbols\" \\\n        -gsp \"${PROJECT_DIR}/ClickTrack/GoogleService-Info.plist\" \\\n        -p ios \\\n        {} \\;\nfi\n";
-		};
-		89774DA68A362F87E297C2E6 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ClickTrack/Pods-ClickTrack-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ClickTrack/Pods-ClickTrack-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-ClickTrack/Pods-ClickTrack-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		F56226A4B7446DE99774125B /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-ClickTrack-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
+			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    find \"${DWARF_DSYM_FOLDER_PATH}\" -name \"*.dSYM\" -exec \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\" \\\n        -gsp \"${PROJECT_DIR}/ClickTrack/GoogleService-Info.plist\" \\\n        -p ios \\\n        {} \\;\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -307,6 +252,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -368,6 +314,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -388,7 +335,6 @@
 		};
 		4F3ABDA8293187EA00DB6023 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 973DBEDB5C7BE0B4F40880B3 /* Pods-ClickTrack.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -398,6 +344,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"ClickTrack/Preview Content\"";
 				DEVELOPMENT_TEAM = 655VV3W7RL;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClickTrack/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Click Track";
@@ -427,7 +374,6 @@
 		};
 		4F3ABDA9293187EA00DB6023 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = CADECB568532290FC852942B /* Pods-ClickTrack.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -436,6 +382,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"ClickTrack/Preview Content\"";
 				DEVELOPMENT_TEAM = 655VV3W7RL;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ClickTrack/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Click Track";
@@ -485,6 +432,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F02999E8C2F21AAFA5FEB5E5 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = KotlinMultiplatformLinkedPackage;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		934DB72C81A155DBD19436FD /* KotlinMultiplatformLinkedPackage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KotlinMultiplatformLinkedPackage;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4F3ABD91293187EA00DB6023 /* Project object */;
 }
