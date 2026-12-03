@@ -99,6 +99,7 @@ kotlin {
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.framework {
             baseName = "ClickTrackMultiplatform"
+            isStatic = true
         }
     }
 
