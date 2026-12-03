@@ -2,14 +2,9 @@ package com.vsevolodganin.clicktrack.utils.media
 
 import android.media.AudioFormat
 import android.media.MediaFormat
-import android.os.Build
 
 fun MediaFormat.pcmEncoding(): Int {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        getOptional(MediaFormat.KEY_PCM_ENCODING, MediaFormat::getInteger) ?: AudioFormat.ENCODING_PCM_16BIT
-    } else {
-        AudioFormat.ENCODING_PCM_16BIT
-    }
+    return getOptional(MediaFormat.KEY_PCM_ENCODING, MediaFormat::getInteger) ?: AudioFormat.ENCODING_PCM_16BIT
 }
 
 fun MediaFormat.channelCount(): Int {
