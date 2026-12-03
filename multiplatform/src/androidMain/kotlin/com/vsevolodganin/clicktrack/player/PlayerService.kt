@@ -9,8 +9,7 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
-import android.support.v4.media.session.MediaSessionCompat
-import android.support.v4.media.session.PlaybackStateCompat
+import androidx.annotation.OptIn
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.FLAG_FOREGROUND_SERVICE
@@ -19,7 +18,11 @@ import androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.res.ResourcesCompat
-import androidx.media.app.NotificationCompat.MediaStyle
+import androidx.media3.common.Player as Media3Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaStyleNotificationHelper.MediaStyle
 import clicktrack.multiplatform.generated.resources.player_service_notification_pause
 import clicktrack.multiplatform.generated.resources.player_service_notification_playing_now
 import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
@@ -53,6 +56,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.getString
 
+@OptIn(UnstableApi::class)
 class PlayerService : Service() {
     companion object {
         fun start(context: Context, id: PlayableId, atProgress: Double?, soundsId: ClickSoundsId?) {
@@ -102,6 +106,8 @@ class PlayerService : Service() {
         private const val ACTION_PAUSE = "pause"
         private const val ACTION_RESUME = "resume"
 
+        private const val MEDIA_SESSION_ID = "ClickTrackMediaSession"
+
         private const val TAG = "PlayerService"
     }
 
@@ -113,7 +119,15 @@ class PlayerService : Service() {
         val isPaused: Boolean,
     )
 
-    private lateinit var mediaSession: MediaSessionCompat
+    private val mediaSessionPlayer by lazy(LazyThreadSafetyMode.NONE) {
+        MediaSessionPlayer(
+            looper = mainLooper,
+            onPlayWhenReadyChange = { playWhenReady -> state.update { it?.copy(isPaused = !playWhenReady) } },
+            onStop = { state.value = null },
+        )
+    }
+
+    private var mediaSession: MediaSession? = null
 
     private var isNotificationDisplayed = false
 
@@ -173,23 +187,6 @@ class PlayerService : Service() {
             .create()
             .inject(this)
 
-        mediaSession = MediaSessionCompat(this@PlayerService, "ClickTrackMediaSession").apply {
-            setPlaybackState(mediaSessionPlaybackStateBuilder().build())
-            setCallback(object : MediaSessionCompat.Callback() {
-                override fun onPlay() {
-                    state.update { it?.copy(isPaused = false) }
-                }
-
-                override fun onPause() {
-                    state.update { it?.copy(isPaused = true) }
-                }
-
-                override fun onStop() {
-                    state.value = null
-                }
-            })
-        }
-
         initializePlayer()
 
         latencyTracker.start()
@@ -197,7 +194,8 @@ class PlayerService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        mediaSession.release()
+        releaseMediaSession()
+        mediaSessionPlayer.release()
         disposePlayer()
         latencyTracker.stop()
     }
@@ -224,7 +222,6 @@ class PlayerService : Service() {
         scope.apply {
             launch { audioFocusComponent() }
             launch { foregroundComponent() }
-            launch { mediaSessionComponent() }
             launch { playbackComponent() }
         }
     }
@@ -286,45 +283,6 @@ class PlayerService : Service() {
         }
     }
 
-    private suspend fun mediaSessionComponent() = coroutineScope {
-        launch {
-            state.map { it?.isPaused }.distinctUntilChanged().collectLatest { isPaused ->
-                when (isPaused) {
-                    true -> {
-                        mediaSession.apply {
-                            isActive = true
-                            setPlaybackState(
-                                mediaSessionPlaybackStateBuilder()
-                                    .setState(PlaybackStateCompat.STATE_PAUSED, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
-                                    .build(),
-                            )
-                        }
-                    }
-                    false -> {
-                        mediaSession.apply {
-                            isActive = true
-                            setPlaybackState(
-                                mediaSessionPlaybackStateBuilder()
-                                    .setState(PlaybackStateCompat.STATE_PLAYING, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
-                                    .build(),
-                            )
-                        }
-                    }
-                    null -> {
-                        mediaSession.apply {
-                            isActive = false
-                            setPlaybackState(
-                                mediaSessionPlaybackStateBuilder()
-                                    .setState(PlaybackStateCompat.STATE_STOPPED, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
-                                    .build(),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private suspend fun playbackComponent() = coroutineScope {
         launch {
             state.map { it?.isPaused }.distinctUntilChanged().collectLatest { isPaused ->
@@ -357,12 +315,22 @@ class PlayerService : Service() {
 
     private suspend fun startForeground(contentText: String, tapIntent: Intent, isPaused: Boolean) {
         val launchAppIntent = PendingIntent.getActivity(this, 0, tapIntent, pendingIntentFlags)
+        val playingNow = getString(MultiplatformRes.string.player_service_notification_playing_now)
+
+        mediaSessionPlayer.setContent(
+            MediaSessionPlayer.Content(
+                title = contentText,
+                subtitle = playingNow,
+                isPaused = isPaused,
+            ),
+        )
+        val session = obtainMediaSession(sessionActivity = launchAppIntent)
 
         val notificationBuilder = NotificationCompat.Builder(this, notificationChannels.playingNow)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ResourcesCompat.getColor(resources, R.color.blood_red, null))
             .setColorized(true)
-            .setContentTitle(getString(MultiplatformRes.string.player_service_notification_playing_now))
+            .setContentTitle(playingNow)
             .setContentText(contentText)
             .setContentIntent(launchAppIntent)
             .setDeleteIntent(stopIntent)
@@ -387,9 +355,7 @@ class PlayerService : Service() {
                 }
             }
             .setStyle(
-                MediaStyle()
-                    .setShowCancelButton(true)
-                    .setCancelButtonIntent(stopIntent)
+                MediaStyle(session)
                     .setShowActionsInCompactView(0, 1),
             )
 
@@ -410,14 +376,33 @@ class PlayerService : Service() {
     private fun stopForeground() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         isNotificationDisplayed = false
+        releaseMediaSession()
+        mediaSessionPlayer.setContent(null)
+    }
+
+    private suspend fun obtainMediaSession(sessionActivity: PendingIntent): MediaSession {
+        val session = mediaSession ?: MediaSession.Builder(this, mediaSessionPlayer)
+            .setId(MEDIA_SESSION_ID)
+            .setMediaButtonPreferences(
+                listOf(
+                    CommandButton.Builder(CommandButton.ICON_STOP)
+                        .setPlayerCommand(Media3Player.COMMAND_STOP)
+                        .setDisplayName(getString(MultiplatformRes.string.player_service_notification_stop))
+                        .build(),
+                ),
+            )
+            .build()
+            .also { mediaSession = it }
+        session.setSessionActivity(sessionActivity)
+        return session
+    }
+
+    private fun releaseMediaSession() {
+        mediaSession?.release()
+        mediaSession = null
     }
 
     private fun requestAudioFocus(): Boolean {
         return userPreferences.ignoreAudioFocus.value || audioFocusManager.requestAudioFocus()
-    }
-
-    private fun mediaSessionPlaybackStateBuilder(): PlaybackStateCompat.Builder {
-        return PlaybackStateCompat.Builder()
-            .setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_STOP)
     }
 }

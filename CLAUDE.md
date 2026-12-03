@@ -77,6 +77,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `player/Player.kt` is scoped to `PlayerServiceScope`. It turns a `PlayableId` (a DB click track, a builtin metronome, a polyrhythm or a sound test) into audio, using `PlayableContentProvider` and `PrimitiveAudioPlayer`.
 - `PrimitiveAudioPlayer` and `PrimitiveAudioExtractor` are `expect`/`actual` (`*.android.kt` / `*.ios.kt`).
 - UI code never talks to `Player` directly. It goes through `PlayerServiceAccess`: on Android this binds to the foreground `PlayerService`, and on iOS it uses an in-process implementation.
+- On Android, `PlayerService` publishes playback to the system through a Media3 `MediaSession` over `MediaSessionPlayer`, a `SimpleBasePlayer` that mirrors the service's state and forwards play, pause and stop back to it. The session exists only while the playing now notification is shown, so a stopped app doesn't receive media button events. The notification uses Media3's `MediaStyle`, which attaches the session token, so Android 13+ renders it as system media controls built from the session: the title and subtitle come from the player's metadata and the stop button from the session's media button preferences, not from the notification's own text and actions.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.

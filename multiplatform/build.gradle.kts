@@ -67,7 +67,7 @@ kotlin {
                 implementation(libs.androidx.dataStore)
                 implementation(libs.androidx.workManager)
                 implementation(libs.androidx.splashScreen)
-                implementation(libs.androidx.media)
+                implementation(libs.androidx.media3.session)
                 implementation(libs.firebase.bom.let { project.dependencies.platform(it) })
                 implementation(libs.firebase.crashlytics)
                 implementation(libs.googlePlay.review)
