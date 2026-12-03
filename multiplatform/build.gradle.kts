@@ -138,20 +138,3 @@ buildConfig {
 dependencies {
     coreLibraryDesugaring(libs.desugarJdkLibs)
 }
-
-tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.PodGenTask>().configureEach {
-    doLast {
-        val podfile = podfile.get()
-        val minimalTarget = "deployment_target_major < 12 || (deployment_target_major == 12 && deployment_target_minor < 0)"
-        val raisedTarget = "version = \"#{12}.#{0}\""
-        val content = podfile.readText()
-        check(minimalTarget in content && raisedTarget in content) {
-            "Synthetic Podfile no longer raises pod deployment targets to 12.0, update the iOS 15.0 workaround"
-        }
-        podfile.writeText(
-            content
-                .replace(minimalTarget, "deployment_target_major < 15")
-                .replace(raisedTarget, "version = \"15.0\""),
-        )
-    }
-}

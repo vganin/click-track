@@ -111,7 +111,7 @@ class ScreenViewModelFactoryTest {
         factory.create(config, componentContext)
 
         verify(exactly = 1) {
-            factoryDelegate.viewModelFactoryInvoke(componentContext, config)
+            val _ = factoryDelegate.viewModelFactoryInvoke(componentContext, config)
         }
     }
 

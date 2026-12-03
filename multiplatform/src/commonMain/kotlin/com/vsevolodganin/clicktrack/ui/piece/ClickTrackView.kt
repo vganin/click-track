@@ -350,7 +350,7 @@ private fun Modifier.clickTrackGestures(
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     onGestureStarted()
-                    while (awaitPointerEvent().changes.fastAny(PointerInputChange::pressed)) Unit
+                    while (awaitPointerEvent().changes.fastAny(PointerInputChange::pressed)) {}
                     onGestureEnded()
                 }
             }
