@@ -10,38 +10,39 @@ import org.jetbrains.compose.resources.StringResource
 enum class BuiltinClickSounds(
     val nameResource: StringResource,
     val storageKey: String,
-    val sounds: ClickSounds,
+    private val strongBeatFile: String,
+    private val weakBeatFile: String,
 ) {
     BEEP(
         nameResource = Res.string.sound_library_beep,
         storageKey = "beep",
-        sounds = ClickSounds(
-            strongBeat = ClickSoundSource(Res.getUri("files/beep_strong.wav")),
-            weakBeat = ClickSoundSource(Res.getUri("files/beep_weak.wav")),
-        ),
+        strongBeatFile = "beep_strong.wav",
+        weakBeatFile = "beep_weak.wav",
     ),
     CLAVES(
         nameResource = Res.string.sound_library_claves,
         storageKey = "claves",
-        sounds = ClickSounds(
-            strongBeat = ClickSoundSource(Res.getUri("files/claves_strong.wav")),
-            weakBeat = ClickSoundSource(Res.getUri("files/claves_weak.wav")),
-        ),
+        strongBeatFile = "claves_strong.wav",
+        weakBeatFile = "claves_weak.wav",
     ),
     COWBELL(
         nameResource = Res.string.sound_library_cowbell,
         storageKey = "cowbell",
-        sounds = ClickSounds(
-            strongBeat = ClickSoundSource(Res.getUri("files/cowbell_strong.wav")),
-            weakBeat = ClickSoundSource(Res.getUri("files/cowbell_weak.wav")),
-        ),
+        strongBeatFile = "cowbell_strong.wav",
+        weakBeatFile = "cowbell_weak.wav",
     ),
     DRUMS(
         nameResource = Res.string.sound_library_drum_kit,
         storageKey = "drum kit",
-        sounds = ClickSounds(
-            strongBeat = ClickSoundSource(Res.getUri("files/drumkit_base.wav")),
-            weakBeat = ClickSoundSource(Res.getUri("files/drumkit_hat.wav")),
-        ),
+        strongBeatFile = "drumkit_base.wav",
+        weakBeatFile = "drumkit_hat.wav",
     ),
+    ;
+
+    val sounds: ClickSounds by lazy {
+        ClickSounds(
+            strongBeat = ClickSoundSource(Res.getUri("files/$strongBeatFile")),
+            weakBeat = ClickSoundSource(Res.getUri("files/$weakBeatFile")),
+        )
+    }
 }

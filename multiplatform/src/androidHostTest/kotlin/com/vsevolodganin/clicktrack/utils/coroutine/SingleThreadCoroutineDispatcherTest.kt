@@ -1,0 +1,18 @@
+package com.vsevolodganin.clicktrack.utils.coroutine
+
+import android.os.Process
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Test
+
+class SingleThreadCoroutineDispatcherTest {
+    @Test
+    fun `given named dispatcher when running work then it runs on named thread`() {
+        val dispatcher = createSingleThreadCoroutineDispatcher("Worker", Process.THREAD_PRIORITY_AUDIO)
+
+        val threadName = runBlocking { withContext(dispatcher) { Thread.currentThread().name } }
+
+        assertTrue(threadName.startsWith("Worker"))
+    }
+}

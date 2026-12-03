@@ -33,10 +33,9 @@ class PrimitiveAudioMonoRenderer(
                     .chunked(audioData.channelCount)
                     .toList()
 
-                val totalFramesNumber = convertDurationToFramesNumber(
+                val totalFramesNumber = convertDurationToSamplesNumber(
                     duration = playerEvent.duration,
                     sampleRate = targetSampleRate,
-                    channelCount = audioData.channelCount,
                 )
 
                 sequence {

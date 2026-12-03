@@ -8,6 +8,7 @@ import com.arkivanov.decompose.router.stack.replaceCurrent
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
+import com.vsevolodganin.clicktrack.common.StringResolver
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.DefaultBeatsDuration
 import com.vsevolodganin.clicktrack.model.DefaultMeasuresDuration
@@ -19,16 +20,15 @@ import com.vsevolodganin.clicktrack.utils.optionalCast
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.getString
 
 @AssistedInject
 class TrainingViewModelImpl(
@@ -39,6 +39,7 @@ class TrainingViewModelImpl(
     private val stateValidator: TrainingStateValidator,
     private val newClickTrackNameSuggester: NewClickTrackNameSuggester,
     private val trainingClickTrackGenerator: TrainingClickTrackGenerator,
+    private val stringResolver: StringResolver,
 ) : TrainingViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -57,10 +58,10 @@ class TrainingViewModelImpl(
     override val state: StateFlow<TrainingEditState> = _state
 
     init {
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             _state
                 .drop(1)
-                .collectLatest(::onTrainingStateChange)
+                .collect(::onTrainingStateChange)
         }
     }
 
@@ -71,7 +72,7 @@ class TrainingViewModelImpl(
             val trainingState = userPreferences.trainingState.flow.first()
             val suggestedName = newClickTrackNameSuggester.suggest(
                 withContext(Dispatchers.Main) {
-                    getString(Res.string.general_unnamed_training_click_track_template)
+                    stringResolver.resolve(Res.string.general_unnamed_training_click_track_template)
                 },
             )
             val newClickTrack = trainingClickTrackGenerator.generate(trainingState, suggestedName)

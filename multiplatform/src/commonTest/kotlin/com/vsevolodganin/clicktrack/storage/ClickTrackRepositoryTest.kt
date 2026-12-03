@@ -1,0 +1,111 @@
+package com.vsevolodganin.clicktrack.storage
+
+import app.cash.turbine.test
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.ClickTrackWithSpecificId
+import com.vsevolodganin.clicktrack.model.DefaultCue
+import com.vsevolodganin.clicktrack.premade.PreMadeClickTracks
+import com.vsevolodganin.clicktrack.testutil.createTestDatabase
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+
+class ClickTrackRepositoryTest {
+    private val repository = ClickTrackRepository(createTestDatabase(), Json)
+
+    private val first = ClickTrack(name = "First", cues = listOf(DefaultCue), loop = false)
+    private val second = ClickTrack(name = "Second", cues = listOf(DefaultCue, DefaultCue), loop = true)
+
+    @Test
+    fun `given empty repository when inserting click tracks then they are returned in insertion order`() = runTest {
+        val clickTracks = listOf(first, second)
+
+        val ids = clickTracks.map(repository::insert)
+
+        assertEquals(ids.zip(clickTracks).map { (id, clickTrack) -> ClickTrackWithSpecificId(id, clickTrack) }, repository.getAll().first())
+    }
+
+    @Test
+    fun `given stored click tracks when getting names then all names are returned`() {
+        repository.insert(first)
+        repository.insert(second)
+
+        val names = repository.getAllNames()
+
+        assertEquals(listOf("First", "Second"), names)
+    }
+
+    @Test
+    fun `given stored click track when getting by id then it is emitted`() = runTest {
+        val id = repository.insert(first)
+
+        val clickTrack = repository.getById(id).first()
+
+        assertEquals(ClickTrackWithSpecificId(id, first), clickTrack)
+    }
+
+    @Test
+    fun `given observed click track when updating it then new value is emitted`() = runTest {
+        val id = repository.insert(first)
+        repository.getById(id).test {
+            skipItems(1)
+
+            repository.update(id, second)
+
+            assertEquals(ClickTrackWithSpecificId(id, second), awaitItem())
+        }
+    }
+
+    @Test
+    fun `given observed click track when removing it then null is emitted`() = runTest {
+        val id = repository.insert(first)
+        repository.getById(id).test {
+            skipItems(1)
+
+            repository.remove(id)
+
+            assertNull(awaitItem())
+        }
+    }
+
+    @Test
+    fun `given empty repository when getting missing id then null is emitted`() = runTest {
+        val id = ClickTrackId.Database(42)
+
+        val clickTrack = repository.getById(id).first()
+
+        assertNull(clickTrack)
+    }
+
+    @Test
+    fun `given stored click tracks when updating ordering then they are returned in new order`() = runTest {
+        val firstId = repository.insert(first)
+        val secondId = repository.insert(second)
+
+        repository.updateOrdering(listOf(secondId, firstId))
+
+        assertEquals(listOf(secondId, firstId), repository.getAll().first().map { it.id })
+    }
+
+    @Test
+    fun `given fresh install when migrating then premade click tracks are inserted`() = runTest {
+        val fromVersion = UserPreferencesRepository.Const.NO_APP_VERSION_CODE
+
+        repository.migrate(fromVersion, 10)
+
+        assertEquals(PreMadeClickTracks.DATA, repository.getAll().first().map { it.value })
+    }
+
+    @Test
+    fun `given existing install when migrating then nothing is inserted`() = runTest {
+        val fromVersion = 5
+
+        repository.migrate(fromVersion, 10)
+
+        assertEquals(emptyList(), repository.getAll().first())
+    }
+}

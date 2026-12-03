@@ -17,7 +17,7 @@ import kotlin.test.Test
 
 class ScreenViewModelFactoryTest {
     @Test
-    fun `When click track list config requested, factory should invoke corresponding delegate`() {
+    fun `given click track list config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext) -> ClickTrackListViewModelImpl, _, _>(
             config = ScreenConfiguration.ClickTrackList,
             screenViewModelFactoryProvider = { screenViewModelFactory(clickTrackListViewModelFactory = it) },
@@ -26,7 +26,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When play click track config requested, factory should invoke corresponding delegate`() {
+    fun `given play click track config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext, ScreenConfiguration.PlayClickTrack) -> PlayClickTrackViewModelImpl, _, _>(
             config = ScreenConfiguration.PlayClickTrack(mockk()),
             screenViewModelFactoryProvider = { screenViewModelFactory(playClickTrackViewModelFactory = it) },
@@ -35,7 +35,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When edit click track config requested, factory should invoke corresponding delegate`() {
+    fun `given edit click track config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext, ScreenConfiguration.EditClickTrack) -> EditClickTrackViewModelImpl, _, _>(
             config = ScreenConfiguration.EditClickTrack(mockk(), true),
             screenViewModelFactoryProvider = { screenViewModelFactory(editClickTrackViewModelFactory = it) },
@@ -44,7 +44,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When metronome config requested, factory should invoke corresponding delegate`() {
+    fun `given metronome config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext) -> MetronomeViewModelImpl, _, _>(
             config = ScreenConfiguration.Metronome,
             screenViewModelFactoryProvider = { screenViewModelFactory(metronomeViewModelFactory = it) },
@@ -53,7 +53,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When settings config requested, factory should invoke corresponding delegate`() {
+    fun `given settings config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext) -> SettingsViewModelImpl, _, _>(
             config = ScreenConfiguration.Settings,
             screenViewModelFactoryProvider = { screenViewModelFactory(settingsViewModelFactory = it) },
@@ -62,7 +62,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When sound library config requested, factory should invoke corresponding delegate`() {
+    fun `given sound library config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext) -> SoundLibraryViewModelImpl, _, _>(
             config = ScreenConfiguration.SoundLibrary,
             screenViewModelFactoryProvider = { screenViewModelFactory(soundLibraryViewModelFactory = it) },
@@ -71,7 +71,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When training config requested, factory should invoke corresponding delegate`() {
+    fun `given training config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext) -> TrainingViewModelImpl, _, _>(
             config = ScreenConfiguration.Training,
             screenViewModelFactoryProvider = { screenViewModelFactory(trainingViewModelFactory = it) },
@@ -80,7 +80,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When about config requested, factory should invoke corresponding delegate`() {
+    fun `given about config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext) -> AboutViewModelImpl, _, _>(
             config = ScreenConfiguration.About,
             screenViewModelFactoryProvider = { screenViewModelFactory(aboutViewModelFactory = it) },
@@ -89,7 +89,7 @@ class ScreenViewModelFactoryTest {
     }
 
     @Test
-    fun `When polyrhythms config requested, factory should invoke corresponding delegate`() {
+    fun `given polyrhythms config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext) -> PolyrhythmsViewModelImpl, _, _>(
             config = ScreenConfiguration.Polyrhythms,
             screenViewModelFactoryProvider = { screenViewModelFactory(polyrhythmsViewModelFactory = it) },

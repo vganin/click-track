@@ -3,7 +3,7 @@ decompose = "3.4.0"
 jetbrains-compose = "1.10.0"
 kotlin = "2.3.10"
 kotlinx-serialization = "1.10.0"
-kover = "0.9.6"
+kover = "0.9.11"
 metro = "0.10.1"
 mockk = "1.14.9"
 screenshotTest = "0.0.1-alpha16"
@@ -20,6 +20,7 @@ androidx-constraintLayout-compose = "androidx.constraintlayout:constraintlayout-
 androidx-dataStore = "androidx.datastore:datastore-preferences:1.2.0"
 androidx-fragment = "androidx.fragment:fragment-ktx:1.8.9"
 androidx-media = "androidx.media:media:1.7.1"
+androidx-test-core = "androidx.test:core-ktx:1.7.0"
 androidx-splashScreen = "androidx.core:core-splashscreen:1.2.0"
 androidx-workManager = "androidx.work:work-runtime-ktx:2.11.0"
 decompose-compose = { module = "com.arkivanov.decompose:extensions-compose", version.ref = "decompose" }
@@ -38,6 +39,7 @@ jetbrains-compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", 
 jetbrains-compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "jetbrains-compose" }
 jetbrains-compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "jetbrains-compose" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlinx-coroutines-test = "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2"
 kotlinx-datetime = "org.jetbrains.kotlinx:kotlinx-datetime:0.7.1"
 kotlinx-kover-gradlePlugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
@@ -49,14 +51,18 @@ mockk-agent = { module = "io.mockk:mockk-agent", version.ref = "mockk" }
 mockk-android = { module = "io.mockk:mockk-android", version.ref = "mockk" }
 multiplatformSettings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformSettings" }
 multiplatformSettings-coroutines = { module = "com.russhwolf:multiplatform-settings-coroutines", version.ref = "multiplatformSettings" }
+multiplatformSettings-test = { module = "com.russhwolf:multiplatform-settings-test", version.ref = "multiplatformSettings" }
 reorderable = "sh.calvin.reorderable:reorderable:2.5.1"
+robolectric = "org.robolectric:robolectric:4.16"
 screenshotTest-validationApi = { module = "com.android.tools.screenshot:screenshot-validation-api", version.ref = "screenshotTest" }
 simpleIcons = "br.com.devsrsouza.compose.icons:simple-icons:1.1.1"
 sqldelight-androidDriver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 sqldelight-nativeDriver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
+sqldelight-sqliteDriver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 testParameterInjector = "com.google.testparameterinjector:test-parameter-injector:1.21"
+turbine = "app.cash.turbine:turbine:1.2.1"
 uuid = "com.benasher44:uuid:0.8.4"
 
 [bundles]
