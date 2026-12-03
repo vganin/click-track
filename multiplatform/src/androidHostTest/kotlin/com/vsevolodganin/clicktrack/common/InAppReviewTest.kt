@@ -8,7 +8,6 @@ import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
 import com.vsevolodganin.clicktrack.utils.log.Logger
-import dev.zacsweers.metro.provider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -23,7 +22,7 @@ class InAppReviewTest : PlatformTest() {
     private val logger = mockk<Logger>(relaxed = true)
     private var reviewManager: ReviewManager = FakeReviewManager(activity)
 
-    private val inAppReview = InAppReview(provider { reviewManager }, activity, preferences, logger)
+    private val inAppReview = InAppReview({ reviewManager }, activity, preferences, logger)
 
     @Test
     fun `given review never requested when trying to review then only timestamp is remembered`() {

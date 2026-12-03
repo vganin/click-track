@@ -86,7 +86,7 @@ class PrimitiveAudioMonoRendererTest {
     fun `given same sound played twice when rendering then audio is prepared once`() {
         val events = sequenceOf(PlayerEvent(1.seconds, ClickSoundType.STRONG), PlayerEvent(1.seconds, ClickSoundType.STRONG))
 
-        renderer.renderToMonoSamples(events, sounds).toList()
+        val _ = renderer.renderToMonoSamples(events, sounds).toList()
 
         verify(exactly = 1) { provider.get(strong) }
     }

@@ -8,7 +8,6 @@ import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.Provider
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -20,7 +19,7 @@ import kotlinx.coroutines.launch
 @SingleIn(MainControllerScope::class)
 @Inject
 class InAppReview(
-    private val reviewManagerProvider: Provider<ReviewManager>,
+    private val reviewManagerProvider: () -> ReviewManager,
     private val activity: Activity,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val logger: Logger,

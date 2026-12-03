@@ -93,9 +93,7 @@ fun NumberInputField(
                 else -> newText.toIntOrNull()
             }
 
-            newInt
-                ?.takeIf { it in allowedNumbersRange }
-                ?: return@BasicTextField
+            if (newInt == null || newInt !in allowedNumbersRange) return@BasicTextField
 
             textFieldValue = newValue.copy(text = newInt.toText(showSign))
 

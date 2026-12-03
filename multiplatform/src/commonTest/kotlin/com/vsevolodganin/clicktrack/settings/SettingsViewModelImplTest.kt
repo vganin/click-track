@@ -12,7 +12,6 @@ import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestApplicationBuildConfig
 import com.vsevolodganin.clicktrack.theme.Theme
 import com.vsevolodganin.clicktrack.utils.log.Logger
-import dev.zacsweers.metro.provider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -45,7 +44,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
         navigation = navigation.navigation,
         userPreferences = preferences,
         languageStore = languageStore,
-        kotlinCrashProvider = provider { KotlinCrash() },
+        kotlinCrashProvider = { KotlinCrash() },
         logger = logger,
         applicationBuildConfig = buildConfig,
     )

@@ -110,7 +110,7 @@ class CollectionsTest {
     @Test
     fun `given prefetched sequence iterated once when iterating again then it fails`() {
         val prefetched = sequenceOf(1, 2, 3).prefetch(1)
-        prefetched.toList()
+        val _ = prefetched.toList()
 
         assertFailsWith<IllegalStateException> { prefetched.toList() }
     }

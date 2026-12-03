@@ -14,7 +14,6 @@ import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
-import dev.zacsweers.metro.Provider
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,7 +25,7 @@ class SettingsViewModelImpl(
     private val navigation: ScreenStackNavigation,
     private val userPreferences: UserPreferencesRepository,
     private val languageStore: LanguageStore,
-    private val kotlinCrashProvider: Provider<KotlinCrash>,
+    private val kotlinCrashProvider: () -> KotlinCrash,
     private val logger: Logger,
     private val applicationBuildConfig: ApplicationBuildConfig,
 ) : SettingsViewModel, ComponentContext by componentContext {
