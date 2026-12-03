@@ -35,6 +35,8 @@ To build iOS: run `./gradlew :multiplatform:podInstall`, then build `ios-app/Cli
 
 CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 refuses deployment targets below iOS 15, but some pods declare lower ones. The `post_install` hook in `ios-app/Podfile` raises them to 15.0 for the app's Pods project. The Kotlin CocoaPods plugin generates its own synthetic Podfile, which only raises targets to 12.0, so `multiplatform/build.gradle.kts` patches the output of the `PodGenTask` to raise them to 15.0. The patch fails the build if a Kotlin upgrade changes the generated Podfile.
 
+The check workflows (Android Check, iOS Check, Lint) cancel superseded runs only on pull requests. Runs on master and manual runs are grouped by `github.run_id`, so every push to master gets checked. `cancel-in-progress: false` alone wouldn't do this: a concurrency group holds at most one pending run, and a newer run replaces it.
+
 ## Module layout
 
 - `multiplatform/` holds almost all of the code, including Android-specific code. Android's `MainActivity`, `MainApplication`, `PlayerService` and export worker live in `multiplatform/src/androidMain`.
