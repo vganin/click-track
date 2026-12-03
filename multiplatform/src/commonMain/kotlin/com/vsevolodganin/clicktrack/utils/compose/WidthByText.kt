@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.MultiParagraphIntrinsics
 import androidx.compose.ui.text.TextStyle
@@ -30,6 +31,8 @@ private fun dpByText(text: String, style: TextStyle): Dp {
         placeholders = emptyList(),
         density = LocalDensity.current,
         fontFamilyResolver = LocalFontFamilyResolver.current,
+        softWrap = true,
+        defaultLocaleList = LocalLocaleList.current,
     )
 
     return with(LocalDensity.current) {

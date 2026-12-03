@@ -3,26 +3,32 @@ package com.vsevolodganin.clicktrack.ui.piece
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.placeCursorAtEnd
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.selectAll
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,7 +44,7 @@ fun NumberInputField(
     showSign: Boolean = false,
     allowedNumbersRange: IntRange = DEFAULT_ALLOWED_NUMBERS_RANGE,
     fallbackNumber: Int? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    suffix: String? = null,
 ) {
     NumberInputField(
         value = state.value,
@@ -48,7 +54,7 @@ fun NumberInputField(
         showSign = showSign,
         allowedNumbersRange = allowedNumbersRange,
         fallbackNumber = fallbackNumber,
-        visualTransformation = visualTransformation,
+        suffix = suffix,
     )
 }
 
@@ -61,46 +67,60 @@ fun NumberInputField(
     showSign: Boolean = false,
     allowedNumbersRange: IntRange = DEFAULT_ALLOWED_NUMBERS_RANGE,
     fallbackNumber: Int? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    suffix: String? = null,
 ) {
     val valueCoerced = value.coerceIn(allowedNumbersRange)
+    val currentValue by rememberUpdatedState(valueCoerced)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
 
-    var textFieldValue by remember(valueCoerced) {
+    val textFieldState = rememberTextFieldState(valueCoerced.toText(showSign))
+
+    LaunchedEffect(valueCoerced, showSign) {
         val text = valueCoerced.toText(showSign)
-        mutableStateOf(
-            TextFieldValue(
-                text = text,
-                selection = TextRange(text.length),
-            ),
-        )
+        if (textFieldState.text.toString() != text) {
+            textFieldState.setTextAndPlaceCursorAtEnd(text)
+        }
+    }
+
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { text ->
+            val newInt = text.toIntOrNull() ?: return@collect
+            if (newInt != currentValue) {
+                currentOnValueChange(newInt)
+            }
+        }
+    }
+
+    val inputTransformation = remember(showSign, allowedNumbersRange) {
+        InputTransformation {
+            val newText = asCharSequence().toString()
+            if (isIntermediateEditText(newText, showSign)) return@InputTransformation
+
+            val newInt = newText.toIntOrNull()
+            if (newInt == null || newInt !in allowedNumbersRange) {
+                revertAllChanges()
+                return@InputTransformation
+            }
+
+            val normalizedText = newInt.toText(showSign)
+            if (normalizedText != newText) {
+                replace(0, length, normalizedText)
+                placeCursorAtEnd()
+            }
+        }
+    }
+
+    val outputTransformation = remember(suffix) {
+        suffix?.let { OutputTransformation { append(it) } }
     }
 
     val focusManager = LocalFocusManager.current
     var isFocused by remember { mutableStateOf(false) }
 
-    val coroutineDispatcher = rememberCoroutineScope()
+    val coroutineScope = rememberCoroutineScope()
 
     BasicTextField(
-        value = textFieldValue,
-        onValueChange = { newValue ->
-            val newText = newValue.text
-
-            val newInt = when {
-                isIntermediateEditText(newText, showSign) -> {
-                    textFieldValue = newValue.copy(text = newText)
-                    return@BasicTextField
-                }
-                else -> newText.toIntOrNull()
-            }
-
-            if (newInt == null || newInt !in allowedNumbersRange) return@BasicTextField
-
-            textFieldValue = newValue.copy(text = newInt.toText(showSign))
-
-            if (valueCoerced != newInt) {
-                onValueChange(newInt)
-            }
-        },
+        state = textFieldState,
         modifier = modifier
             .focusableBorder(isError = isError)
             .onFocusChanged {
@@ -111,24 +131,18 @@ fun NumberInputField(
                 isFocused = it.isFocused
 
                 if (isFocused) {
-                    // FIXME: Need to have a better way to set selection on the next frame
-                    // because onValueChange rewrites our effort
-                    coroutineDispatcher.launch {
-                        textFieldValue = textFieldValue.copy(
-                            selection = TextRange(0, textFieldValue.text.length),
-                        )
+                    coroutineScope.launch {
+                        textFieldState.edit { selectAll() }
                     }
-                } else if (isIntermediateEditText(textFieldValue.text, showSign)) {
+                } else if (isIntermediateEditText(textFieldState.text.toString(), showSign)) {
                     if (fallbackNumber != null && fallbackNumber != valueCoerced) {
                         onValueChange(fallbackNumber)
                     }
-                    textFieldValue = textFieldValue.copy(
-                        text = valueCoerced.toText(showSign),
-                    )
+                    textFieldState.setTextAndPlaceCursorAtEnd(valueCoerced.toText(showSign))
                 }
             }
             .padding(8.dp),
-        cursorBrush = SolidColor(LocalContentColor.current),
+        inputTransformation = inputTransformation,
         textStyle = LocalTextStyle.current
             .copy(
                 color = LocalContentColor.current,
@@ -138,12 +152,10 @@ fun NumberInputField(
             keyboardType = KeyboardType.Number,
             imeAction = ImeAction.Done,
         ),
-        keyboardActions = KeyboardActions(
-            onDone = { focusManager.clearFocus() },
-        ),
-        singleLine = true,
-        maxLines = 1,
-        visualTransformation = visualTransformation,
+        onKeyboardAction = { focusManager.clearFocus() },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        cursorBrush = SolidColor(LocalContentColor.current),
+        outputTransformation = outputTransformation,
     )
 }
 

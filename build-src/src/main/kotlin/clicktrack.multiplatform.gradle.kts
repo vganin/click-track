@@ -11,7 +11,9 @@ configure<KotlinMultiplatformExtension> {
     applyDefaultHierarchyTemplate()
 
     extensions.configure<KotlinMultiplatformAndroidLibraryTarget> {
-        compileSdk = AndroidCommon.COMPILE_SDK
+        compileSdk {
+            version = release(AndroidCommon.COMPILE_SDK) { minorApiLevel = AndroidCommon.COMPILE_SDK_MINOR }
+        }
         minSdk = AndroidCommon.MIN_SDK
 
         enableCoreLibraryDesugaring = true
@@ -21,7 +23,6 @@ configure<KotlinMultiplatformExtension> {
         }
     }
 
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 }

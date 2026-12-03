@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -253,17 +254,19 @@ private fun TempoOffsetItem(viewModel: EditClickTrackViewModel, tempoOffset: Bea
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = CenterVertically,
     ) {
-        var floatTempoOffset by remember(tempoOffset) {
-            mutableStateOf(tempoOffset.value.toFloat())
+        val sliderState = remember(tempoOffset) {
+            SliderState(
+                value = tempoOffset.value.toFloat(),
+                steps = TEMPO_OFFSET_RANGE.count() - 2,
+                trackRange = TEMPO_OFFSET_RANGE.first.toFloat()..TEMPO_OFFSET_RANGE.last.toFloat(),
+            )
         }
 
         Slider(
-            value = floatTempoOffset,
-            onValueChange = { floatTempoOffset = it },
+            state = sliderState,
+            onValueChange = { sliderState.value = it },
             modifier = Modifier.weight(1f),
-            valueRange = TEMPO_OFFSET_RANGE.first.toFloat()..TEMPO_OFFSET_RANGE.last.toFloat(),
-            steps = TEMPO_OFFSET_RANGE.count() - 2,
-            onValueChangeFinished = { viewModel.onTempoOffsetChange(floatTempoOffset.roundToInt()) },
+            onValueChangeFinished = { viewModel.onTempoOffsetChange(sliderState.value.roundToInt()) },
             colors = SliderDefaults.colors(
                 activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = MaterialTheme.colorScheme.primary,
@@ -275,7 +278,7 @@ private fun TempoOffsetItem(viewModel: EditClickTrackViewModel, tempoOffset: Bea
         Spacer(modifier = Modifier.width(8.dp))
 
         BpmInputField(
-            value = floatTempoOffset.roundToInt(),
+            value = sliderState.value.roundToInt(),
             onValueChange = viewModel::onTempoOffsetChange,
             showSign = true,
             allowedNumbersRange = -999..999,
