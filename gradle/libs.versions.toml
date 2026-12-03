@@ -45,7 +45,7 @@ kotlinx-kover-gradlePlugin = { module = "org.jetbrains.kotlinx:kover-gradle-plug
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-ktlint-gradlePlugin = "org.jlleitschuh.gradle:ktlint-gradle:14.0.1"
+ktlint-gradlePlugin = "org.jlleitschuh.gradle:ktlint-gradle:14.2.0"
 metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
 mockk-agent = { module = "io.mockk:mockk-agent", version.ref = "mockk" }
 mockk-android = { module = "io.mockk:mockk-android", version.ref = "mockk" }
@@ -70,11 +70,11 @@ decompose = ["decompose-core", "decompose-compose"]
 kotlinx-serialization = ["kotlinx-serialization-core", "kotlinx-serialization-json"]
 
 [plugins]
-buildconfig = "com.github.gmazzo.buildconfig:6.0.7"
+buildconfig = "com.github.gmazzo.buildconfig:6.1.2"
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "jetbrains-compose" }
 kotlinx-kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 properties = "net.saliman.properties:1.6.0"
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
-versions = "com.github.ben-manes.versions:0.53.0"
+versions = "com.github.ben-manes.versions:0.67.0"

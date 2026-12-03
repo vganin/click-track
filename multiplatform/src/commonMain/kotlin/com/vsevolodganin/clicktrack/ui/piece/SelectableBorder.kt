@@ -25,7 +25,6 @@ fun Modifier.selectableBorder(
             isError -> activeErrorColor
             else -> activeColor
         }
-
         else -> when {
             isError -> inactiveErrorColor
             else -> inactiveColor

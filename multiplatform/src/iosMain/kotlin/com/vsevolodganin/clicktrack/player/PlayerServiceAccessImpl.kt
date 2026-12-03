@@ -113,11 +113,9 @@ class PlayerServiceAccessImpl(
     private fun nowPlayingTitle(id: PlayableId): Flow<String?> {
         return when (id) {
             is ClickTrackId.Builtin.ClickSoundsTest -> flowOf(null)
-
             is ClickTrackId -> playableContentProvider.clickTrackFlow(id)
                 .filterNotNull()
                 .map { it.name }
-
             TwoLayerPolyrhythmId -> playableContentProvider.twoLayerPolyrhythmFlow()
                 .map { polyrhythm ->
                     getString(Res.string.player_service_notification_polyrhythm_title, polyrhythm.layer1, polyrhythm.layer2)

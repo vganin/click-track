@@ -47,21 +47,18 @@ fun arrowVectorResource(direction: ArrowDirection): ImageVector {
                         .lineTo(2f, 2f)
                         .close()
                         .nodes
-
                     DOWN -> PathBuilder()
                         .moveTo(0f, 0f)
                         .lineTo(2f, 0f)
                         .lineTo(1f, 2f)
                         .close()
                         .nodes
-
                     LEFT -> PathBuilder()
                         .moveTo(2f, 0f)
                         .lineTo(0f, 1f)
                         .lineTo(2f, 2f)
                         .close()
                         .nodes
-
                     RIGHT -> PathBuilder()
                         .moveTo(0f, 0f)
                         .lineTo(2f, 1f)

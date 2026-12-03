@@ -164,7 +164,6 @@ private fun Content(
                         isError = TrainingEditState.Error.ENDING_TEMPO in state.errors,
                     )
                 }
-
                 is TrainingEditState.Ending.ByTime -> {
                     DurationPicker(
                         value = ending.duration,
@@ -195,7 +194,6 @@ private fun TrainingEndingKind.stringResource(mode: TrainingMode): String {
                 TrainingMode.INCREASE_TEMPO -> Res.string.training_max_tempo
                 TrainingMode.DECREASE_TEMPO -> Res.string.training_min_tempo
             }
-
             TrainingEndingKind.BY_TIME -> Res.string.training_play_for
         },
     )

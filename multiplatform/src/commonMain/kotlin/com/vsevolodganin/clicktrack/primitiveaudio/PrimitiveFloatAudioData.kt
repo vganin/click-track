@@ -13,7 +13,6 @@ class PrimitiveFloatAudioData(
                         (bytes[index].toUByte().toInt() - 0x80).toFloat() / 0x80
                     }
                 }
-
                 PrimitiveAudioData.Encoding.PCM_SIGNED_16BIT_LITTLE_ENDIAN -> {
                     FloatArray(samplesNumber) { index ->
                         val byteIndex = index * 2
@@ -22,7 +21,6 @@ class PrimitiveFloatAudioData(
                         value.toFloat() / 0x80000000
                     }
                 }
-
                 PrimitiveAudioData.Encoding.PCM_SIGNED_24BIT_LITTLE_ENDIAN -> {
                     FloatArray(samplesNumber) { index ->
                         val byteIndex = index * 3
@@ -32,7 +30,6 @@ class PrimitiveFloatAudioData(
                         value.toFloat() / 0x80000000
                     }
                 }
-
                 PrimitiveAudioData.Encoding.PCM_SIGNED_32BIT_LITTLE_ENDIAN -> {
                     FloatArray(samplesNumber) { index ->
                         val byteIndex = index * 4
@@ -43,7 +40,6 @@ class PrimitiveFloatAudioData(
                         value.toFloat() / 0x80000000
                     }
                 }
-
                 PrimitiveAudioData.Encoding.PCM_FLOAT_32BIT_LITTLE_ENDIAN -> {
                     FloatArray(samplesNumber) { index ->
                         val byteIndex = index * 4

@@ -268,7 +268,6 @@ private fun progressLineWidth(defaultWidth: Float, isProgressCaptured: Boolean):
                 dampingRatio = Spring.DampingRatioHighBouncy,
                 stiffness = Spring.StiffnessLow,
             )
-
             false -> spring()
         }
 

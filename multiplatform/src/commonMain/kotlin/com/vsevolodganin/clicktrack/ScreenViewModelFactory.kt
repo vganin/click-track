@@ -29,35 +29,27 @@ class ScreenViewModelFactory(
             ScreenConfiguration.ClickTrackList -> ScreenViewModel.ClickTrackList(
                 clickTrackListViewModelFactory.create(componentContext),
             )
-
             is ScreenConfiguration.PlayClickTrack -> ScreenViewModel.PlayClickTrack(
                 playClickTrackViewModelFactory.create(componentContext, screenConfiguration),
             )
-
             is ScreenConfiguration.EditClickTrack -> ScreenViewModel.EditClickTrack(
                 editClickTrackViewModelFactory.create(componentContext, screenConfiguration),
             )
-
             ScreenConfiguration.Metronome -> ScreenViewModel.Metronome(
                 metronomeViewModelFactory.create(componentContext),
             )
-
             ScreenConfiguration.Training -> ScreenViewModel.Training(
                 trainingViewModelFactory.create(componentContext),
             )
-
             ScreenConfiguration.Settings -> ScreenViewModel.Settings(
                 settingsViewModelFactory.create(componentContext),
             )
-
             ScreenConfiguration.SoundLibrary -> ScreenViewModel.SoundLibrary(
                 soundLibraryViewModelFactory.create(componentContext),
             )
-
             ScreenConfiguration.About -> ScreenViewModel.About(
                 aboutViewModelFactory.create(componentContext),
             )
-
             ScreenConfiguration.Polyrhythms -> ScreenViewModel.Polyrhythms(
                 polyrhythmsViewModelFactory.create(componentContext),
             )

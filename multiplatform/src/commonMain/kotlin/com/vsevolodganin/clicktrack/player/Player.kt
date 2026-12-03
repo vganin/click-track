@@ -98,7 +98,6 @@ class Player(
                         }
                     }
             }
-
             TwoLayerPolyrhythmId -> {
                 playableContentProvider.twoLayerPolyrhythmFlow()
                     .withIndex()

@@ -26,7 +26,7 @@ You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWar
 ./gradlew :multiplatform:testAndroidHostTest --tests "*.PrimitiveFloatAudioDataTest"  # Single test class
 ./gradlew :multiplatform:iosSimulatorArm64Test
 
-./gradlew ktlintCheck / ktlintFormat    # CI Lint check over all source sets and .kts scripts; ktlint 1.3.0, rules configured in .editorconfig (android_studio style, max line 140)
+./gradlew ktlintCheck / ktlintFormat    # CI Lint check over all source sets and .kts scripts; ktlint 1.8.0, rules configured in .editorconfig (android_studio style, max line 140)
 ./gradlew :multiplatform:verifyCommonMainDatabaseMigration
 ./gradlew :koverHtmlReport              # Coverage → build/reports/kover/html
 ```
