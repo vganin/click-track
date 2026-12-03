@@ -5,7 +5,9 @@ plugins {
 }
 
 configure<ApplicationExtension> {
-    compileSdk = AndroidCommon.COMPILE_SDK
+    compileSdk {
+        version = release(AndroidCommon.COMPILE_SDK) { minorApiLevel = AndroidCommon.COMPILE_SDK_MINOR }
+    }
 
     defaultConfig {
         minSdk = AndroidCommon.MIN_SDK

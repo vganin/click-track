@@ -24,7 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -216,7 +216,10 @@ private fun Options(viewModel: MetronomeViewModel) {
 @Composable
 private fun bottomSheetState(viewModel: MetronomeViewModel): SheetState {
     val externalAreOptionsExpanded = viewModel.state.collectAsState().value?.areOptionsExpanded ?: false
-    val localBottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val localBottomSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     // Sync the external state with the local state
     LaunchedEffect(externalAreOptionsExpanded) {
