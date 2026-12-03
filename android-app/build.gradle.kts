@@ -1,5 +1,6 @@
 @file:Suppress("UnstableApiUsage")
 
+import com.android.build.api.variant.HostTestBuilder
 import java.util.Properties
 
 plugins {
@@ -69,6 +70,15 @@ android {
         debug {
             applicationIdSuffix = ".debug"
         }
+    }
+}
+
+// FIXME: Workaround for an AGP 9.5 bug. AGP registers generateReleaseComposePreviewRunfiles,
+// but release has no unit test component by default, so the task fails when realized
+// (IDE Gradle import, `tasks --all`). Check on AGP updates and remove when fixed.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variantBuilder ->
+        variantBuilder.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }
 
