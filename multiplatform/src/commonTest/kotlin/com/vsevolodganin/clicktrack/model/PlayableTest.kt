@@ -14,7 +14,7 @@ class PlayableTest {
             position = 3.seconds,
             isPaused = true,
             emissionTime =
-            PlayableProgressTimeSource.markNow() + (-10).seconds,
+                PlayableProgressTimeSource.markNow() + (-10).seconds,
         )
 
         val position = progress.realPosition

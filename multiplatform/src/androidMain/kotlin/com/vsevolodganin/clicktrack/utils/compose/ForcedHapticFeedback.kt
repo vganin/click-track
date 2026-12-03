@@ -25,7 +25,6 @@ actual fun ForcedHapticFeedback(content: @Composable () -> Unit) {
                         } else {
                             return
                         }
-
                         else -> return
                     },
                     @Suppress("DEPRECATION") // TODO: Fix deprecation

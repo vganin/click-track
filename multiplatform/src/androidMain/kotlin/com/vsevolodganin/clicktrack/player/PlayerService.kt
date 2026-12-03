@@ -206,7 +206,6 @@ class PlayerService : Service() {
         when (intent?.action) {
             ACTION_START -> state.value = intent.getStringExtra(EXTRA_START_ARGUMENTS)?.let(Json.Default::decodeFromString)
                 ?: throw RuntimeException("No start arguments were supplied")
-
             ACTION_STOP -> state.value = null
             ACTION_PAUSE -> state.update { it?.copy(isPaused = true) }
             ACTION_RESUME -> state.update { it?.copy(isPaused = false) }
@@ -266,7 +265,6 @@ class PlayerService : Service() {
                             }
                         }
                     }
-
                     TwoLayerPolyrhythmId -> {
                         playableContentProvider.twoLayerPolyrhythmFlow()
                             .collectLatest { polyrhythm ->
@@ -302,7 +300,6 @@ class PlayerService : Service() {
                             )
                         }
                     }
-
                     false -> {
                         mediaSession.apply {
                             isActive = true
@@ -313,7 +310,6 @@ class PlayerService : Service() {
                             )
                         }
                     }
-
                     null -> {
                         mediaSession.apply {
                             isActive = false

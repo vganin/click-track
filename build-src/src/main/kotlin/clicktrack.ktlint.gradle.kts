@@ -3,7 +3,7 @@ plugins {
 }
 
 ktlint {
-    version = "1.3.0"
+    version = "1.8.0"
 }
 
 // The Lint workflow runs ktlintCheck, so platform checks don't lint the same code again

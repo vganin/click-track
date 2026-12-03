@@ -51,7 +51,6 @@ fun CueDurationView(
                         modifier = commonCueDurationModifier,
                     )
                 }
-
                 is CueDuration.Measures -> {
                     EditMeasuresView(
                         value = value,
@@ -59,7 +58,6 @@ fun CueDurationView(
                         modifier = commonCueDurationModifier,
                     )
                 }
-
                 is CueDuration.Time -> {
                     EditTimeView(
                         value = value,
