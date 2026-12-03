@@ -6,7 +6,6 @@ import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.junit.Test
-import org.robolectric.annotation.Config
 
 class MediaFormatExtensionsTest : PlatformTest() {
     @Test
@@ -27,16 +26,6 @@ class MediaFormatExtensionsTest : PlatformTest() {
     @Test
     fun `given format without pcm encoding when reading encoding then 16 bit is assumed`() {
         val format = format(pcmEncoding = null)
-
-        val encoding = format.pcmEncoding()
-
-        assertEquals(AudioFormat.ENCODING_PCM_16BIT, encoding)
-    }
-
-    @Test
-    @Config(sdk = [23])
-    fun `given old android when reading encoding then 16 bit is assumed`() {
-        val format = format(pcmEncoding = AudioFormat.ENCODING_PCM_FLOAT)
 
         val encoding = format.pcmEncoding()
 

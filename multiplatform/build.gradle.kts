@@ -106,7 +106,7 @@ kotlin {
         }
 
         pod("FirebaseCrashlytics") {
-            version = "12.8.0"
+            version = "12.19.0"
         }
 
         podfile = rootProject.file("ios-app/Podfile")
