@@ -33,10 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -319,17 +316,11 @@ private fun LazyItemScope.NumberWheelItem(
             .padding(horizontal = 8.dp),
         contentAlignment = if (textAlign == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
+        val style = MaterialTheme.typography.headlineMedium
         Text(
             text = item.toString(),
-            modifier = Modifier
-                .graphicsLayer {
-                    transformOrigin = if (textAlign == TextAlign.End) TransformOrigin(1f, 0.5f) else TransformOrigin(0f, 0.5f)
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .alpha(easedClosenessToSelection),
-            color = color,
-            style = MaterialTheme.typography.headlineMedium,
+            color = color.copy(alpha = color.alpha * easedClosenessToSelection),
+            style = style.copy(fontSize = style.fontSize * scale),
         )
     }
 }
