@@ -40,7 +40,7 @@ private enum class PlayStopIconState {
 }
 
 @Composable
-fun PlayStopIcon(isPlaying: Boolean) {
+fun PlayStopIcon(isPlaying: Boolean, modifier: Modifier = Modifier) {
     val transition = updateTransition(targetState = if (isPlaying) STOP else PLAY)
 
     @Composable
@@ -89,6 +89,7 @@ fun PlayStopIcon(isPlaying: Boolean) {
             pointD,
         ),
         contentDescription = null,
+        modifier = modifier,
     )
 }
 

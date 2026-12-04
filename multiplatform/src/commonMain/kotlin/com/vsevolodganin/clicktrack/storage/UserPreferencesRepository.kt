@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.storage
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.coroutines.FlowSettings
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
+import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
@@ -46,8 +47,13 @@ class UserPreferencesRepository(
     interface UserPropertyAccess<T> {
         val flow: Flow<T>
         var value: T
+        val defaultValue: T
 
         fun edit(transform: (T) -> T)
+
+        fun reset() {
+            value = defaultValue
+        }
     }
 
     val appVersionCode: UserPropertyAccess<Int> = UserPropertyAccessWithNoMapping(
@@ -77,6 +83,13 @@ class UserPreferencesRepository(
     val metronomeTimeSignature: UserPropertyAccess<TimeSignature> = UserPropertyAccessWithMapping(
         key = PreferenceKey.String("metronome_time_signature"),
         defaultValue = TimeSignature(4, 4),
+        toExternal = { json.decodeFromString(it) },
+        toInternal = { json.encodeToString(it) },
+    )
+
+    val metronomeBeatAccents: UserPropertyAccess<List<BeatAccent>> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.String("metronome_beat_accents"),
+        defaultValue = emptyList(),
         toExternal = { json.decodeFromString(it) },
         toInternal = { json.encodeToString(it) },
     )
@@ -141,7 +154,7 @@ class UserPreferencesRepository(
     @OptIn(ExperimentalSettingsApi::class, DelicateCoroutinesApi::class)
     private open inner class UserPropertyAccessWithMapping<TInternal, TExternal>(
         private val key: PreferenceKey<TInternal>,
-        private val defaultValue: TExternal,
+        override val defaultValue: TExternal,
         private val toExternal: (TInternal) -> TExternal,
         private val toInternal: (TExternal) -> TInternal,
     ) : UserPropertyAccess<TExternal> {

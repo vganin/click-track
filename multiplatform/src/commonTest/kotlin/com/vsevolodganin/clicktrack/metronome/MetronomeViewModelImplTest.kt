@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.metronome
 
 import com.vsevolodganin.clicktrack.ScreenConfiguration
+import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrackId
@@ -51,6 +52,8 @@ class MetronomeViewModelImplTest : MainDispatcherTest() {
                 isPlaying = false,
                 progress = null,
                 areOptionsExpanded = false,
+                accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.WEAK),
+                canReset = true,
             ),
             viewModel.state.awaitValue { it != null },
         )
@@ -133,6 +136,91 @@ class MetronomeViewModelImplTest : MainDispatcherTest() {
         viewModel.onBpmChange(BeatsPerMinuteOffset(-20))
 
         viewModel.state.awaitValue { it?.bpm == 100.bpm }
+    }
+
+    @Test
+    fun `given view model when setting tempo then it is stored`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onBpmSet(77.bpm)
+
+        viewModel.state.awaitValue { it?.bpm == 77.bpm }
+        assertEquals(77.bpm, preferences.metronomeBpm.value)
+    }
+
+    @Test
+    fun `given default accents when toggling beat then its accent advances and is stored`() = runTest {
+        preferences.metronomeTimeSignature.value = TimeSignature(3, 4)
+        val viewModel = viewModel()
+
+        viewModel.onBeatAccentToggle(1)
+
+        viewModel.state.awaitValue { it?.accents == listOf(BeatAccent.STRONG, BeatAccent.MUTED, BeatAccent.WEAK) }
+        assertEquals(listOf(BeatAccent.STRONG, BeatAccent.MUTED, BeatAccent.WEAK), preferences.metronomeBeatAccents.value)
+    }
+
+    @Test
+    fun `given beat out of time signature when toggling then accents are unchanged`() = runTest {
+        preferences.metronomeTimeSignature.value = TimeSignature(3, 4)
+        val viewModel = viewModel()
+
+        viewModel.onBeatAccentToggle(5)
+
+        assertEquals(emptyList(), preferences.metronomeBeatAccents.value)
+    }
+
+    @Test
+    fun `given stored accents for more beats when state is built then accents fit time signature`() = runTest {
+        preferences.metronomeBeatAccents.value = listOf(BeatAccent.MUTED, BeatAccent.WEAK, BeatAccent.STRONG, BeatAccent.STRONG)
+        preferences.metronomeTimeSignature.value = TimeSignature(2, 4)
+
+        val viewModel = viewModel()
+
+        assertEquals(listOf(BeatAccent.MUTED, BeatAccent.WEAK), viewModel.state.awaitValue { it != null }!!.accents)
+    }
+
+    @Test
+    fun `given changed settings when resetting then defaults are restored`() = runTest {
+        preferences.metronomeBpm.value = 90.bpm
+        preferences.metronomePattern.value = NotePattern.TRIPLET_X2
+        preferences.metronomeTimeSignature.value = TimeSignature(7, 8)
+        preferences.metronomeBeatAccents.value = listOf(BeatAccent.MUTED)
+        val viewModel = viewModel()
+
+        viewModel.onReset()
+
+        val state = viewModel.state.awaitValue { it?.canReset == false }!!
+        assertEquals(120.bpm, state.bpm)
+        assertEquals(NotePattern.STRAIGHT_X1, state.pattern)
+        assertEquals(TimeSignature(4, 4), state.timeSignature)
+        assertEquals(listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.WEAK, BeatAccent.WEAK), state.accents)
+    }
+
+    @Test
+    fun `given default settings when creating view model then reset is unavailable`() = runTest {
+        val viewModel = viewModel()
+
+        val state = viewModel.state.awaitValue { it != null }!!
+
+        assertEquals(false, state.canReset)
+    }
+
+    @Test
+    fun `given stored accents equal to defaults when creating view model then reset is unavailable`() = runTest {
+        preferences.metronomeBeatAccents.value = listOf(BeatAccent.STRONG, BeatAccent.WEAK)
+
+        val viewModel = viewModel()
+
+        assertEquals(false, viewModel.state.awaitValue { it != null }!!.canReset)
+    }
+
+    @Test
+    fun `given default settings when tempo changes then reset becomes available`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onBpmChange(BeatsPerMinuteOffset(1))
+
+        viewModel.state.awaitValue { it?.canReset == true }
     }
 
     @Test

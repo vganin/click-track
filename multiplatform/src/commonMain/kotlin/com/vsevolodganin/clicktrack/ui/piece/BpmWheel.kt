@@ -22,8 +22,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
@@ -54,6 +60,8 @@ fun BpmWheel(
     sensitivity: Float = 0.08f,
 ) {
     var floatState by remember { mutableStateOf(value.value.toFloat()) }
+    val hapticFeedback = LocalHapticFeedback.current
+    val validRange = BeatsPerMinute.VALID_TEMPO_RANGE
 
     Wheel(
         onAngleChange = {
@@ -62,10 +70,24 @@ fun BpmWheel(
             val intChange = newFloatState.roundToInt() - floatState.roundToInt()
             floatState = newFloatState
             if (intChange != 0) {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onValueChange(BeatsPerMinuteOffset(intChange))
             }
         },
-        modifier = modifier.aspectRatio(1f),
+        modifier = modifier
+            .aspectRatio(1f)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = value.value.toFloat(),
+                    range = validRange.first.toFloat()..validRange.last.toFloat(),
+                    steps = validRange.last - validRange.first - 1,
+                )
+                setProgress { target ->
+                    val diff = target.roundToInt().coerceIn(validRange) - value.value
+                    if (diff != 0) onValueChange(BeatsPerMinuteOffset(diff))
+                    true
+                }
+            },
     )
 }
 
@@ -97,8 +119,9 @@ private fun Wheel(onAngleChange: (diff: Float) -> Unit, modifier: Modifier = Mod
             val wheelWidth = width * WHEEL_WIDTH_MULTIPLIER
             val wheelWidthPx = with(density) { wheelWidth.toPx() }
 
-            val wheelColor = MaterialTheme.colorScheme.primaryContainer
-            val controllerButtonColor = MaterialTheme.colorScheme.onPrimaryContainer
+            val wheelColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            val tickColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+            val controllerButtonColor = MaterialTheme.colorScheme.primary
 
             Canvas(
                 modifier = Modifier
@@ -117,14 +140,27 @@ private fun Wheel(onAngleChange: (diff: Float) -> Unit, modifier: Modifier = Mod
                     ),
                 )
 
-                val buttonSize = Size(wheelWidthPx, wheelWidthPx) * 0.3f
+                val tickLength = wheelWidthPx * 0.3f
+                val tickWidth = wheelWidthPx * 0.06f
+                repeat(TICK_COUNT) { index ->
+                    val angle = (buttonAngle + index * 360f / TICK_COUNT).toRadians()
+                    val direction = Offset(cos(angle), -sin(angle))
+                    drawLine(
+                        color = tickColor,
+                        start = center + direction * (center.x - tickLength / 2),
+                        end = center + direction * (center.x + tickLength / 2),
+                        strokeWidth = tickWidth,
+                    )
+                }
+
+                val buttonSize = Size(wheelWidthPx, wheelWidthPx) * 0.4f
                 val buttonOffset = Offset(
                     x = (cos(buttonAngle.toRadians()) + 1) * center.x - buttonSize.width / 2,
                     y = (-sin(buttonAngle.toRadians()) + 1) * center.y - buttonSize.height / 2,
                 )
 
                 drawArc(
-                    color = controllerButtonColor.copy(alpha = 0.8f),
+                    color = controllerButtonColor,
                     topLeft = buttonOffset,
                     size = buttonSize,
                     startAngle = 0f,
@@ -137,6 +173,7 @@ private fun Wheel(onAngleChange: (diff: Float) -> Unit, modifier: Modifier = Mod
 }
 
 private const val WHEEL_WIDTH_MULTIPLIER = 0.125f
+private const val TICK_COUNT = 36
 
 @Preview
 @Composable

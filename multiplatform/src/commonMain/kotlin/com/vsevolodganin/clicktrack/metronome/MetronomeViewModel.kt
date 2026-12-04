@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.metronome
 
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -19,6 +20,12 @@ interface MetronomeViewModel {
     fun onTimeSignatureChange(timeSignature: TimeSignature)
 
     fun onBpmChange(bpmDiff: BeatsPerMinuteOffset)
+
+    fun onBpmSet(bpm: BeatsPerMinute)
+
+    fun onBeatAccentToggle(beatIndex: Int)
+
+    fun onReset()
 
     fun onTogglePlay()
 
