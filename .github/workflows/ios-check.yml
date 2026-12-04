@@ -25,6 +25,20 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '27.2'
+      - name: Restore Kotlin/Native cache
+        id: konan-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-xcode-27.2-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-xcode-27.2-
+      - name: Restore SwiftPM cache
+        id: swiftpm-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('.swiftpm-locks/default/swiftImport/Package.resolved', 'ios-app/ClickTrack.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-
       - name: Check code
         run: ./gradlew :checkIos
       - name: Build iOS app
@@ -36,3 +50,15 @@ jobs:
           -configuration Debug
           -sdk iphonesimulator
           -arch arm64
+      - name: Save Kotlin/Native cache
+        if: github.ref == 'refs/heads/master' && steps.konan-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan-cache.outputs.cache-primary-key }}
+      - name: Save SwiftPM cache
+        if: github.ref == 'refs/heads/master' && steps.swiftpm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: ${{ steps.swiftpm-cache.outputs.cache-primary-key }}

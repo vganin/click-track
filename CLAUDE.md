@@ -39,6 +39,8 @@ CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 re
 
 The check workflows (Android Check, iOS Check, Lint) cancel superseded runs only on pull requests. Runs on master and manual runs are grouped by `github.run_id`, so every push to master gets checked. `cancel-in-progress: false` alone wouldn't do this: a concurrency group holds at most one pending run, and a newer run replaces it.
 
+iOS Check caches `~/.konan` and the SwiftPM cache (`~/Library/Caches/org.swift.swiftpm`). Without the Kotlin/Native cache, `linkDebugTestIosSimulatorArm64` compiles a static cache of every dependency klib, which takes about 12 minutes on the runner. Only runs on master save the caches, because GitHub's 10 GB cache quota per repository would fill up with per-PR copies; pull requests restore master's. The Kotlin/Native cache key includes the Xcode version and the hash of `gradle/libs.versions.toml`. Bump the Xcode part when CI changes Xcode.
+
 ## Module layout
 
 - `multiplatform/` holds almost all of the code, including Android-specific code. Android's `MainActivity`, `MainApplication`, `PlayerService` and export worker live in `multiplatform/src/androidMain`.
