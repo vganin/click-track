@@ -1,18 +1,21 @@
 package com.vsevolodganin.clicktrack.player
 
 import com.vsevolodganin.clicktrack.model.AbstractPolyrhythm
+import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.NoteEvent
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
+import com.vsevolodganin.clicktrack.model.defaultBeatAccent
 import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.utils.collection.toRoundRobin
 import com.vsevolodganin.clicktrack.utils.math.Rational
 import com.vsevolodganin.clicktrack.utils.math.ZERO
 import com.vsevolodganin.clicktrack.utils.math.compareTo
 import com.vsevolodganin.clicktrack.utils.math.over
+import com.vsevolodganin.clicktrack.utils.math.plus
 import com.vsevolodganin.clicktrack.utils.math.times
 import com.vsevolodganin.clicktrack.utils.math.toRational
 import kotlin.time.Duration
@@ -45,18 +48,16 @@ fun Cue.toPlayerEvents(tempoOffset: BeatsPerMinuteOffset): Sequence<PlayerEvent>
             yield(delayEvent(bpmInterval * polyrhythm.untilFirst))
         }
 
+        var position = polyrhythm.untilFirst
         for (column in polyrhythm.columns) {
-            val soundType = when {
-                column.indices.contains(0) -> ClickSoundType.STRONG
-                else -> ClickSoundType.WEAK
+            val duration = bpmInterval * column.untilNext
+            val soundType = when (accents) {
+                null -> if (column.indices.contains(0)) ClickSoundType.STRONG else ClickSoundType.WEAK
+                else -> accentedSoundType(position, accents)
             }
 
-            yield(
-                soundEvent(
-                    duration = bpmInterval * column.untilNext,
-                    soundType = soundType,
-                ),
-            )
+            yield(if (soundType != null) soundEvent(duration, soundType) else delayEvent(duration))
+            position += column.untilNext
         }
     }.withDuration(durationAsTimeWithBpmOffset(tempoOffset))
 }
@@ -138,6 +139,18 @@ private fun Sequence<PlayerEvent>.withDuration(duration: Duration): Sequence<Pla
                 yield(next)
             }
         }
+    }
+}
+
+private fun Cue.accentedSoundType(position: Rational, accents: List<BeatAccent>): ClickSoundType? {
+    val beatCount = timeSignature.noteCount
+    if (beatCount <= 0) return ClickSoundType.WEAK
+    val beatIndex = (position.numerator / position.denominator) % beatCount
+    val isOnBeat = position.denominator == 1
+    return when (accents.getOrNull(beatIndex) ?: defaultBeatAccent(beatIndex)) {
+        BeatAccent.MUTED -> null
+        BeatAccent.STRONG -> if (isOnBeat) ClickSoundType.STRONG else ClickSoundType.WEAK
+        BeatAccent.WEAK -> ClickSoundType.WEAK
     }
 }
 

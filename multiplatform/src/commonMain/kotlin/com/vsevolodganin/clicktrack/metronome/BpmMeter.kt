@@ -22,9 +22,9 @@ class BpmMeter {
         val applicableSamples = samples
             .asSequence()
             .filterNotNull()
-            .filter { now - it < TIME_WINDOW_SIZE_MILLIS }
+            .filter { now - it < BPM_METER_TIME_WINDOW_MILLIS }
             .toList()
-            .takeIf { it.size >= MIN_COUNT_TO_DERIVE_BPM }
+            .takeIf { it.size >= BPM_METER_MIN_TAP_COUNT }
             ?: return null
         val minTime = applicableSamples.minOrNull() ?: return null
         val maxTime = applicableSamples.maxOrNull() ?: return null
@@ -38,6 +38,6 @@ class BpmMeter {
     private fun now() = Clock.System.now().toEpochMilliseconds()
 }
 
-private const val TIME_WINDOW_SIZE_MILLIS = 3000L
+const val BPM_METER_TIME_WINDOW_MILLIS = 3000L
+const val BPM_METER_MIN_TAP_COUNT = 3
 private const val HISTORY_SIZE = 10
-private const val MIN_COUNT_TO_DERIVE_BPM = 3

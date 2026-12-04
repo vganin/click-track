@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.player
 
+import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSoundType.STRONG
@@ -61,6 +62,56 @@ class PlayerEventTest {
         val events = cue.toPlayerEvents(BeatsPerMinuteOffset.ZERO)
 
         assertEquals(listOf(500.milliseconds to STRONG, 500.milliseconds to WEAK), events.simplified())
+    }
+
+    @Test
+    fun `given accents when converting to events then each beat uses its accent`() {
+        val cue = cue(CueDuration.Measures(1), accents = listOf(BeatAccent.WEAK, BeatAccent.STRONG, BeatAccent.MUTED, BeatAccent.WEAK))
+
+        val events = cue.toPlayerEvents(BeatsPerMinuteOffset.ZERO)
+
+        assertEquals(listOf(1.seconds to WEAK, 1.seconds to STRONG, 1.seconds to null, 1.seconds to WEAK), events.simplified())
+    }
+
+    @Test
+    fun `given accented beat with subdivision when converting to events then only beat start is strong`() {
+        val cue = cue(CueDuration.Beats(2), pattern = NotePattern.STRAIGHT_X2, accents = List(4) { BeatAccent.STRONG })
+
+        val events = cue.toPlayerEvents(BeatsPerMinuteOffset.ZERO)
+
+        assertEquals(
+            listOf(500.milliseconds to STRONG, 500.milliseconds to WEAK, 500.milliseconds to STRONG, 500.milliseconds to WEAK),
+            events.simplified(),
+        )
+    }
+
+    @Test
+    fun `given muted beat with subdivision when converting to events then whole beat is silent`() {
+        val accents = listOf(BeatAccent.MUTED, BeatAccent.WEAK, BeatAccent.WEAK, BeatAccent.WEAK)
+        val cue = cue(CueDuration.Beats(2), pattern = NotePattern.STRAIGHT_X2, accents = accents)
+
+        val events = cue.toPlayerEvents(BeatsPerMinuteOffset.ZERO)
+
+        assertEquals(
+            listOf(500.milliseconds to null, 500.milliseconds to null, 500.milliseconds to WEAK, 500.milliseconds to WEAK),
+            events.simplified(),
+        )
+    }
+
+    @Test
+    fun `given default accents when converting to events then events match events without accents`() {
+        val pattern = NotePattern.TRIPLET_X2
+
+        val accented = cue(
+            CueDuration.Measures(1),
+            pattern = pattern,
+            accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK),
+        ).toPlayerEvents(BeatsPerMinuteOffset.ZERO)
+
+        assertEquals(
+            cue(CueDuration.Measures(1), pattern = pattern).toPlayerEvents(BeatsPerMinuteOffset.ZERO).simplified(),
+            accented.simplified(),
+        )
     }
 
     @Test
@@ -152,11 +203,12 @@ class PlayerEventTest {
         assertEquals(1.seconds to null, copy.duration to copy.soundType)
     }
 
-    private fun cue(duration: CueDuration, pattern: NotePattern = NotePattern.STRAIGHT_X1) = Cue(
+    private fun cue(duration: CueDuration, pattern: NotePattern = NotePattern.STRAIGHT_X1, accents: List<BeatAccent>? = null) = Cue(
         bpm = 60.bpm,
         timeSignature = TimeSignature(4, 4),
         duration = duration,
         pattern = pattern,
+        accents = accents,
     )
 
     private fun Sequence<PlayerEvent>.simplified(): List<Pair<Duration, ClickSoundType?>> = map { it.duration to it.soundType }.toList()

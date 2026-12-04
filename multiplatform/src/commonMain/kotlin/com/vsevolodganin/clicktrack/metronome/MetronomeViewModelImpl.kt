@@ -3,10 +3,13 @@ package com.vsevolodganin.clicktrack.metronome
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.pop
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
+import com.vsevolodganin.clicktrack.model.BeatAccent
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.fittedTo
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.decompose.consumeSavedState
@@ -50,21 +53,29 @@ class MetronomeViewModelImpl(
 
         areOptionsExpanded = MutableStateFlow(initialState?.areOptionsExpanded ?: false)
 
-        state = combine(
-            areOptionsExpanded,
+        val settings = combine(
             userPreferences.metronomeBpm.flow,
             userPreferences.metronomePattern.flow,
             userPreferences.metronomeTimeSignature.flow,
+            userPreferences.metronomeBeatAccents.flow,
+            ::MetronomeSettings,
+        )
+
+        state = combine(
+            areOptionsExpanded,
+            settings,
             playerServiceAccess.playbackState(),
-        ) { areOptionsExpanded, bpm, pattern, timeSignature, playbackState ->
+        ) { areOptionsExpanded, settings, playbackState ->
             val isPlaying = playbackState?.id is ClickTrackId.Builtin.Metronome
             MetronomeState(
-                bpm = bpm,
-                pattern = pattern,
-                timeSignature = timeSignature,
+                bpm = settings.bpm,
+                pattern = settings.pattern,
+                timeSignature = settings.timeSignature,
                 isPlaying = isPlaying,
                 progress = grabIf(isPlaying) { playbackState?.progress },
                 areOptionsExpanded = areOptionsExpanded,
+                accents = settings.accents.fittedTo(settings.timeSignature.noteCount),
+                canReset = !settings.isDefault(),
             )
         }.stateIn(scope, SharingStarted.Eagerly, initialState)
 
@@ -94,6 +105,25 @@ class MetronomeViewModelImpl(
         userPreferences.metronomeBpm.edit { it + bpmDiff }
     }
 
+    override fun onBpmSet(bpm: BeatsPerMinute) {
+        userPreferences.metronomeBpm.value = bpm
+    }
+
+    override fun onBeatAccentToggle(beatIndex: Int) {
+        val beatCount = userPreferences.metronomeTimeSignature.value.noteCount
+        if (beatIndex !in 0 until beatCount) return
+        userPreferences.metronomeBeatAccents.edit { accents ->
+            accents.fittedTo(beatCount).toMutableList().apply { this[beatIndex] = this[beatIndex].next() }
+        }
+    }
+
+    override fun onReset() {
+        userPreferences.metronomeBpm.reset()
+        userPreferences.metronomePattern.reset()
+        userPreferences.metronomeTimeSignature.reset()
+        userPreferences.metronomeBeatAccents.reset()
+    }
+
     override fun onTogglePlay() {
         val state = state.value ?: return
         if (state.isPlaying) {
@@ -103,6 +133,14 @@ class MetronomeViewModelImpl(
         }
     }
 
+    private fun MetronomeSettings.isDefault(): Boolean {
+        val beatCount = timeSignature.noteCount
+        return bpm == userPreferences.metronomeBpm.defaultValue &&
+            pattern == userPreferences.metronomePattern.defaultValue &&
+            timeSignature == userPreferences.metronomeTimeSignature.defaultValue &&
+            accents.fittedTo(beatCount) == userPreferences.metronomeBeatAccents.defaultValue.fittedTo(beatCount)
+    }
+
     override fun onBpmMeterClick() {
         bpmMeter.addTap()
         bpmMeter.calculateBpm()?.let { newBpm ->
@@ -110,3 +148,10 @@ class MetronomeViewModelImpl(
         }
     }
 }
+
+private class MetronomeSettings(
+    val bpm: BeatsPerMinute,
+    val pattern: NotePattern,
+    val timeSignature: TimeSignature,
+    val accents: List<BeatAccent>,
+)

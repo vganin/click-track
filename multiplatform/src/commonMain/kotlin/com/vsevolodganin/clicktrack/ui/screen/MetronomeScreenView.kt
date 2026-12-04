@@ -1,78 +1,176 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
-import clicktrack.multiplatform.generated.resources.general_metronome_click_track_title
+import clicktrack.multiplatform.generated.resources.general_cancel
+import clicktrack.multiplatform.generated.resources.general_done
+import clicktrack.multiplatform.generated.resources.metronome_bpm_edit
+import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import clicktrack.multiplatform.generated.resources.metronome_bpm_meter_tap
+import clicktrack.multiplatform.generated.resources.metronome_decrease_bpm
+import clicktrack.multiplatform.generated.resources.metronome_increase_bpm
+import clicktrack.multiplatform.generated.resources.metronome_reset
 import clicktrack.multiplatform.generated.resources.metronome_screen_title
+import clicktrack.multiplatform.generated.resources.metronome_subdivision
+import clicktrack.multiplatform.generated.resources.metronome_tempo_wheel
+import clicktrack.multiplatform.generated.resources.metronome_time_signature
+import com.vsevolodganin.clicktrack.metronome.BPM_METER_MIN_TAP_COUNT
+import com.vsevolodganin.clicktrack.metronome.BPM_METER_TIME_WINDOW_MILLIS
 import com.vsevolodganin.clicktrack.metronome.MetronomeState
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModel
-import com.vsevolodganin.clicktrack.metronome.metronomeClickTrack
+import com.vsevolodganin.clicktrack.metronome.bpmFromInput
+import com.vsevolodganin.clicktrack.metronome.sanitizeBpmInput
+import com.vsevolodganin.clicktrack.metronome.tempoMarking
+import com.vsevolodganin.clicktrack.model.BeatAccent
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
 import com.vsevolodganin.clicktrack.ui.piece.BpmWheel
-import com.vsevolodganin.clicktrack.ui.piece.ClickTrackView
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
-import com.vsevolodganin.clicktrack.ui.piece.PlayStopButton
+import com.vsevolodganin.clicktrack.ui.piece.MorphingGlyph
+import com.vsevolodganin.clicktrack.ui.piece.MorphingGlyphIcon
+import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
 import com.vsevolodganin.clicktrack.ui.piece.SubdivisionsChooser
-import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureView
+import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialog
+import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MetronomeScreenView(viewModel: MetronomeViewModel, modifier: Modifier = Modifier) {
+    val focusManager = LocalFocusManager.current
+    val canReset = viewModel.state.collectAsState().value?.canReset == true
+
     Scaffold(
         topBar = {
             DarkTopAppBarWithBack(
                 onBackClick = viewModel::onBackClick,
                 title = { Text(text = stringResource(Res.string.metronome_screen_title)) },
                 actions = {
-                    IconButton(onClick = viewModel::onToggleOptions) {
-                        Icon(imageVector = Icons.Default.Tune, contentDescription = null)
+                    IconButton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            viewModel.onReset()
+                        },
+                        enabled = canReset,
+                    ) {
+                        Icon(imageVector = Icons.Default.RestartAlt, contentDescription = stringResource(Res.string.metronome_reset))
                     }
                 },
             )
@@ -94,97 +192,17 @@ private fun Content(
     state: MetronomeState,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    val bpmEditorState = remember { BpmEditorState() }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .padding(bottom = 32.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .finishBpmEditingOnOutsideTouch(bpmEditorState),
     ) {
-        Card(
-            modifier = Modifier
-                .padding(8.dp)
-                .fillMaxWidth()
-                .height(200.dp),
-        ) {
-            val metronomeClickTrackName = stringResource(Res.string.general_metronome_click_track_title)
-            val metronomeClickTrack = remember(state.bpm, state.pattern, state.timeSignature) {
-                metronomeClickTrack(
-                    name = metronomeClickTrackName,
-                    bpm = state.bpm,
-                    pattern = state.pattern,
-                    timeSignature = state.timeSignature,
-                )
-            }
-
-            ClickTrackView(
-                clickTrack = metronomeClickTrack,
-                drawAllBeatsMarks = true,
-                drawTextMarks = false,
-                progress = state.progress,
-                defaultLineWidth = with(LocalDensity.current) { 1f.dp.toPx() },
-            )
-        }
-
-        Text(
-            text = state.bpm.value.toString(),
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 8.sp,
-            ),
-        )
-
-        TimeSignatureView(
-            value = state.timeSignature,
-            onValueChange = viewModel::onTimeSignatureChange,
-        )
-
-        Layout(
-            content = {
-                Box(contentAlignment = Alignment.Center) {
-                    BpmWheel(
-                        value = state.bpm,
-                        onValueChange = viewModel::onBpmChange,
-                        modifier = Modifier.size(200.dp),
-                    )
-                    PlayStopButton(
-                        isPlaying = state.isPlaying,
-                        onToggle = viewModel::onTogglePlay,
-                    )
-                }
-
-                FloatingActionButton(
-                    onClick = viewModel::onBpmMeterClick,
-                    modifier = Modifier.size(64.dp),
-                    shape = CircleShape,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.metronome_bpm_meter_tap),
-                        style = LocalTextStyle.current.copy(
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 4.sp,
-                        ),
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { measurables, constraints ->
-            val wheel = measurables[0].measure(Constraints())
-            val fab = measurables[1].measure(Constraints())
-
-            val width = constraints.maxWidth
-            val height = maxOf(wheel.height, fab.height)
-
-            layout(width, height) {
-                // Wheel is centered horizontally, nothing special
-                wheel.placeRelative(x = (width - wheel.width) / 2, y = 0)
-
-                // FAB is placed in the middle between wheel's and parent's right borders
-                fab.placeRelative(
-                    x = (width * 3 + wheel.width - fab.width * 2) / 4,
-                    y = (height - fab.height) / 2,
-                )
-            }
+        if (maxWidth > maxHeight) {
+            LandscapeContent(viewModel = viewModel, state = state, bpmEditorState = bpmEditorState)
+        } else {
+            PortraitContent(viewModel = viewModel, state = state, bpmEditorState = bpmEditorState)
         }
     }
 
@@ -199,6 +217,565 @@ private fun Content(
         }
     }
 }
+
+@Composable
+private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState, bpmEditorState: BpmEditorState) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MetronomeBeatIndicator(
+            viewModel = viewModel,
+            state = state,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(112.dp),
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        TempoControl(
+            bpm = state.bpm,
+            onBpmChange = viewModel::onBpmChange,
+            onBpmSet = viewModel::onBpmSet,
+            bpmEditorState = bpmEditorState,
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        MeterSettings(
+            state = state,
+            onTimeSignatureChange = viewModel::onTimeSignatureChange,
+            onSubdivisionClick = viewModel::onToggleOptions,
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        PlaybackControls(
+            state = state,
+            viewModel = viewModel,
+        )
+    }
+}
+
+@Composable
+private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeState, bpmEditorState: BpmEditorState) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MetronomeBeatIndicator(
+                    viewModel = viewModel,
+                    state = state,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp),
+                )
+                TempoControl(
+                    bpm = state.bpm,
+                    onBpmChange = viewModel::onBpmChange,
+                    onBpmSet = viewModel::onBpmSet,
+                    bpmEditorState = bpmEditorState,
+                )
+                MeterSettings(
+                    state = state,
+                    onTimeSignatureChange = viewModel::onTimeSignatureChange,
+                    onSubdivisionClick = viewModel::onToggleOptions,
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            PlaybackControls(
+                state = state,
+                viewModel = viewModel,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetronomeBeatIndicator(viewModel: MetronomeViewModel, state: MetronomeState, modifier: Modifier = Modifier) {
+    BeatIndicator(
+        bpm = state.bpm,
+        timeSignature = state.timeSignature,
+        pattern = state.pattern,
+        accents = state.accents,
+        progress = state.progress,
+        onBeatClick = viewModel::onBeatAccentToggle,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun TempoControl(
+    bpm: BeatsPerMinute,
+    onBpmChange: (BeatsPerMinuteOffset) -> Unit,
+    onBpmSet: (BeatsPerMinute) -> Unit,
+    bpmEditorState: BpmEditorState,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val focusManager = LocalFocusManager.current
+        val isEditing = bpmEditorState.isEditing
+        val morphProgress by animateFloatAsState(
+            targetValue = if (isEditing) 1f else 0f,
+            animationSpec = tween(BPM_BUTTON_MORPH_MILLIS),
+        )
+
+        TempoButton(
+            glyph = MorphingGlyph.MINUS_TO_CROSS,
+            morphProgress = morphProgress,
+            isEditing = isEditing,
+            onStep = { onBpmChange(BeatsPerMinuteOffset(-1)) },
+            canStep = bpm > BeatsPerMinute.MIN,
+            onEditAction = {
+                bpmEditorState.isCancelled = true
+                focusManager.clearFocus()
+            },
+            stepDescription = stringResource(Res.string.metronome_decrease_bpm),
+            editActionDescription = stringResource(Res.string.general_cancel),
+            editActionContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            editActionContentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.onGloballyPositioned { bpmEditorState.actionBounds[BpmEditAction.CANCEL] = it.boundsInWindow() },
+        )
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            BpmNumber(
+                bpm = bpm,
+                onBpmSet = onBpmSet,
+                bpmEditorState = bpmEditorState,
+            )
+            Text(
+                text = "${stringResource(Res.string.metronome_bpm_label)} · ${bpm.tempoMarking.displayName}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        TempoButton(
+            glyph = MorphingGlyph.PLUS_TO_CHECK,
+            morphProgress = morphProgress,
+            isEditing = isEditing,
+            onStep = { onBpmChange(BeatsPerMinuteOffset(1)) },
+            canStep = bpm < BeatsPerMinute.MAX,
+            onEditAction = { focusManager.clearFocus() },
+            stepDescription = stringResource(Res.string.metronome_increase_bpm),
+            editActionDescription = stringResource(Res.string.general_done),
+            editActionContainerColor = MaterialTheme.colorScheme.primary,
+            editActionContentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.onGloballyPositioned { bpmEditorState.actionBounds[BpmEditAction.CONFIRM] = it.boundsInWindow() },
+        )
+    }
+}
+
+@Composable
+private fun TempoButton(
+    glyph: MorphingGlyph,
+    morphProgress: Float,
+    isEditing: Boolean,
+    onStep: () -> Unit,
+    canStep: Boolean,
+    onEditAction: () -> Unit,
+    stepDescription: String,
+    editActionDescription: String,
+    editActionContainerColor: Color,
+    editActionContentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    RepeatingIconButton(
+        onClick = if (isEditing) onEditAction else onStep,
+        enabled = isEditing || canStep,
+        repeats = !isEditing,
+        containerColor = lerp(MaterialTheme.colorScheme.surfaceContainerHighest, editActionContainerColor, morphProgress),
+        contentColor = lerp(MaterialTheme.colorScheme.onSurface, editActionContentColor, morphProgress),
+        modifier = modifier,
+    ) {
+        MorphingGlyphIcon(
+            glyph = glyph,
+            progress = morphProgress,
+            contentDescription = if (isEditing) editActionDescription else stepDescription,
+        )
+    }
+}
+
+@Composable
+private fun BpmNumber(bpm: BeatsPerMinute, onBpmSet: (BeatsPerMinute) -> Unit, bpmEditorState: BpmEditorState) {
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    val textStyle = MaterialTheme.typography.displayLarge.copy(
+        fontWeight = FontWeight.Medium,
+        fontFeatureSettings = "tnum",
+        textAlign = TextAlign.Center,
+    )
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val digitsWidth = remember(textMeasurer, textStyle, density) {
+        with(density) { textMeasurer.measure(BPM_NUMBER_WIDTH_SAMPLE, textStyle).size.width.toDp() }
+    }
+    val modifier = Modifier
+        .width(digitsWidth + BPM_NUMBER_HORIZONTAL_PADDING * 2)
+        .clip(MaterialTheme.shapes.large)
+
+    if (isEditing) {
+        BpmNumberEditor(
+            bpm = bpm,
+            textStyle = textStyle,
+            onFinish = { newBpm ->
+                isEditing = false
+                newBpm?.let(onBpmSet)
+            },
+            bpmEditorState = bpmEditorState,
+            modifier = modifier,
+        )
+    } else {
+        Text(
+            text = bpm.value.toString(),
+            style = textStyle,
+            modifier = modifier.clickable(onClickLabel = stringResource(Res.string.metronome_bpm_edit)) { isEditing = true },
+        )
+    }
+}
+
+@Composable
+private fun BpmNumberEditor(
+    bpm: BeatsPerMinute,
+    textStyle: TextStyle,
+    onFinish: (BeatsPerMinute?) -> Unit,
+    bpmEditorState: BpmEditorState,
+    modifier: Modifier = Modifier,
+) {
+    val initialText = bpm.value.toString()
+    val textFieldState = rememberTextFieldState(initialText, initialSelection = TextRange(0, initialText.length))
+    var hasBeenFocused by remember { mutableStateOf(false) }
+    val currentOnFinish by rememberUpdatedState(onFinish)
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(Unit) {
+        bpmEditorState.isCancelled = false
+        focusRequester.requestFocus()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { bpmEditorState.bounds = null }
+    }
+
+    BasicTextField(
+        state = textFieldState,
+        inputTransformation = BpmInputTransformation,
+        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        onKeyboardAction = { focusManager.clearFocus() },
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+            .focusRequester(focusRequester)
+            .onGloballyPositioned { bpmEditorState.bounds = it.boundsInWindow() }
+            .onFocusChanged { focusState ->
+                when {
+                    focusState.isFocused -> hasBeenFocused = true
+                    hasBeenFocused -> currentOnFinish(
+                        if (bpmEditorState.isCancelled) null else bpmFromInput(textFieldState.text.toString()),
+                    )
+                }
+            },
+    )
+}
+
+private val BpmInputTransformation = InputTransformation {
+    val current = asCharSequence().toString()
+    val sanitized = sanitizeBpmInput(current)
+    if (sanitized != current) replace(0, length, sanitized)
+}
+
+private enum class BpmEditAction {
+    CANCEL,
+    CONFIRM,
+}
+
+private class BpmEditorState {
+    var bounds: Rect? by mutableStateOf(null)
+    val actionBounds = mutableMapOf<BpmEditAction, Rect>()
+    var isCancelled = false
+
+    val isEditing: Boolean get() = bounds != null
+
+    fun contains(position: Offset): Boolean {
+        return bounds?.contains(position) == true || actionBounds.values.any { it.contains(position) }
+    }
+}
+
+private fun Modifier.finishBpmEditingOnOutsideTouch(bpmEditorState: BpmEditorState): Modifier = composed {
+    val focusManager = LocalFocusManager.current
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    onGloballyPositioned { coordinates = it }
+        .pointerInput(bpmEditorState) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (!bpmEditorState.isEditing) return@awaitEachGesture
+                val position = coordinates?.localToWindow(down.position) ?: return@awaitEachGesture
+                if (!bpmEditorState.contains(position)) {
+                    focusManager.clearFocus()
+                }
+            }
+        }
+}
+
+@Composable
+private fun RepeatingIconButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    repeats: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    content: @Composable () -> Unit,
+) {
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentEnabled by rememberUpdatedState(enabled)
+    val currentRepeats by rememberUpdatedState(repeats)
+    val interactionSource = remember { MutableInteractionSource() }
+    var hasRepeated by remember { mutableStateOf(false) }
+
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collectLatest { interaction ->
+            if (interaction !is PressInteraction.Press) return@collectLatest
+            hasRepeated = false
+            if (!currentRepeats) return@collectLatest
+            delay(REPEAT_INITIAL_DELAY)
+            while (currentEnabled && currentRepeats) {
+                hasRepeated = true
+                currentOnClick()
+                delay(REPEAT_INTERVAL)
+            }
+        }
+    }
+
+    FilledTonalIconButton(
+        onClick = { if (hasRepeated) hasRepeated = false else currentOnClick() },
+        enabled = enabled,
+        interactionSource = interactionSource,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+        modifier = modifier.size(56.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun MeterSettings(
+    state: MetronomeState,
+    onTimeSignatureChange: (TimeSignature) -> Unit,
+    onSubdivisionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isTimeSignatureDialogOpened by rememberSaveable { mutableStateOf(false) }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        MeterSettingButton(
+            label = stringResource(Res.string.metronome_time_signature),
+            onClick = { isTimeSignatureDialogOpened = true },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = "${state.timeSignature.noteCount}/${state.timeSignature.noteValue}",
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+
+        MeterSettingButton(
+            label = stringResource(Res.string.metronome_subdivision),
+            onClick = onSubdivisionClick,
+            modifier = Modifier.weight(1f),
+        ) {
+            val icon = subdivisionIcon(state.pattern, state.timeSignature)
+            if (icon != null) {
+                Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(width = 96.dp, height = 36.dp))
+            } else {
+                Icon(imageVector = Icons.Default.MusicNote, contentDescription = null)
+            }
+        }
+    }
+
+    if (isTimeSignatureDialogOpened) {
+        TimeSignatureEditDialog(
+            value = state.timeSignature,
+            onValueChange = onTimeSignatureChange,
+            onDismissRequest = { isTimeSignatureDialogOpened = false },
+        )
+    }
+}
+
+@Composable
+private fun MeterSettingButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(76.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .height(36.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackControls(state: MetronomeState, viewModel: MetronomeViewModel, modifier: Modifier = Modifier) {
+    val tempoWheelDescription = stringResource(Res.string.metronome_tempo_wheel)
+
+    Layout(
+        content = {
+            Box(contentAlignment = Alignment.Center) {
+                BpmWheel(
+                    value = state.bpm,
+                    onValueChange = viewModel::onBpmChange,
+                    modifier = Modifier
+                        .size(208.dp)
+                        .semantics { contentDescription = tempoWheelDescription },
+                )
+                LargeFloatingActionButton(
+                    onClick = viewModel::onTogglePlay,
+                    shape = CircleShape,
+                ) {
+                    PlayStopIcon(
+                        isPlaying = state.isPlaying,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+
+            TapTempoButton(onTap = viewModel::onBpmMeterClick)
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val wheel = measurables[0].measure(Constraints())
+        val tap = measurables[1].measure(Constraints())
+
+        val width = constraints.maxWidth
+        val height = maxOf(wheel.height, tap.height)
+
+        layout(width, height) {
+            wheel.placeRelative(x = (width - wheel.width) / 2, y = 0)
+            tap.placeRelative(
+                x = (width * 3 + wheel.width - tap.width * 2) / 4,
+                y = (height - tap.height) / 2,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val hapticFeedback = LocalHapticFeedback.current
+    var tapMarks by remember { mutableStateOf(emptyList<TimeMark>()) }
+
+    LaunchedEffect(tapMarks) {
+        val oldest = tapMarks.firstOrNull() ?: return@LaunchedEffect
+        delay(TAP_WINDOW - oldest.elapsedNow())
+        tapMarks = tapMarks.filter { it.elapsedNow() < TAP_WINDOW }
+    }
+
+    Surface(
+        onClick = {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            tapMarks = tapMarks.filter { it.elapsedNow() < TAP_WINDOW } + TimeSource.Monotonic.markNow()
+            onTap()
+        },
+        modifier = modifier.size(64.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.primary,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = stringResource(Res.string.metronome_bpm_meter_tap),
+                style = LocalTextStyle.current.copy(
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 4.sp,
+                ),
+            )
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                repeat(BPM_METER_MIN_TAP_COUNT) { index ->
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = if (index < tapMarks.size) 1f else 0.25f),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val BPM_NUMBER_WIDTH_SAMPLE = "000"
+private const val BPM_BUTTON_MORPH_MILLIS = 250
+private val BPM_NUMBER_HORIZONTAL_PADDING = 8.dp
+
+private val TAP_WINDOW = BPM_METER_TIME_WINDOW_MILLIS.milliseconds
+
+private val REPEAT_INITIAL_DELAY = 400.milliseconds
+private val REPEAT_INTERVAL = 60.milliseconds
 
 @Composable
 private fun Options(viewModel: MetronomeViewModel) {
@@ -253,6 +830,8 @@ fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
                     progress = PlayProgress(100.milliseconds, isPaused = true),
                     isPlaying = false,
                     areOptionsExpanded = expanded,
+                    accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.MUTED, BeatAccent.WEAK),
+                    canReset = true,
                 ),
             )
 
@@ -267,6 +846,12 @@ fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
             override fun onTimeSignatureChange(timeSignature: TimeSignature) = Unit
 
             override fun onBpmChange(bpmDiff: BeatsPerMinuteOffset) = Unit
+
+            override fun onBpmSet(bpm: BeatsPerMinute) = Unit
+
+            override fun onBeatAccentToggle(beatIndex: Int) = Unit
+
+            override fun onReset() = Unit
 
             override fun onTogglePlay() = Unit
 

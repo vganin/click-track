@@ -59,10 +59,12 @@ import clicktrack.multiplatform.generated.resources.thirty_second_quintuplet
 import clicktrack.multiplatform.generated.resources.thirty_second_septuplet
 import clicktrack.multiplatform.generated.resources.thirty_second_triplet
 import clicktrack.multiplatform.generated.resources.whole
+import com.vsevolodganin.clicktrack.model.NoteEvent
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.NotePatternGroup
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -111,6 +113,64 @@ fun SubdivisionsChooser(
             }
         }
     }
+}
+
+fun subdivisionIcon(pattern: NotePattern, timeSignature: TimeSignature): DrawableResource? {
+    val baseLevel = when (timeSignature.noteValue) {
+        1 -> 0
+        in 2..3 -> 1
+        in 4..7 -> 2
+        in 8..15 -> 3
+        in 16..31 -> 4
+        in 32..Int.MAX_VALUE -> 5
+        else -> return null
+    }
+    val noteCount = pattern.events.count { it.type == NoteEvent.Type.NOTE }
+    val icons = when (pattern.group) {
+        NotePatternGroup.STRAIGHT -> listOf(
+            Res.drawable.whole,
+            Res.drawable.half,
+            Res.drawable.quarter,
+            Res.drawable.eighth,
+            Res.drawable.sixteenth,
+            Res.drawable.thirty_second,
+        )
+        NotePatternGroup.TRIPLET -> listOf(
+            null,
+            Res.drawable.half_triplet,
+            Res.drawable.quarter_triplet,
+            Res.drawable.eighth_triplet,
+            Res.drawable.sixteenth_triplet,
+            Res.drawable.thirty_second_triplet,
+        )
+        NotePatternGroup.QUINTUPLET -> listOf(
+            null,
+            null,
+            Res.drawable.quarter_quintuplet,
+            Res.drawable.eighth_quintuplet,
+            Res.drawable.sixteenth_quintuplet,
+            Res.drawable.thirty_second_quintuplet,
+        )
+        NotePatternGroup.SEPTUPLET -> listOf(
+            null,
+            null,
+            Res.drawable.quarter_septuplet,
+            Res.drawable.eighth_septuplet,
+            Res.drawable.sixteenth_septuplet,
+            Res.drawable.thirty_second_septuplet,
+        )
+        NotePatternGroup.DISPLACED -> listOf(
+            null,
+            Res.drawable.displaced_half,
+            Res.drawable.displaced_quarter,
+            Res.drawable.displaced_eighth,
+            Res.drawable.displaced_sixteenth,
+            Res.drawable.displaced_thirty_second,
+        )
+    }
+    val minLevel = icons.indexOfFirst { it != null }
+    val level = maxOf(baseLevel, minLevel) + noteCount.countTrailingZeroBits()
+    return icons.getOrNull(level)
 }
 
 @Composable

@@ -39,12 +39,14 @@ class PlayableContentProvider(
                     userPreferences.metronomeBpm.flow,
                     userPreferences.metronomePattern.flow,
                     userPreferences.metronomeTimeSignature.flow,
-                ) { bpm, pattern, timeSignature ->
+                    userPreferences.metronomeBeatAccents.flow,
+                ) { bpm, pattern, timeSignature, accents ->
                     metronomeClickTrack(
                         name = stringResolver.resolve(MultiplatformRes.string.general_metronome_click_track_title),
                         bpm = bpm,
                         pattern = pattern,
                         timeSignature = timeSignature,
+                        accents = accents,
                     )
                 }
             }
