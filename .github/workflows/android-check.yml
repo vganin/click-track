@@ -25,9 +25,23 @@ jobs:
         run: ./gradlew :checkAndroid
       - name: Build Android app
         run: ./gradlew :android-app:bundleRelease
+      - name: Collect screenshot test report
+        if: failure()
+        env:
+          REPORT_DIR: android-app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite
+          RESULTS_DIR: android-app/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results
+          STAGING_DIR: ${{ runner.temp }}/screenshot-test-report
+        run: |
+          [ -d "$REPORT_DIR" ] || exit 0
+          mkdir -p "$STAGING_DIR"
+          for dir in "$REPORT_DIR" "$RESULTS_DIR/rendered" "$RESULTS_DIR/diffs" android-app/src/screenshotTestDefaultDebug/reference; do
+            if [ -d "$dir" ]; then rsync -aR "$dir" "$STAGING_DIR/"; fi
+          done
+          echo "<meta http-equiv=\"refresh\" content=\"0; url=$REPORT_DIR/index.html\">" > "$STAGING_DIR/index.html"
       - name: Upload screenshot test report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: screenshot-test-report
-          path: android-app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite
+          path: ${{ runner.temp }}/screenshot-test-report
+          if-no-files-found: ignore
