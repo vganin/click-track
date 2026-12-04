@@ -56,6 +56,7 @@ class PlayerTest : PlatformTest() {
     private val clickSoundsRepository = ClickSoundsRepository(database, Json)
     private val logger = mockk<Logger>(relaxed = true)
     private val calls = MutableStateFlow(emptyList<PlayCall>())
+    private val endedCallCount = MutableStateFlow(0)
     private var suspendPlayback = false
     private val startingAtSlot = slot<Duration>()
     private val iterationSlot = slot<Duration>()
@@ -70,7 +71,11 @@ class PlayerTest : PlatformTest() {
                 events = arg(2),
                 soundSourceProvider = arg(4),
             )
-            if (suspendPlayback) awaitCancellation()
+            try {
+                if (suspendPlayback) awaitCancellation()
+            } finally {
+                endedCallCount.value += 1
+            }
         }
     }
     private val latencyTracker = mockk<LatencyTracker> {
@@ -241,7 +246,7 @@ class PlayerTest : PlatformTest() {
         backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
         calls.awaitValue { it.size == 1 }
         player.pause()
-        player.playbackState().awaitValue { it?.progress?.isPaused == true }
+        endedCallCount.awaitValue { it == 1 }
 
         player.resume()
 
