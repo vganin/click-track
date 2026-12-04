@@ -4,8 +4,6 @@ on:
     branches: [ master ]
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: "pages"
   cancel-in-progress: false
@@ -13,9 +11,6 @@ jobs:
   report:
     name: Report
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.coverage-deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -33,6 +28,25 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/reports/kover/html
+  deploy:
+    name: Deploy
+    needs: report
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.retry-deployment.outputs.page_url || steps.coverage-deployment.outputs.page_url }}
+    steps:
       - name: Deploy coverage report
         id: coverage-deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Wait before retrying deployment
+        if: steps.coverage-deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Retry deploying coverage report
+        id: retry-deployment
+        if: steps.coverage-deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
