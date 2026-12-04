@@ -4,6 +4,7 @@ import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
@@ -60,6 +61,11 @@ fun SoundLibraryScreen() = SoundLibraryScreenPreview()
 fun TrainingScreen() = TrainingScreenPreview()
 
 @PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun TimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
+
+@PreviewTest
 @Preview(device = LANDSCAPE_DEVICE)
 @Composable
 fun LandscapeAboutScreen() = AboutScreenPreview()
@@ -103,6 +109,11 @@ fun LandscapeSoundLibraryScreen() = SoundLibraryScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE)
 @Composable
 fun LandscapeTrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
 
 @PreviewTest
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
@@ -150,6 +161,11 @@ fun DarkSoundLibraryScreen() = SoundLibraryScreenPreview()
 fun DarkTrainingScreen() = TrainingScreenPreview()
 
 @PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
+
+@PreviewTest
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeAboutScreen() = AboutScreenPreview()
@@ -193,6 +209,11 @@ fun DarkLandscapeSoundLibraryScreen() = SoundLibraryScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeTrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 
