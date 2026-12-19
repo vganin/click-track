@@ -11,18 +11,12 @@ import android.os.Build
 import android.os.IBinder
 import androidx.annotation.OptIn
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationCompat.FLAG_FOREGROUND_SERVICE
-import androidx.core.app.NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
-import androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
-import androidx.core.content.res.ResourcesCompat
 import androidx.media3.common.Player as Media3Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaStyleNotificationHelper.MediaStyle
 import clicktrack.multiplatform.generated.resources.player_service_notification_pause
 import clicktrack.multiplatform.generated.resources.player_service_notification_playing_now
 import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
@@ -324,50 +318,32 @@ class PlayerService : Service() {
                 isPaused = isPaused,
             ),
         )
-        val session = obtainMediaSession(sessionActivity = launchAppIntent)
+        obtainMediaSession(sessionActivity = launchAppIntent)
 
-        val notificationBuilder = NotificationCompat.Builder(this, notificationChannels.playingNow)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setColor(ResourcesCompat.getColor(resources, R.color.blood_red, null))
-            .setColorized(true)
-            .setContentTitle(playingNow)
-            .setContentText(contentText)
-            .setContentIntent(launchAppIntent)
-            .setDeleteIntent(stopIntent)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setVisibility(VISIBILITY_PUBLIC)
-            .setForegroundServiceBehavior(FOREGROUND_SERVICE_IMMEDIATE)
-            .setOngoing(true)
-            .addAction(R.drawable.ic_notification_stop, getString(MultiplatformRes.string.player_service_notification_stop), stopIntent)
-            .run {
-                if (isPaused) {
-                    addAction(
-                        R.drawable.ic_notification_play,
-                        getString(MultiplatformRes.string.player_service_notification_resume),
-                        resumeIntent,
-                    )
-                } else {
-                    addAction(
-                        R.drawable.ic_notification_pause,
-                        getString(MultiplatformRes.string.player_service_notification_pause),
-                        pauseIntent,
-                    )
-                }
-            }
-            .setStyle(
-                MediaStyle(session)
-                    .setShowActionsInCompactView(0, 1),
-            )
+        val notification = buildPlayingNowNotification(
+            context = this,
+            channelId = notificationChannels.playingNow,
+            content = PlayingNowNotificationContent(
+                title = playingNow,
+                text = contentText,
+                isPaused = isPaused,
+                stopLabel = getString(MultiplatformRes.string.player_service_notification_stop),
+                pauseLabel = getString(MultiplatformRes.string.player_service_notification_pause),
+                resumeLabel = getString(MultiplatformRes.string.player_service_notification_resume),
+            ),
+            intents = PlayingNowNotificationIntents(
+                content = launchAppIntent,
+                stop = stopIntent,
+                pause = pauseIntent,
+                resume = resumeIntent,
+            ),
+        )
 
         if (isNotificationDisplayed) {
-            val notification = notificationBuilder
-                .build()
-                .apply { flags = flags or FLAG_FOREGROUND_SERVICE }
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
                 notificationManager.notify(R.id.notification_playing_now, notification)
             }
         } else {
-            val notification = notificationBuilder.build()
             startForeground(R.id.notification_playing_now, notification)
             isNotificationDisplayed = true
         }
