@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.settings
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
+import com.vsevolodganin.clicktrack.list.MetronomeShortcutMode
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
@@ -103,6 +104,26 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
 
         viewModel.state.awaitValue { it.ignoreAudioFocus }
         assertEquals(true, preferences.ignoreAudioFocus.value)
+    }
+
+    @Test
+    fun `given settings when hiding metronome from home then shortcut is hidden and shown as off`() = runTest {
+        val show = false
+
+        viewModel.onShowMetronomeOnHomeChange(show)
+
+        viewModel.state.awaitValue { !it.showMetronomeOnHome }
+        assertEquals(MetronomeShortcutMode.HIDDEN, preferences.metronomeShortcut.value)
+    }
+
+    @Test
+    fun `given hidden metronome shortcut when showing it on home then it is expanded`() = runTest {
+        preferences.metronomeShortcut.value = MetronomeShortcutMode.HIDDEN
+
+        viewModel.onShowMetronomeOnHomeChange(true)
+
+        viewModel.state.awaitValue { it.showMetronomeOnHome }
+        assertEquals(MetronomeShortcutMode.EXPANDED, preferences.metronomeShortcut.value)
     }
 
     @Test

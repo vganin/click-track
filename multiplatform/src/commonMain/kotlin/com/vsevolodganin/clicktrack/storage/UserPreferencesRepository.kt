@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.storage
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.coroutines.FlowSettings
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
+import com.vsevolodganin.clicktrack.list.MetronomeShortcutMode
 import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
@@ -92,6 +93,13 @@ class UserPreferencesRepository(
         defaultValue = emptyList(),
         toExternal = { json.decodeFromString(it) },
         toInternal = { json.encodeToString(it) },
+    )
+
+    val metronomeShortcut: UserPropertyAccess<MetronomeShortcutMode> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.String("metronome_shortcut"),
+        defaultValue = MetronomeShortcutMode.EXPANDED,
+        toExternal = { stored -> MetronomeShortcutMode.entries.firstOrNull { it.name == stored } ?: MetronomeShortcutMode.EXPANDED },
+        toInternal = { it.name },
     )
 
     val theme: UserPropertyAccess<Theme> = UserPropertyAccessWithMapping(

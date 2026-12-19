@@ -15,6 +15,8 @@ interface SettingsViewModel {
 
     fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean)
 
+    fun onShowMetronomeOnHomeChange(show: Boolean)
+
     fun onKotlinExceptionClick()
 
     fun onNonFatalClick()
