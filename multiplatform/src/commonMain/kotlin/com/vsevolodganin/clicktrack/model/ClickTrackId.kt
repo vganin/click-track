@@ -12,5 +12,8 @@ sealed interface ClickTrackId : PlayableId {
 
         @Serializable
         class ClickSoundsTest(val soundsId: ClickSoundsId) : Builtin
+
+        @Serializable
+        object TrainingPreview : Builtin
     }
 }

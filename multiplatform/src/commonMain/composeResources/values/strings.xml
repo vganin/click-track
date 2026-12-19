@@ -132,6 +132,23 @@
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
+    <string name="training_preview">Preview</string>
+    <string name="training_stop_preview">Stop</string>
+    <string name="training_presets">Presets</string>
+    <string name="training_preset_warm_up">Warm-up</string>
+    <string name="training_preset_speed_builder">Speed builder</string>
+    <string name="training_preset_endurance">Endurance</string>
+    <string name="training_preset_slow_down">Slow-down drill</string>
+    <string name="training_preset_pyramid">Pyramid</string>
+    <string name="training_more_options">More options</string>
+    <string name="training_ramp_shape">Ramp shape</string>
+    <string name="training_shape_linear">Linear</string>
+    <string name="training_shape_pyramid">Pyramid</string>
+    <string name="training_shape_sawtooth">Sawtooth</string>
+    <string name="training_shape_linear_hint">Changes tempo by the same amount every step</string>
+    <string name="training_shape_pyramid_hint">Reaches the final tempo, then comes back</string>
+    <string name="training_shape_sawtooth_hint">Two steps forward, one step back</string>
+    <string name="training_time_signature_more">More…</string>
     <string name="training_decrease_by">Decrease by</string>
     <string name="training_decrease_every">Decrease every</string>
     <string name="training_increase_by">Increase by</string>

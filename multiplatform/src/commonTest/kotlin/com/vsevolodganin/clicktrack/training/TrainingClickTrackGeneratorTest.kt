@@ -135,6 +135,91 @@ class TrainingClickTrackGeneratorTest {
         assertEquals(CueDuration.Time(3.seconds), clickTrack.cues.last().duration)
     }
 
+    @Test
+    fun `given time signature when generating then every cue uses it`() {
+        val state = state(TrainingMode.INCREASE_TEMPO, start = 100, change = 15, ending = TrainingValidState.Ending.ByTempo(130.bpm))
+            .copy(timeSignature = TimeSignature(3, 4))
+
+        val clickTrack = generator.generate(state, "Training")
+
+        assertEquals(List(3) { TimeSignature(3, 4) }, clickTrack.cues.map { it.timeSignature })
+    }
+
+    @Test
+    fun `given pyramid training ending by tempo when generating then tempo climbs and comes back down`() {
+        val state = state(TrainingMode.INCREASE_TEMPO, start = 100, change = 15, ending = TrainingValidState.Ending.ByTempo(130.bpm))
+            .copy(rampShape = TrainingRampShape.PYRAMID)
+
+        val clickTrack = generator.generate(state, "Training")
+
+        assertEquals(listOf(100, 115, 130, 115, 100), clickTrack.cues.map { it.bpm.value })
+    }
+
+    @Test
+    fun `given increasing sawtooth training ending by tempo when generating then it takes two steps forward and one back`() {
+        val state = state(TrainingMode.INCREASE_TEMPO, start = 100, change = 10, ending = TrainingValidState.Ending.ByTempo(130.bpm))
+            .copy(rampShape = TrainingRampShape.SAWTOOTH)
+
+        val clickTrack = generator.generate(state, "Training")
+
+        assertEquals(listOf(100, 120, 110, 130), clickTrack.cues.map { it.bpm.value })
+    }
+
+    @Test
+    fun `given decreasing sawtooth training ending by tempo when generating then it takes two steps down and one up`() {
+        val state = state(TrainingMode.DECREASE_TEMPO, start = 130, change = 10, ending = TrainingValidState.Ending.ByTempo(100.bpm))
+            .copy(rampShape = TrainingRampShape.SAWTOOTH)
+
+        val clickTrack = generator.generate(state, "Training")
+
+        assertEquals(listOf(130, 110, 120, 100), clickTrack.cues.map { it.bpm.value })
+    }
+
+    @Test
+    fun `given sawtooth training ending by time when generating then tempo zigzags until time runs out`() {
+        val state = state(
+            TrainingMode.INCREASE_TEMPO,
+            start = 60,
+            change = 10,
+            ending = TrainingValidState.Ending.ByTime(8.seconds),
+            segment = CueDuration.Time(2.seconds),
+        ).copy(rampShape = TrainingRampShape.SAWTOOTH)
+
+        val clickTrack = generator.generate(state, "Training")
+
+        assertEquals(listOf(60, 80, 70, 90), clickTrack.cues.map { it.bpm.value })
+    }
+
+    @Test
+    fun `given pyramid training ending by time when generating then second half mirrors the first`() {
+        val state = state(
+            TrainingMode.INCREASE_TEMPO,
+            start = 60,
+            change = 60,
+            ending = TrainingValidState.Ending.ByTime(6.seconds),
+            segment = CueDuration.Time(2.seconds),
+        ).copy(rampShape = TrainingRampShape.PYRAMID)
+
+        val clickTrack = generator.generate(state, "Training")
+
+        assertEquals(listOf(60, 120, 120, 60), clickTrack.cues.map { it.bpm.value })
+        assertEquals(
+            listOf(CueDuration.Time(2.seconds), CueDuration.Time(1.seconds), CueDuration.Time(1.seconds), CueDuration.Time(2.seconds)),
+            clickTrack.cues.map { it.duration },
+        )
+    }
+
+    @Test
+    fun `given training when generating preview then each step lasts two beats`() {
+        val state = state(TrainingMode.INCREASE_TEMPO, start = 100, change = 15, ending = TrainingValidState.Ending.ByTempo(130.bpm))
+
+        val preview = generator.generatePreview(state, "Preview")
+
+        assertEquals(listOf(100, 115, 130), preview.cues.map { it.bpm.value })
+        assertEquals(List(3) { CueDuration.Beats(TRAINING_PREVIEW_BEATS_PER_STEP) }, preview.cues.map { it.duration })
+        assertEquals(false, preview.loop)
+    }
+
     private fun state(
         mode: TrainingMode,
         start: Int,

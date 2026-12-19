@@ -1,7 +1,10 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -40,12 +46,15 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -67,6 +76,7 @@ import clicktrack.multiplatform.generated.resources.cue_duration_time
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import clicktrack.multiplatform.generated.resources.metronome_decrease_bpm
 import clicktrack.multiplatform.generated.resources.metronome_increase_bpm
+import clicktrack.multiplatform.generated.resources.metronome_time_signature
 import clicktrack.multiplatform.generated.resources.training_chart_tempo
 import clicktrack.multiplatform.generated.resources.training_create_and_play
 import clicktrack.multiplatform.generated.resources.training_decrease_by
@@ -79,8 +89,16 @@ import clicktrack.multiplatform.generated.resources.training_length_beats
 import clicktrack.multiplatform.generated.resources.training_length_measures
 import clicktrack.multiplatform.generated.resources.training_max_tempo
 import clicktrack.multiplatform.generated.resources.training_min_tempo
+import clicktrack.multiplatform.generated.resources.training_more_options
 import clicktrack.multiplatform.generated.resources.training_nothing_to_play
 import clicktrack.multiplatform.generated.resources.training_play_for
+import clicktrack.multiplatform.generated.resources.training_preset_endurance
+import clicktrack.multiplatform.generated.resources.training_preset_pyramid
+import clicktrack.multiplatform.generated.resources.training_preset_slow_down
+import clicktrack.multiplatform.generated.resources.training_preset_speed_builder
+import clicktrack.multiplatform.generated.resources.training_preset_warm_up
+import clicktrack.multiplatform.generated.resources.training_preview
+import clicktrack.multiplatform.generated.resources.training_ramp_shape
 import clicktrack.multiplatform.generated.resources.training_screen_title
 import clicktrack.multiplatform.generated.resources.training_sentence_every
 import clicktrack.multiplatform.generated.resources.training_sentence_for
@@ -88,29 +106,45 @@ import clicktrack.multiplatform.generated.resources.training_sentence_slow_down_
 import clicktrack.multiplatform.generated.resources.training_sentence_speed_up_by
 import clicktrack.multiplatform.generated.resources.training_sentence_start
 import clicktrack.multiplatform.generated.resources.training_sentence_until
+import clicktrack.multiplatform.generated.resources.training_shape_linear
+import clicktrack.multiplatform.generated.resources.training_shape_linear_hint
+import clicktrack.multiplatform.generated.resources.training_shape_pyramid
+import clicktrack.multiplatform.generated.resources.training_shape_pyramid_hint
+import clicktrack.multiplatform.generated.resources.training_shape_sawtooth
+import clicktrack.multiplatform.generated.resources.training_shape_sawtooth_hint
 import clicktrack.multiplatform.generated.resources.training_slow_down
 import clicktrack.multiplatform.generated.resources.training_speed_up
 import clicktrack.multiplatform.generated.resources.training_starting_tempo
 import clicktrack.multiplatform.generated.resources.training_step_length
 import clicktrack.multiplatform.generated.resources.training_steps
+import clicktrack.multiplatform.generated.resources.training_stop_preview
+import clicktrack.multiplatform.generated.resources.training_time_signature_more
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.DefaultBeatsDuration
 import com.vsevolodganin.clicktrack.model.DefaultMeasuresDuration
 import com.vsevolodganin.clicktrack.model.DefaultTimeDuration
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.interval
+import com.vsevolodganin.clicktrack.training.TRAINING_PREVIEW_BEATS_PER_STEP
 import com.vsevolodganin.clicktrack.training.TrainingEditState
 import com.vsevolodganin.clicktrack.training.TrainingEditState.TrainingMode
 import com.vsevolodganin.clicktrack.training.TrainingEndingKind
+import com.vsevolodganin.clicktrack.training.TrainingPreset
 import com.vsevolodganin.clicktrack.training.TrainingPreview
+import com.vsevolodganin.clicktrack.training.TrainingRampShape
 import com.vsevolodganin.clicktrack.training.TrainingViewModel
 import com.vsevolodganin.clicktrack.ui.piece.BpmEditAction
 import com.vsevolodganin.clicktrack.ui.piece.BpmEditButton
 import com.vsevolodganin.clicktrack.ui.piece.BpmEditorState
 import com.vsevolodganin.clicktrack.ui.piece.BpmNumber
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.ExpandableChevron
 import com.vsevolodganin.clicktrack.ui.piece.RepeatingIconButton
+import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialog
 import com.vsevolodganin.clicktrack.ui.piece.animateMorphProgress
 import com.vsevolodganin.clicktrack.ui.piece.finishBpmEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.piece.rememberBpmEditorState
@@ -120,6 +154,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -148,9 +183,9 @@ fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifi
             bottomBar = {
                 if (!isLandscape) {
                     Surface(color = MaterialTheme.colorScheme.surface) {
-                        CreateAndPlayButton(
-                            enabled = state.errors.isEmpty(),
-                            onClick = viewModel::onAcceptClick,
+                        ActionButtons(
+                            state = state,
+                            viewModel = viewModel,
                             modifier = Modifier
                                 .navigationBarsPadding()
                                 .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp)
@@ -174,6 +209,10 @@ fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifi
                             .fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        PresetRow(
+                            selected = state.matchingPreset,
+                            onSelect = viewModel::onPresetSelect,
+                        )
                         RampCard(
                             state = state,
                             modifier = Modifier.weight(1f),
@@ -198,9 +237,9 @@ fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifi
                         ) {
                             Form(viewModel = viewModel, state = state, bpmEditorState = bpmEditorState, isCompact = true)
                         }
-                        CreateAndPlayButton(
-                            enabled = state.errors.isEmpty(),
-                            onClick = viewModel::onAcceptClick,
+                        ActionButtons(
+                            state = state,
+                            viewModel = viewModel,
                             modifier = Modifier
                                 .padding(top = 8.dp)
                                 .fillMaxWidth(),
@@ -216,9 +255,13 @@ fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifi
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    PresetRow(
+                        selected = state.matchingPreset,
+                        onSelect = viewModel::onPresetSelect,
+                    )
                     RampCard(
                         state = state,
-                        chartModifier = Modifier.height(136.dp),
+                        chartModifier = Modifier.height(112.dp),
                     )
                     DirectionToggle(
                         mode = state.mode,
@@ -258,6 +301,26 @@ private fun ColumnScope.Form(
     )
 
     ErrorMessage(state = state)
+
+    MoreOptions(state = state, viewModel = viewModel)
+}
+
+@Composable
+private fun PresetRow(selected: TrainingPreset?, onSelect: (TrainingPreset) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (preset in TrainingPreset.entries) {
+            FilterChip(
+                selected = preset == selected,
+                onClick = { onSelect(preset) },
+                label = { Text(stringResource(preset.title)) },
+            )
+        }
+    }
 }
 
 @Composable
@@ -315,6 +378,7 @@ private fun RampCard(state: TrainingEditState, modifier: Modifier = Modifier, ch
             if (preview != null) {
                 RampChart(
                     preview = preview,
+                    activeStepIndex = previewStepIndex(preview, state.previewProgress),
                     modifier = chartModifier.fillMaxWidth(),
                 )
             } else {
@@ -343,8 +407,10 @@ private fun RampCard(state: TrainingEditState, modifier: Modifier = Modifier, ch
 }
 
 @Composable
-private fun RampChart(preview: TrainingPreview, modifier: Modifier = Modifier) {
-    val barColor = MaterialTheme.colorScheme.primary
+private fun RampChart(preview: TrainingPreview, activeStepIndex: Int?, modifier: Modifier = Modifier) {
+    val playedColor = MaterialTheme.colorScheme.primary
+    val activeColor = MaterialTheme.colorScheme.onSurface
+    val upcomingColor = if (activeStepIndex == null) playedColor else playedColor.copy(alpha = RAMP_UPCOMING_ALPHA)
     val baselineColor = MaterialTheme.colorScheme.outlineVariant
 
     Canvas(modifier = modifier) {
@@ -359,7 +425,13 @@ private fun RampChart(preview: TrainingPreview, modifier: Modifier = Modifier) {
         val baseline = size.height - 1.dp.toPx()
 
         var x = 0f
-        for (step in steps) {
+        steps.forEachIndexed { index, step ->
+            val barColor = when {
+                activeStepIndex == null -> upcomingColor
+                index < activeStepIndex -> playedColor
+                index == activeStepIndex -> activeColor
+                else -> upcomingColor
+            }
             val width = size.width * step.duration.inWholeMilliseconds / totalSeconds
             val height = baseline * (RAMP_MIN_BAR_FRACTION + (1f - RAMP_MIN_BAR_FRACTION) * (step.bpm - floor) / span)
             val barWidth = (width - gap).coerceAtLeast(1.dp.toPx())
@@ -384,6 +456,26 @@ private fun RampChart(preview: TrainingPreview, modifier: Modifier = Modifier) {
             strokeWidth = 1.dp.toPx(),
         )
     }
+}
+
+@Composable
+private fun previewStepIndex(preview: TrainingPreview, progress: PlayProgress?): Int? {
+    val boundaries = remember(preview) {
+        preview.steps.runningFold(Duration.ZERO) { position, step -> position + step.bpm.bpm.interval * TRAINING_PREVIEW_BEATS_PER_STEP }
+    }
+    var index by remember(preview, progress) { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(boundaries, progress) {
+        progress ?: return@LaunchedEffect
+        while (true) {
+            val position = progress.realPosition
+            index = boundaries.indexOfLast { it <= position }.takeIf { it in preview.steps.indices }
+            if (progress.isPaused) break
+            withFrameMillis { }
+        }
+    }
+
+    return index
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -848,6 +940,144 @@ private fun ErrorMessage(state: TrainingEditState) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MoreOptions(state: TrainingEditState, viewModel: TrainingViewModel) {
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    var isTimeSignatureDialogShown by rememberSaveable { mutableStateOf(false) }
+    val timeSignature = state.timeSignature
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isExpanded = !isExpanded }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.training_more_options),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${stringResource(state.rampShape.title)} · ${timeSignature.format()}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(8.dp))
+                ExpandableChevron(isExpanded = isExpanded)
+            }
+
+            AnimatedVisibility(visible = isExpanded) {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OptionLabel(stringResource(Res.string.training_ramp_shape))
+                    ChipRow(
+                        items = TrainingRampShape.entries,
+                        selected = state.rampShape,
+                        onSelect = viewModel::onRampShapeSelect,
+                        label = { stringResource(it.title) },
+                    )
+                    Text(
+                        text = stringResource(state.rampShape.hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    OptionLabel(stringResource(Res.string.metronome_time_signature))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (common in COMMON_TIME_SIGNATURES) {
+                            FilterChip(
+                                selected = common == timeSignature,
+                                onClick = { viewModel.onTimeSignatureChange(common) },
+                                label = { Text(common.format()) },
+                            )
+                        }
+                        val isCustom = timeSignature !in COMMON_TIME_SIGNATURES
+                        FilterChip(
+                            selected = isCustom,
+                            onClick = { isTimeSignatureDialogShown = true },
+                            label = {
+                                Text(
+                                    if (isCustom) {
+                                        "${timeSignature.format()} …"
+                                    } else {
+                                        stringResource(Res.string.training_time_signature_more)
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (isTimeSignatureDialogShown) {
+        TimeSignatureEditDialog(
+            value = timeSignature,
+            onValueChange = viewModel::onTimeSignatureChange,
+            onDismissRequest = { isTimeSignatureDialogShown = false },
+        )
+    }
+}
+
+@Composable
+private fun OptionLabel(text: String) {
+    Text(text = text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun ActionButtons(state: TrainingEditState, viewModel: TrainingViewModel, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PreviewButton(
+            isPlaying = state.isPreviewPlaying,
+            enabled = state.isPreviewPlaying || state.errors.isEmpty(),
+            onClick = viewModel::onPreviewToggle,
+        )
+        CreateAndPlayButton(
+            enabled = state.errors.isEmpty(),
+            onClick = viewModel::onAcceptClick,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun PreviewButton(isPlaying: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = 56.dp),
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+    ) {
+        Icon(
+            imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+        )
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(
+            text = stringResource(if (isPlaying) Res.string.training_stop_preview else Res.string.training_preview),
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+}
+
 @Composable
 private fun CreateAndPlayButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
@@ -882,6 +1112,38 @@ private fun rampHeadline(bpms: List<Int>, mode: TrainingMode): String? {
     return if (extreme != first && extreme != last) "$first → $extreme → $last" else "$first → $last"
 }
 
+private fun TimeSignature.format(): String = "$noteCount/$noteValue"
+
+private val TrainingPreset.title: StringResource
+    get() = when (this) {
+        TrainingPreset.WARM_UP -> Res.string.training_preset_warm_up
+        TrainingPreset.SPEED_BUILDER -> Res.string.training_preset_speed_builder
+        TrainingPreset.ENDURANCE -> Res.string.training_preset_endurance
+        TrainingPreset.SLOW_DOWN -> Res.string.training_preset_slow_down
+        TrainingPreset.PYRAMID -> Res.string.training_preset_pyramid
+    }
+
+private val TrainingRampShape.title: StringResource
+    get() = when (this) {
+        TrainingRampShape.LINEAR -> Res.string.training_shape_linear
+        TrainingRampShape.PYRAMID -> Res.string.training_shape_pyramid
+        TrainingRampShape.SAWTOOTH -> Res.string.training_shape_sawtooth
+    }
+
+private val TrainingRampShape.hint: StringResource
+    get() = when (this) {
+        TrainingRampShape.LINEAR -> Res.string.training_shape_linear_hint
+        TrainingRampShape.PYRAMID -> Res.string.training_shape_pyramid_hint
+        TrainingRampShape.SAWTOOTH -> Res.string.training_shape_sawtooth_hint
+    }
+
+private val COMMON_TIME_SIGNATURES = listOf(
+    TimeSignature(3, 4),
+    TimeSignature(4, 4),
+    TimeSignature(5, 4),
+    TimeSignature(6, 8),
+)
+
 private fun Duration.formatClock(): String = toComponents { minutes, seconds, _ ->
     "$minutes:${seconds.toString().padStart(2, '0')}"
 }
@@ -892,6 +1154,7 @@ private val STEP_BUTTON_SIZE = 48.dp
 private val RAMP_BAR_GAP = 2.dp
 private val RAMP_BAR_RADIUS = 3.dp
 private const val RAMP_MIN_BAR_FRACTION = 0.14f
+private const val RAMP_UPCOMING_ALPHA = 0.4f
 private const val RAMP_HEADROOM_FRACTION = 0.35f
 private const val RAMP_MIN_HEADROOM_BPM = 10f
 private const val BPM_LARGE_STEP = 5
@@ -947,4 +1210,12 @@ private class PreviewTrainingViewModel : TrainingViewModel {
     override fun onEndingChange(ending: TrainingEditState.Ending) = Unit
 
     override fun onEndingKindChange(endingKind: TrainingEndingKind) = Unit
+
+    override fun onTimeSignatureChange(timeSignature: TimeSignature) = Unit
+
+    override fun onRampShapeSelect(rampShape: TrainingRampShape) = Unit
+
+    override fun onPresetSelect(preset: TrainingPreset) = Unit
+
+    override fun onPreviewToggle() = Unit
 }

@@ -22,6 +22,7 @@ import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
+import com.vsevolodganin.clicktrack.training.TrainingClickTrackGenerator
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import io.mockk.coEvery
 import io.mockk.every
@@ -85,7 +86,12 @@ class PlayerTest : PlatformTest() {
         playerDispatcher = Dispatchers.Default,
         primitiveAudioPlayer = audioPlayer,
         clickSoundsRepository = clickSoundsRepository,
-        playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver()),
+        playableContentProvider = PlayableContentProvider(
+            clickTrackRepository,
+            preferences,
+            TestStringResolver(),
+            TrainingClickTrackGenerator(),
+        ),
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
         latencyTracker = latencyTracker,
         logger = logger,

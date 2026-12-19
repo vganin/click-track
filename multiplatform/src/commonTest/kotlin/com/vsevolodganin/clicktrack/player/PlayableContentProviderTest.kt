@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
+import com.vsevolodganin.clicktrack.training.TrainingClickTrackGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -26,7 +27,7 @@ import kotlinx.serialization.json.Json
 class PlayableContentProviderTest {
     private val preferences = TestUserPreferences().repository
     private val clickTrackRepository = ClickTrackRepository(createTestDatabase(), Json)
-    private val provider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver())
+    private val provider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver(), TrainingClickTrackGenerator())
 
     @Test
     fun `given stored click track when getting its flow then stored click track is emitted`() = runTest {
@@ -54,6 +55,17 @@ class PlayableContentProviderTest {
         val emitted = provider.clickTrackFlow(id).first()
 
         assertEquals(soundTestClickTrack(), emitted)
+    }
+
+    @Test
+    fun `given stored training when getting training preview flow then short non looping ramp is emitted`() = runTest {
+        val id = ClickTrackId.Builtin.TrainingPreview
+
+        val emitted = assertNotNull(provider.clickTrackFlow(id).first())
+
+        assertEquals(false, emitted.loop)
+        assertEquals(preferences.trainingState.value.startingTempo, emitted.cues.first().bpm)
+        assertEquals(CueDuration.Beats(2), emitted.cues.first().duration)
     }
 
     @Test

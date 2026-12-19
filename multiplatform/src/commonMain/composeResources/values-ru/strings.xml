@@ -151,6 +151,23 @@
         <item quantity="many">%1$d шагов</item>
         <item quantity="other">%1$d шага</item>
     </plurals>
+    <string name="training_preview">Прослушать</string>
+    <string name="training_stop_preview">Стоп</string>
+    <string name="training_presets">Шаблоны</string>
+    <string name="training_preset_warm_up">Разминка</string>
+    <string name="training_preset_speed_builder">Набор скорости</string>
+    <string name="training_preset_endurance">Выносливость</string>
+    <string name="training_preset_slow_down">Замедление</string>
+    <string name="training_preset_pyramid">Пирамида</string>
+    <string name="training_more_options">Дополнительно</string>
+    <string name="training_ramp_shape">Форма</string>
+    <string name="training_shape_linear">Ровная</string>
+    <string name="training_shape_pyramid">Пирамида</string>
+    <string name="training_shape_sawtooth">Пила</string>
+    <string name="training_shape_linear_hint">Темп меняется на одно и то же значение каждый шаг</string>
+    <string name="training_shape_pyramid_hint">Доходит до конечного темпа и возвращается обратно</string>
+    <string name="training_shape_sawtooth_hint">Два шага вперёд, один назад</string>
+    <string name="training_time_signature_more">Ещё…</string>
     <string name="training_decrease_by">Уменьшать на</string>
     <string name="training_decrease_every">Уменьшать каждые</string>
     <string name="training_increase_by">Увеличивать на</string>

@@ -10,6 +10,7 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.soundlibrary.soundTestClickTrack
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
+import com.vsevolodganin.clicktrack.training.TrainingClickTrackGenerator
 import com.vsevolodganin.clicktrack.utils.MultiplatformRes
 import com.vsevolodganin.clicktrack.utils.string
 import dev.zacsweers.metro.Inject
@@ -25,6 +26,7 @@ class PlayableContentProvider(
     private val clickTrackRepository: ClickTrackRepository,
     private val userPreferences: UserPreferencesRepository,
     private val stringResolver: StringResolver,
+    private val trainingClickTrackGenerator: TrainingClickTrackGenerator,
 ) {
     fun clickTrackFlow(id: ClickTrackId): Flow<ClickTrack?> {
         return when (id) {
@@ -33,6 +35,11 @@ class PlayableContentProvider(
             }
             is ClickTrackId.Builtin.ClickSoundsTest -> {
                 flowOf(soundTestClickTrack())
+            }
+            is ClickTrackId.Builtin.TrainingPreview -> {
+                userPreferences.trainingState.flow.map { trainingState ->
+                    trainingClickTrackGenerator.generatePreview(trainingState, name = "")
+                }
             }
             is ClickTrackId.Builtin.Metronome -> {
                 combine(

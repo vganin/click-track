@@ -56,6 +56,8 @@ class TrainingStateValidator(
                         TrainingEndingKind.BY_TEMPO -> TrainingValidState.Ending.ByTempo(endingByTempoValidationResult.coercedBpm)
                         TrainingEndingKind.BY_TIME -> TrainingValidState.Ending.ByTime(state.endingByTime.duration)
                     },
+                    timeSignature = state.timeSignature,
+                    rampShape = state.rampShape,
                 ),
                 errors = errors,
             )

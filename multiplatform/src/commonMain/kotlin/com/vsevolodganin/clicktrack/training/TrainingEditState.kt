@@ -1,6 +1,8 @@
 package com.vsevolodganin.clicktrack.training
 
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TimeSignature
 import kotlin.time.Duration
 
 data class TrainingEditState(
@@ -15,7 +17,12 @@ data class TrainingEditState(
     val endingByTempo: Ending.ByTempo,
     val endingByTime: Ending.ByTime,
     val errors: Set<Error>,
+    val timeSignature: TimeSignature = DefaultTrainingTimeSignature,
+    val rampShape: TrainingRampShape = TrainingRampShape.LINEAR,
     val preview: TrainingPreview? = null,
+    val matchingPreset: TrainingPreset? = null,
+    val isPreviewPlaying: Boolean = false,
+    val previewProgress: PlayProgress? = null,
 ) {
     sealed interface Ending {
         val kind: TrainingEndingKind

@@ -10,13 +10,17 @@ import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
 import com.vsevolodganin.clicktrack.common.StringResolver
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.DefaultBeatsDuration
 import com.vsevolodganin.clicktrack.model.DefaultMeasuresDuration
 import com.vsevolodganin.clicktrack.model.DefaultTimeDuration
+import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
+import com.vsevolodganin.clicktrack.utils.grabIf
 import com.vsevolodganin.clicktrack.utils.optionalCast
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -24,9 +28,12 @@ import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,6 +48,7 @@ class TrainingViewModelImpl(
     private val newClickTrackNameSuggester: NewClickTrackNameSuggester,
     private val trainingClickTrackGenerator: TrainingClickTrackGenerator,
     private val stringResolver: StringResolver,
+    private val playerServiceAccess: PlayerServiceAccess,
 ) : TrainingViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -56,7 +64,13 @@ class TrainingViewModelImpl(
         userPreferences.trainingState.value.toEditState(),
     )
 
-    override val state: StateFlow<TrainingEditState> = _state
+    override val state: StateFlow<TrainingEditState> = combine(_state, playerServiceAccess.playbackState()) { state, playbackState ->
+        val isPreviewPlaying = playbackState?.id is ClickTrackId.Builtin.TrainingPreview
+        state.copy(
+            isPreviewPlaying = isPreviewPlaying,
+            previewProgress = grabIf(isPreviewPlaying) { playbackState?.progress },
+        )
+    }.stateIn(scope, SharingStarted.Eagerly, _state.value)
 
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -66,9 +80,13 @@ class TrainingViewModelImpl(
         }
     }
 
-    override fun onBackClick() = navigation.pop()
+    override fun onBackClick() {
+        stopPreview()
+        navigation.pop()
+    }
 
     override fun onAcceptClick() {
+        stopPreview()
         scope.launch {
             val trainingState = userPreferences.trainingState.flow.first()
             val suggestedName = newClickTrackNameSuggester.suggest(
@@ -132,6 +150,32 @@ class TrainingViewModelImpl(
         reduceState { copy(activeEndingKind = endingKind) }
     }
 
+    override fun onTimeSignatureChange(timeSignature: TimeSignature) {
+        reduceState { copy(timeSignature = timeSignature) }
+    }
+
+    override fun onRampShapeSelect(rampShape: TrainingRampShape) {
+        reduceState { copy(rampShape = rampShape) }
+    }
+
+    override fun onPresetSelect(preset: TrainingPreset) {
+        reduceState { withValues(preset.state) }
+    }
+
+    override fun onPreviewToggle() {
+        if (state.value.isPreviewPlaying) {
+            playerServiceAccess.stop()
+        } else if (_state.value.errors.isEmpty()) {
+            playerServiceAccess.start(ClickTrackId.Builtin.TrainingPreview)
+        }
+    }
+
+    private fun stopPreview() {
+        if (state.value.isPreviewPlaying) {
+            playerServiceAccess.stop()
+        }
+    }
+
     private fun onTrainingStateChange(trainingState: TrainingEditState?) {
         trainingState ?: return
 
@@ -145,6 +189,7 @@ class TrainingViewModelImpl(
             copy(
                 errors = stateValidationResult.errors,
                 preview = stateValidationResult.persistableState?.let(::buildPreview),
+                matchingPreset = stateValidationResult.persistableState?.let(::matchingPreset),
             )
         }
     }
@@ -167,7 +212,36 @@ class TrainingViewModelImpl(
             endingByTempo = endingEditState.optionalCast<TrainingEditState.Ending.ByTempo>() ?: DefaultEndingByTempo,
             endingByTime = endingEditState.optionalCast<TrainingEditState.Ending.ByTime>() ?: DefaultEndingByTime,
             errors = emptySet(),
+            timeSignature = timeSignature,
+            rampShape = rampShape,
             preview = buildPreview(this),
+            matchingPreset = matchingPreset(this),
+        )
+    }
+
+    private fun matchingPreset(trainingState: TrainingValidState): TrainingPreset? {
+        return TrainingPreset.entries.find { it.state == trainingState }
+    }
+
+    private fun TrainingEditState.withValues(valid: TrainingValidState): TrainingEditState {
+        val segmentLength = valid.segmentLength
+        val withSegment = when (segmentLength) {
+            is CueDuration.Beats -> copy(segmentLengthBeats = segmentLength)
+            is CueDuration.Measures -> copy(segmentLengthMeasures = segmentLength)
+            is CueDuration.Time -> copy(segmentLengthTime = segmentLength)
+        }
+        val withEnding = when (val ending = valid.ending.toEditState()) {
+            is TrainingEditState.Ending.ByTempo -> withSegment.copy(endingByTempo = ending)
+            is TrainingEditState.Ending.ByTime -> withSegment.copy(endingByTime = ending)
+        }
+        return withEnding.copy(
+            startingTempo = valid.startingTempo.value,
+            mode = valid.mode,
+            activeSegmentLengthType = segmentLength.type,
+            tempoChange = valid.tempoChange.value,
+            activeEndingKind = valid.ending.kind,
+            timeSignature = valid.timeSignature,
+            rampShape = valid.rampShape,
         )
     }
 

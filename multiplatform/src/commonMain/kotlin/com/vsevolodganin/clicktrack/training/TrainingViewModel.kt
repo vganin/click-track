@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.training
 
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.TimeSignature
 import kotlinx.coroutines.flow.StateFlow
 
 interface TrainingViewModel {
@@ -23,4 +24,12 @@ interface TrainingViewModel {
     fun onEndingChange(ending: TrainingEditState.Ending)
 
     fun onEndingKindChange(endingKind: TrainingEndingKind)
+
+    fun onTimeSignatureChange(timeSignature: TimeSignature)
+
+    fun onRampShapeSelect(rampShape: TrainingRampShape)
+
+    fun onPresetSelect(preset: TrainingPreset)
+
+    fun onPreviewToggle()
 }

@@ -5,9 +5,14 @@ import clicktrack.multiplatform.generated.resources.general_unnamed_training_cli
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.common.BpmValidator
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
+import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
@@ -31,6 +36,7 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.Training))
     private val preferences = TestUserPreferences().repository
+    private val player = FakePlayerServiceAccess()
 
     private fun viewModel() = TrainingViewModelImpl(
         componentContext = TestComponentContext().context,
@@ -41,6 +47,7 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
         newClickTrackNameSuggester = NewClickTrackNameSuggester(repository),
         trainingClickTrackGenerator = TrainingClickTrackGenerator(),
         stringResolver = TestStringResolver(),
+        playerServiceAccess = player,
     )
 
     @Test
@@ -122,7 +129,8 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onModeSelect(TrainingEditState.TrainingMode.DECREASE_TEMPO)
 
-        assertEquals(100, viewModel.state.value.endingByTempo.endingTempo)
+        val state = viewModel.state.awaitValue { it.mode == TrainingEditState.TrainingMode.DECREASE_TEMPO }
+        assertEquals(100, state.endingByTempo.endingTempo)
     }
 
     @Test
@@ -239,5 +247,86 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
         val created = repository.getById(play.id).first()!!.value
         assertEquals("${Res.string.general_unnamed_training_click_track_template.key} 1", created.name)
         assertEquals(listOf(120, 125, 130, 135, 140, 145, 150, 155, 160), created.cues.map { it.bpm.value })
+    }
+
+    @Test
+    fun `given preset when selecting it then stored state equals preset and preset matches`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onPresetSelect(TrainingPreset.SPEED_BUILDER)
+
+        val state = viewModel.state.awaitValue { it.matchingPreset == TrainingPreset.SPEED_BUILDER }
+        assertEquals(TrainingRampShape.SAWTOOTH, state.rampShape)
+        assertEquals(TrainingPreset.SPEED_BUILDER.state, preferences.trainingState.flow.first())
+    }
+
+    @Test
+    fun `given selected preset when changing a value then no preset matches`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onPresetSelect(TrainingPreset.WARM_UP)
+        viewModel.state.awaitValue { it.matchingPreset == TrainingPreset.WARM_UP }
+
+        viewModel.onTempoChangeChange(7)
+
+        viewModel.state.awaitValue { it.tempoChange == 7 && it.matchingPreset == null }
+    }
+
+    @Test
+    fun `given time signature change when changing it then it is stored`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onTimeSignatureChange(TimeSignature(7, 8))
+
+        preferences.trainingState.flow.awaitValue { it.timeSignature == TimeSignature(7, 8) }
+    }
+
+    @Test
+    fun `given ramp shape change when selecting it then it is stored`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onRampShapeSelect(TrainingRampShape.PYRAMID)
+
+        preferences.trainingState.flow.awaitValue { it.rampShape == TrainingRampShape.PYRAMID }
+    }
+
+    @Test
+    fun `given nothing playing when toggling preview then training preview starts`() {
+        val viewModel = viewModel()
+
+        viewModel.onPreviewToggle()
+
+        val start = assertIs<FakePlayerServiceAccess.Call.Start>(player.calls.single())
+        assertEquals(ClickTrackId.Builtin.TrainingPreview, start.id)
+    }
+
+    @Test
+    fun `given preview playing when toggling preview then playback stops`() = runTest {
+        val viewModel = viewModel()
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.TrainingPreview, PlayProgress(1.seconds))
+        viewModel.state.awaitValue { it.isPreviewPlaying }
+
+        viewModel.onPreviewToggle()
+
+        assertEquals(FakePlayerServiceAccess.Call.Stop, player.calls.single())
+    }
+
+    @Test
+    fun `given metronome playing when observing state then preview is not playing`() = runTest {
+        val viewModel = viewModel()
+
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.Metronome, PlayProgress(1.seconds))
+
+        viewModel.state.awaitValue { !it.isPreviewPlaying && it.previewProgress == null }
+    }
+
+    @Test
+    fun `given preview playing when going back then playback stops`() = runTest {
+        val viewModel = viewModel()
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.TrainingPreview, PlayProgress(1.seconds))
+        viewModel.state.awaitValue { it.isPreviewPlaying }
+
+        viewModel.onBackClick()
+
+        assertEquals(FakePlayerServiceAccess.Call.Stop, player.calls.single())
     }
 }
