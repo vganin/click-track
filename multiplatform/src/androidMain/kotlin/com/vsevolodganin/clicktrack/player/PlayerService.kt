@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.player
 
 import android.Manifest
+import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -320,7 +321,7 @@ class PlayerService : Service() {
         )
         obtainMediaSession(sessionActivity = launchAppIntent)
 
-        val notification = buildPlayingNowNotification(
+        val notificationBuilder = playingNowNotificationBuilder(
             context = this,
             channelId = notificationChannels.playingNow,
             content = PlayingNowNotificationContent(
@@ -340,11 +341,14 @@ class PlayerService : Service() {
         )
 
         if (isNotificationDisplayed) {
+            val notification = notificationBuilder
+                .build()
+                .apply { flags = flags or Notification.FLAG_FOREGROUND_SERVICE }
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
                 notificationManager.notify(R.id.notification_playing_now, notification)
             }
         } else {
-            startForeground(R.id.notification_playing_now, notification)
+            startForeground(R.id.notification_playing_now, notificationBuilder.build())
             isNotificationDisplayed = true
         }
     }
