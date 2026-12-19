@@ -18,6 +18,9 @@ import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
@@ -67,6 +70,59 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
         assertEquals(2.minutes, state.endingByTime.duration)
         assertEquals(DefaultEndingByTempo.endingTempo, state.endingByTempo.endingTempo)
         assertEquals(CueDuration.Time(30.seconds), state.segmentLength)
+    }
+
+    @Test
+    fun `given default stored training when creating view model then preview lists generated steps`() {
+        val viewModel = viewModel()
+
+        val preview = assertNotNull(viewModel.state.value.preview)
+
+        assertEquals(listOf(120, 125, 130, 135, 140, 145, 150, 155, 160), preview.steps.map { it.bpm })
+        assertEquals(8.seconds, preview.steps.first().duration)
+        assertEquals(preview.steps.fold(Duration.ZERO) { acc, step -> acc + step.duration }, preview.totalDuration)
+    }
+
+    @Test
+    fun `given training when changing tempo change then preview is regenerated`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onTempoChangeChange(20)
+
+        viewModel.state.awaitValue { state -> state.preview?.steps?.map { it.bpm } == listOf(120, 140, 160) }
+    }
+
+    @Test
+    fun `given increasing training when entering ending below start then unreachable error is shown without preview`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onEndingChange(TrainingEditState.Ending.ByTempo(100))
+
+        val state = viewModel.state.awaitValue { it.errors == setOf(TrainingEditState.Error.ENDING_TEMPO_UNREACHABLE) }
+        assertNull(state.preview)
+        assertEquals(160.bpm, assertIs<TrainingValidState.Ending.ByTempo>(preferences.trainingState.value.ending).endingTempo)
+    }
+
+    @Test
+    fun `given increasing training when switching to decreasing then ending tempo is mirrored below start`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onModeSelect(TrainingEditState.TrainingMode.DECREASE_TEMPO)
+
+        preferences.trainingState.flow.awaitValue { stored ->
+            stored.mode == TrainingEditState.TrainingMode.DECREASE_TEMPO &&
+                (stored.ending as? TrainingValidState.Ending.ByTempo)?.endingTempo == 80.bpm
+        }
+    }
+
+    @Test
+    fun `given reachable ending when switching mode then ending tempo is kept`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEndingChange(TrainingEditState.Ending.ByTempo(100))
+
+        viewModel.onModeSelect(TrainingEditState.TrainingMode.DECREASE_TEMPO)
+
+        assertEquals(100, viewModel.state.value.endingByTempo.endingTempo)
     }
 
     @Test

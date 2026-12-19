@@ -104,6 +104,34 @@
         <item quantity="one">%1$d whole note per bar</item>
         <item quantity="other">%1$d whole notes per bar</item>
     </plurals>
+    <string name="training_chart_tempo">Tempo</string>
+    <string name="training_create_and_play">Create &amp; play</string>
+    <string name="training_ending">Ending</string>
+    <string name="training_ending_must_be_above">Max. tempo must be above %1$d BPM</string>
+    <string name="training_ending_must_be_below">Min. tempo must be below %1$d BPM</string>
+    <string name="training_invalid_tempo">Tempo must be from %1$d to %2$d BPM</string>
+    <plurals name="training_length_beats">
+        <item quantity="one">%1$d beat</item>
+        <item quantity="other">%1$d beats</item>
+    </plurals>
+    <plurals name="training_length_measures">
+        <item quantity="one">%1$d measure</item>
+        <item quantity="other">%1$d measures</item>
+    </plurals>
+    <string name="training_nothing_to_play">Nothing to play yet</string>
+    <string name="training_sentence_every">every</string>
+    <string name="training_sentence_for">for</string>
+    <string name="training_sentence_slow_down_by">then slow down by</string>
+    <string name="training_sentence_speed_up_by">then speed up by</string>
+    <string name="training_sentence_start">Start at</string>
+    <string name="training_sentence_until">until</string>
+    <string name="training_slow_down">Slow down</string>
+    <string name="training_speed_up">Speed up</string>
+    <string name="training_step_length">Step length</string>
+    <plurals name="training_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
     <string name="training_decrease_by">Decrease by</string>
     <string name="training_decrease_every">Decrease every</string>
     <string name="training_increase_by">Increase by</string>

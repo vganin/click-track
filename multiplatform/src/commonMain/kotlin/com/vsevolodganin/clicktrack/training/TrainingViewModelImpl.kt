@@ -9,6 +9,7 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
 import com.vsevolodganin.clicktrack.common.StringResolver
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.DefaultBeatsDuration
 import com.vsevolodganin.clicktrack.model.DefaultMeasuresDuration
@@ -89,7 +90,15 @@ class TrainingViewModelImpl(
     }
 
     override fun onModeSelect(mode: TrainingEditState.TrainingMode) {
-        reduceState { copy(mode = mode) }
+        reduceState {
+            val endingTempo = endingByTempo.endingTempo
+            val reachableEndingByTempo = if (mode.canReach(from = startingTempo, to = endingTempo)) {
+                endingByTempo
+            } else {
+                TrainingEditState.Ending.ByTempo((2 * startingTempo - endingTempo).coerceIn(BeatsPerMinute.VALID_TEMPO_RANGE))
+            }
+            copy(mode = mode, endingByTempo = reachableEndingByTempo)
+        }
     }
 
     override fun onSegmentLengthChange(segmentLength: CueDuration) {
@@ -133,7 +142,10 @@ class TrainingViewModelImpl(
         }
 
         reduceState {
-            copy(errors = stateValidationResult.errors)
+            copy(
+                errors = stateValidationResult.errors,
+                preview = stateValidationResult.persistableState?.let(::buildPreview),
+            )
         }
     }
 
@@ -155,7 +167,12 @@ class TrainingViewModelImpl(
             endingByTempo = endingEditState.optionalCast<TrainingEditState.Ending.ByTempo>() ?: DefaultEndingByTempo,
             endingByTime = endingEditState.optionalCast<TrainingEditState.Ending.ByTime>() ?: DefaultEndingByTime,
             errors = emptySet(),
+            preview = buildPreview(this),
         )
+    }
+
+    private fun buildPreview(trainingState: TrainingValidState): TrainingPreview {
+        return trainingClickTrackGenerator.generate(trainingState, name = "").toTrainingPreview()
     }
 
     private fun TrainingValidState.Ending.toEditState(): TrainingEditState.Ending = when (this) {

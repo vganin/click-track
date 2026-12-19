@@ -15,6 +15,7 @@ data class TrainingEditState(
     val endingByTempo: Ending.ByTempo,
     val endingByTime: Ending.ByTime,
     val errors: Set<Error>,
+    val preview: TrainingPreview? = null,
 ) {
     sealed interface Ending {
         val kind: TrainingEndingKind
@@ -39,6 +40,7 @@ data class TrainingEditState(
         STARTING_TEMPO,
         TEMPO_CHANGE,
         ENDING_TEMPO,
+        ENDING_TEMPO_UNREACHABLE,
     }
 
     val segmentLength: CueDuration

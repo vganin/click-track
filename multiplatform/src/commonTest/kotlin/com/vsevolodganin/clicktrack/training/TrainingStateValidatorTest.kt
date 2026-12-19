@@ -57,6 +57,46 @@ class TrainingStateValidatorTest {
     }
 
     @Test
+    fun `given increasing training with ending not above start when validating then ending is unreachable`() {
+        val editState = editState(startingTempo = 150, endingTempo = 150)
+
+        val result = validator.validate(editState)
+
+        assertNull(result.persistableState)
+        assertEquals(setOf(TrainingEditState.Error.ENDING_TEMPO_UNREACHABLE), result.errors)
+    }
+
+    @Test
+    fun `given decreasing training with ending above start when validating then ending is unreachable`() {
+        val editState = editState(mode = TrainingEditState.TrainingMode.DECREASE_TEMPO, startingTempo = 100, endingTempo = 150)
+
+        val result = validator.validate(editState)
+
+        assertNull(result.persistableState)
+        assertEquals(setOf(TrainingEditState.Error.ENDING_TEMPO_UNREACHABLE), result.errors)
+    }
+
+    @Test
+    fun `given decreasing training with ending below start when validating then persistable state is produced`() {
+        val editState = editState(mode = TrainingEditState.TrainingMode.DECREASE_TEMPO, startingTempo = 150, endingTempo = 100)
+
+        val result = validator.validate(editState)
+
+        assertEquals(emptySet(), result.errors)
+        assertNotNull(result.persistableState)
+    }
+
+    @Test
+    fun `given unreachable tempo ending while ending by time when validating then it is ignored`() {
+        val editState = editState(startingTempo = 150, endingTempo = 100, endingKind = TrainingEndingKind.BY_TIME)
+
+        val result = validator.validate(editState)
+
+        assertEquals(emptySet(), result.errors)
+        assertNotNull(result.persistableState)
+    }
+
+    @Test
     fun `given each active segment type when reading segment length then matching duration is returned`() {
         val states = CueDuration.Type.entries.map { editState().copy(activeSegmentLengthType = it) }
 
@@ -95,13 +135,14 @@ class TrainingStateValidatorTest {
     }
 
     private fun editState(
+        mode: TrainingEditState.TrainingMode = TrainingEditState.TrainingMode.INCREASE_TEMPO,
         startingTempo: Int = 100,
         tempoChange: Int = 5,
         endingTempo: Int = 150,
         endingKind: TrainingEndingKind = TrainingEndingKind.BY_TEMPO,
     ) = TrainingEditState(
         startingTempo = startingTempo,
-        mode = TrainingEditState.TrainingMode.INCREASE_TEMPO,
+        mode = mode,
         activeSegmentLengthType = CueDuration.Type.MEASURES,
         segmentLengthBeats = CueDuration.Beats(3),
         segmentLengthMeasures = CueDuration.Measures(2),

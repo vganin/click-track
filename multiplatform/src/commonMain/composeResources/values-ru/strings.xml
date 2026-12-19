@@ -117,6 +117,40 @@
         <item quantity="many">%1$d целых нот в такте</item>
         <item quantity="other">%1$d целой ноты в такте</item>
     </plurals>
+    <string name="training_chart_tempo">Темп</string>
+    <string name="training_create_and_play">Создать и играть</string>
+    <string name="training_ending">Окончание</string>
+    <string name="training_ending_must_be_above">Макс. темп должен быть выше %1$d уд/мин</string>
+    <string name="training_ending_must_be_below">Мин. темп должен быть ниже %1$d уд/мин</string>
+    <string name="training_invalid_tempo">Темп должен быть от %1$d до %2$d уд/мин</string>
+    <plurals name="training_length_beats">
+        <item quantity="one">%1$d долю</item>
+        <item quantity="few">%1$d доли</item>
+        <item quantity="many">%1$d долей</item>
+        <item quantity="other">%1$d доли</item>
+    </plurals>
+    <plurals name="training_length_measures">
+        <item quantity="one">%1$d такт</item>
+        <item quantity="few">%1$d такта</item>
+        <item quantity="many">%1$d тактов</item>
+        <item quantity="other">%1$d такта</item>
+    </plurals>
+    <string name="training_nothing_to_play">Пока нечего играть</string>
+    <string name="training_sentence_every">каждые</string>
+    <string name="training_sentence_for">в течение</string>
+    <string name="training_sentence_slow_down_by">затем замедлять на</string>
+    <string name="training_sentence_speed_up_by">затем ускорять на</string>
+    <string name="training_sentence_start">Начать с</string>
+    <string name="training_sentence_until">до</string>
+    <string name="training_slow_down">Замедлять</string>
+    <string name="training_speed_up">Ускорять</string>
+    <string name="training_step_length">Длина шага</string>
+    <plurals name="training_steps">
+        <item quantity="one">%1$d шаг</item>
+        <item quantity="few">%1$d шага</item>
+        <item quantity="many">%1$d шагов</item>
+        <item quantity="other">%1$d шага</item>
+    </plurals>
     <string name="training_decrease_by">Уменьшать на</string>
     <string name="training_decrease_every">Уменьшать каждые</string>
     <string name="training_increase_by">Увеличивать на</string>

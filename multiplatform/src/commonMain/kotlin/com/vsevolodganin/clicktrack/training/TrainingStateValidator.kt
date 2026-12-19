@@ -29,6 +29,15 @@ class TrainingStateValidator(
             if (endingByTempoValidationResult.hasError && state.activeEndingKind == TrainingEndingKind.BY_TEMPO) {
                 this += TrainingEditState.Error.ENDING_TEMPO
             }
+
+            if (
+                state.activeEndingKind == TrainingEndingKind.BY_TEMPO &&
+                !startingTempoValidationResult.hasError &&
+                !endingByTempoValidationResult.hasError &&
+                !state.mode.canReach(from = state.startingTempo, to = state.endingByTempo.endingTempo)
+            ) {
+                this += TrainingEditState.Error.ENDING_TEMPO_UNREACHABLE
+            }
         }
 
         return if (errors.isNotEmpty()) {
@@ -52,4 +61,9 @@ class TrainingStateValidator(
             )
         }
     }
+}
+
+fun TrainingEditState.TrainingMode.canReach(from: Int, to: Int): Boolean = when (this) {
+    TrainingEditState.TrainingMode.INCREASE_TEMPO -> to > from
+    TrainingEditState.TrainingMode.DECREASE_TEMPO -> to < from
 }
