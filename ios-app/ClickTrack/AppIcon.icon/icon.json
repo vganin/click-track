@@ -2,13 +2,13 @@
   "fill-specializations" : [
     {
       "value" : {
-        "solid" : "srgb:0.00000,0.00000,0.00000,1.00000"
+        "solid" : "srgb:0.02353,0.01569,0.01569,1.00000"
       }
     },
     {
       "appearance" : "dark",
       "value" : {
-        "solid" : "srgb:0.00000,0.00000,0.00000,1.00000"
+        "solid" : "srgb:0.02353,0.01569,0.01569,1.00000"
       }
     }
   ],
@@ -39,6 +39,16 @@
         "enabled" : true,
         "value" : 0.5
       }
+    },
+    {
+      "name" : "Background",
+      "layers" : [
+        {
+          "glass" : false,
+          "image-name" : "0 – Background.svg",
+          "name" : "Background"
+        }
+      ]
     }
   ],
   "supported-platforms" : {
