@@ -60,6 +60,8 @@
     <string name="player_service_notification_resume">ПРОДОЛЖИТЬ</string>
     <string name="player_service_notification_stop">ОСТАНОВИТЬ</string>
     <string name="polyrhythms_screen_title">Полиритмы</string>
+    <string name="settings_count_in">Отсчёт перед стартом</string>
+    <string name="settings_count_in_description">Играть один такт в начальном темпе перед воспроизведением клик-трека с начала.</string>
     <string name="settings_ignore_audio_focus">Воспроизводить вместе с другим аудио</string>
     <string name="settings_ignore_audio_focus_description">Отключите, чтобы автоматически останавливать воспроизведение клик-трека при запуске другого аудио.</string>
     <string name="settings_language">Язык</string>

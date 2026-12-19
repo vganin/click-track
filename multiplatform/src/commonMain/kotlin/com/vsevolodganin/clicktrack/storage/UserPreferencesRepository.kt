@@ -146,6 +146,11 @@ class UserPreferencesRepository(
         defaultValue = false,
     )
 
+    val countIn: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("count_in"),
+        defaultValue = false,
+    )
+
     val playTrackingMode: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
         key = PreferenceKey.Boolean("play_tracking_mode"),
         defaultValue = true,

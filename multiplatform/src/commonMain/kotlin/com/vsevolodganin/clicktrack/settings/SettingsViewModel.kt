@@ -15,6 +15,8 @@ interface SettingsViewModel {
 
     fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean)
 
+    fun onCountInChange(countIn: Boolean)
+
     fun onKotlinExceptionClick()
 
     fun onNonFatalClick()

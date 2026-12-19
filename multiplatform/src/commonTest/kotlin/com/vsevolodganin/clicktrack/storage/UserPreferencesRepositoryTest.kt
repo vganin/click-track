@@ -38,6 +38,7 @@ class UserPreferencesRepositoryTest {
         assertEquals(ClickSoundsId.Builtin(BuiltinClickSounds.BEEP), repository.selectedSoundsId.value)
         assertEquals(TwoLayerPolyrhythm(120.bpm, 3, 2), repository.polyrhythm.value)
         assertEquals(false, repository.ignoreAudioFocus.value)
+        assertEquals(false, repository.countIn.value)
         assertEquals(true, repository.playTrackingMode.value)
     }
 
@@ -65,6 +66,7 @@ class UserPreferencesRepositoryTest {
                 "metronome_time_signature" to """{"noteCount":3,"noteDuration":8}""",
                 "theme" to "DARK",
                 "ignore_audio_focus" to true,
+                "count_in" to true,
                 "polyrhythm" to """{"bpm":{"value":60},"layer1":5,"layer2":4}""",
             ),
         )
@@ -78,6 +80,7 @@ class UserPreferencesRepositoryTest {
         assertEquals(TimeSignature(3, 8), repository.metronomeTimeSignature.value)
         assertEquals(Theme.DARK, repository.theme.value)
         assertEquals(true, repository.ignoreAudioFocus.value)
+        assertEquals(true, repository.countIn.value)
         assertEquals(TwoLayerPolyrhythm(60.bpm, 5, 4), repository.polyrhythm.value)
     }
 

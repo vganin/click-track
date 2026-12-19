@@ -59,6 +59,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
             SettingsState(
                 theme = Theme.SYSTEM,
                 ignoreAudioFocus = false,
+                countIn = false,
                 language = AppLanguage.SYSTEM,
                 showCrashSimulationButtons = buildConfig.isDebug,
             ),
@@ -103,6 +104,16 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
 
         viewModel.state.awaitValue { it.ignoreAudioFocus }
         assertEquals(true, preferences.ignoreAudioFocus.value)
+    }
+
+    @Test
+    fun `given settings when enabling count in then it is stored and shown`() = runTest {
+        val countIn = true
+
+        viewModel.onCountInChange(countIn)
+
+        viewModel.state.awaitValue { it.countIn }
+        assertEquals(true, preferences.countIn.value)
     }
 
     @Test

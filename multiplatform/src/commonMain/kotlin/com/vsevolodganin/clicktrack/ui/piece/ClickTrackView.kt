@@ -61,6 +61,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -234,12 +235,16 @@ private fun progressLinePosition(progress: PlayProgress?, totalDuration: Duratio
     }
 
     LaunchedEffect(progress, totalDuration, totalWidthPx) {
-        val progressTimePosition = progress.realPosition
+        val realPosition = progress.realPosition
+        val progressTimePosition = realPosition.coerceAtLeast(Duration.ZERO)
         val progressXPosition = progressTimePosition.toX(totalDuration, totalWidthPx)
 
         animatableProgressLinePosition.snapTo(progressXPosition)
 
         if (!progress.isPaused) {
+            if (realPosition < Duration.ZERO) {
+                delay(-realPosition)
+            }
             val animationDuration = (totalDuration - progressTimePosition).coerceAtLeast(Duration.ZERO)
             animatableProgressLinePosition.animateTo(
                 targetValue = totalWidthPx,

@@ -5,6 +5,8 @@ import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.PlayableProgressTimeMark
@@ -15,6 +17,7 @@ import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.grabIf
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
@@ -51,6 +54,7 @@ class Player(
     private val clickSoundsRepository: ClickSoundsRepository,
     private val playableContentProvider: PlayableContentProvider,
     private val userSelectedSounds: UserSelectedSounds,
+    private val userPreferences: UserPreferencesRepository,
     latencyTracker: LatencyTracker,
     private val logger: Logger,
 ) {
@@ -136,9 +140,26 @@ class Player(
                 ?: grabIf(id == currentPlayback?.id) { currentPlayback?.realProgress }
                 ?: 0.0
             val startAt = duration * progress
+            val soundSourceProvider = soundSourceProvider(soundsId)
+
+            if (startAt <= Duration.ZERO && id is ClickTrackId.Database && userPreferences.countIn.value) {
+                val countIn = clickTrack.countIn()
+                val countInDuration = countIn.durationInTime
+                countIn.play(
+                    startAt = Duration.ZERO,
+                    reportProgress = {
+                        playbackState.value = InternalPlaybackState(
+                            id = id,
+                            duration = duration,
+                            position = it - countInDuration,
+                        )
+                    },
+                    soundSourceProvider = soundSourceProvider,
+                )
+            }
 
             clickTrack.play(
-                startAt = startAt,
+                startAt = startAt.coerceAtLeast(Duration.ZERO),
                 reportProgress = {
                     playbackState.value = InternalPlaybackState(
                         id = id,
@@ -146,7 +167,7 @@ class Player(
                         position = it,
                     )
                 },
-                soundSourceProvider = soundSourceProvider(soundsId),
+                soundSourceProvider = soundSourceProvider,
             )
         }
     }
@@ -223,6 +244,21 @@ class Player(
                 .startingAt(startingAt),
             reportProgress = reportProgress,
             soundSourceProvider = soundSourceProvider,
+        )
+    }
+
+    private fun ClickTrack.countIn(): ClickTrack {
+        val firstCue = cues.first()
+        return ClickTrack(
+            name = name,
+            cues = listOf(
+                Cue(
+                    bpm = firstCue.bpm,
+                    timeSignature = firstCue.timeSignature,
+                    duration = CueDuration.Measures(1),
+                ),
+            ),
+            loop = false,
         )
     }
 

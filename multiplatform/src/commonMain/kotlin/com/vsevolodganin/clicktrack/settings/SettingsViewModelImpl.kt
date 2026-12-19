@@ -42,11 +42,13 @@ class SettingsViewModelImpl(
     override val state: StateFlow<SettingsState> = combine(
         userPreferences.theme.flow,
         userPreferences.ignoreAudioFocus.flow,
+        userPreferences.countIn.flow,
         languageStore.appLanguage,
-    ) { theme, ignoreAudioFocus, language ->
+    ) { theme, ignoreAudioFocus, countIn, language ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
+            countIn = countIn,
             language = language,
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         )
@@ -56,6 +58,7 @@ class SettingsViewModelImpl(
         initialValue = SettingsState(
             theme = userPreferences.theme.value,
             ignoreAudioFocus = userPreferences.ignoreAudioFocus.value,
+            countIn = userPreferences.countIn.value,
             language = languageStore.appLanguage.value,
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         ),
@@ -73,6 +76,10 @@ class SettingsViewModelImpl(
 
     override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) {
         userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
+    }
+
+    override fun onCountInChange(countIn: Boolean) {
+        userPreferences.countIn.value = countIn
     }
 
     override fun onKotlinExceptionClick() {

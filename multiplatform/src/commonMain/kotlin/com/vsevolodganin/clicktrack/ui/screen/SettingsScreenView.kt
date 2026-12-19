@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.settings_count_in
+import clicktrack.multiplatform.generated.resources.settings_count_in_description
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_description
 import clicktrack.multiplatform.generated.resources.settings_language
@@ -107,6 +109,15 @@ private fun Content(
             description = stringResource(Res.string.settings_ignore_audio_focus_description),
         )
 
+        HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+
+        BooleanChooser(
+            title = stringResource(Res.string.settings_count_in),
+            value = state.countIn,
+            onCheckedChange = viewModel::onCountInChange,
+            description = stringResource(Res.string.settings_count_in_description),
+        )
+
         if (state.showCrashSimulationButtons) {
             Spacer(modifier = Modifier.weight(1f))
 
@@ -158,6 +169,7 @@ fun SettingsScreenPreview() = ClickTrackTheme {
                 SettingsState(
                     theme = Theme.SYSTEM,
                     ignoreAudioFocus = false,
+                    countIn = false,
                     language = AppLanguage.SYSTEM,
                     showCrashSimulationButtons = false,
                 ),
@@ -170,6 +182,8 @@ fun SettingsScreenPreview() = ClickTrackTheme {
             override fun onLanguageChange(language: AppLanguage) = Unit
 
             override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) = Unit
+
+            override fun onCountInChange(countIn: Boolean) = Unit
 
             override fun onKotlinExceptionClick() = Unit
 

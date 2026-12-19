@@ -7,5 +7,6 @@ data class SettingsState(
     val theme: Theme,
     val language: AppLanguage,
     val ignoreAudioFocus: Boolean,
+    val countIn: Boolean,
     val showCrashSimulationButtons: Boolean,
 )

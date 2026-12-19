@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -87,6 +88,7 @@ class PlayerTest : PlatformTest() {
         clickSoundsRepository = clickSoundsRepository,
         playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver()),
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
+        userPreferences = preferences,
         latencyTracker = latencyTracker,
         logger = logger,
     )
@@ -279,5 +281,92 @@ class PlayerTest : PlatformTest() {
 
         calls.awaitValue { it.size == 2 }
         assertTrue(calls.value[1].startingAt >= 2.seconds)
+    }
+
+    @Test
+    fun `given count in enabled when playing click track from start then one measure at first cue tempo plays first`() = runTest {
+        preferences.countIn.value = true
+        val id = clickTrackRepository.insert(
+            clickTrack.copy(cues = listOf(Cue(bpm = 120.bpm, timeSignature = TimeSignature(3, 4), duration = CueDuration.Measures(2)))),
+        )
+
+        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+
+        val (countIn, track) = calls.value
+        assertEquals(Duration.ZERO, countIn.startingAt)
+        assertEquals(1.5.seconds, countIn.singleIterationDuration)
+        assertEquals(4, countIn.events.count())
+        assertEquals(Duration.ZERO, track.startingAt)
+        assertEquals(3.seconds, track.singleIterationDuration)
+    }
+
+    @Test
+    fun `given count in disabled when playing click track from start then only the track plays`() = runTest {
+        preferences.countIn.value = false
+        val id = clickTrackRepository.insert(clickTrack)
+
+        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+
+        assertEquals(4.seconds, calls.value.single().singleIterationDuration)
+    }
+
+    @Test
+    fun `given count in enabled when playing click track from the middle then there is no count in`() = runTest {
+        preferences.countIn.value = true
+        val id = clickTrackRepository.insert(clickTrack)
+
+        player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null)))
+
+        assertEquals(2.seconds, calls.value.single().startingAt)
+    }
+
+    @Test
+    fun `given count in enabled when playing looped click track then count in plays only once`() = runTest {
+        preferences.countIn.value = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+
+        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+
+        assertEquals(2, calls.value.size)
+        assertEquals(100, calls.value[1].events.take(100).count())
+    }
+
+    @Test
+    fun `given count in enabled when playing builtin metronome then there is no count in`() = runTest {
+        preferences.countIn.value = true
+
+        player.play(flowOf(Player.Input(ClickTrackId.Builtin.Metronome, startAtProgress = null, soundsId = null)))
+
+        assertEquals(1, calls.value.size)
+    }
+
+    @Test
+    fun `given count in enabled when counting in then playback position is negative`() = runTest {
+        preferences.countIn.value = true
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack)
+
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null))) }
+
+        val state = player.playbackState().awaitValue { it != null }!!
+        assertTrue(state.progress.realPosition < Duration.ZERO)
+        assertEquals(1, calls.value.size)
+    }
+
+    @Test
+    fun `given count in enabled when pausing during count in then resuming counts in again`() = runTest {
+        preferences.countIn.value = true
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack)
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null))) }
+        calls.awaitValue { it.size == 1 }
+        player.pause()
+        endedCallCount.awaitValue { it == 1 }
+
+        player.resume()
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(calls.value[0].singleIterationDuration, calls.value[1].singleIterationDuration)
+        assertEquals(Duration.ZERO, calls.value[1].startingAt)
     }
 }
