@@ -361,6 +361,7 @@ fun TimeSignatureEditDialogPreview() = ClickTrackTheme {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
             .padding(24.dp),
         contentAlignment = Alignment.Center,
