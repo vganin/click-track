@@ -105,6 +105,14 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Removal keeps the row in `RemovedSounds` so the snackbar's Undo can put it back under the same id (`ClickSoundsRepository.restore`).
 - Waveform peaks come from `SoundWaveforms` (decoded off the main thread, cached by URI) and aren't computed for built-in sounds.
 
+**Click track list (home screen).**
+- Track cards show a summary from `list/ClickTrackSummary` (length, tempo range, cue count, meter or "mixed meter") and a tempo map (`ui/piece/TempoMap`, shared with other screens): one bar per cue, its width set by duration and its height by BPM. During playback the played part is drawn in the accent colour.
+- A metronome shortcut card sits above the tracks. Its mode (`MetronomeShortcutMode`: expanded, collapsed or hidden) is stored in `UserPreferencesRepository.metronomeShortcut` and also toggled by "Metronome on home screen" in Settings. It reads and writes the same preferences as the metronome screen, so tempo changes made on either screen show on both.
+- The list's `PlaybackState` keeps only database click tracks and the metronome. The now-playing bar at the bottom shows those two kinds of playback; others (polyrhythms, sound tests) don't appear there.
+- Deleting a track removes it right away. The snackbar's Undo inserts the track again under a new id and restores its position with `updateOrdering`. Duplicate inserts the copy right after the original the same way.
+- Items are reordered by long-pressing a card. The reorder callback maps lazy-list keys (`track-<id>`) to item indices, because the metronome card and the header are non-draggable items in the same list. Content is capped at 640 dp wide, centred, so landscape stays readable.
+- `rememberLivePlayPosition` (`ui/piece/LivePlayPosition.kt`) turns a `PlayProgress` into a per-frame position. Layoutlib never advances it, so screenshot previews show paused progress.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

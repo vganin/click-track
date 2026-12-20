@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
+import com.vsevolodganin.clicktrack.list.MetronomeShortcutMode
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -43,10 +44,12 @@ class SettingsViewModelImpl(
         userPreferences.theme.flow,
         userPreferences.ignoreAudioFocus.flow,
         languageStore.appLanguage,
-    ) { theme, ignoreAudioFocus, language ->
+        userPreferences.metronomeShortcut.flow,
+    ) { theme, ignoreAudioFocus, language, metronomeShortcut ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
+            showMetronomeOnHome = metronomeShortcut != MetronomeShortcutMode.HIDDEN,
             language = language,
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         )
@@ -56,6 +59,7 @@ class SettingsViewModelImpl(
         initialValue = SettingsState(
             theme = userPreferences.theme.value,
             ignoreAudioFocus = userPreferences.ignoreAudioFocus.value,
+            showMetronomeOnHome = userPreferences.metronomeShortcut.value != MetronomeShortcutMode.HIDDEN,
             language = languageStore.appLanguage.value,
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         ),
@@ -73,6 +77,10 @@ class SettingsViewModelImpl(
 
     override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) {
         userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
+    }
+
+    override fun onShowMetronomeOnHomeChange(show: Boolean) {
+        userPreferences.metronomeShortcut.value = if (show) MetronomeShortcutMode.EXPANDED else MetronomeShortcutMode.HIDDEN
     }
 
     override fun onKotlinExceptionClick() {

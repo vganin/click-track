@@ -24,6 +24,8 @@ import clicktrack.multiplatform.generated.resources.settings_language_system
 import clicktrack.multiplatform.generated.resources.settings_language_system_english
 import clicktrack.multiplatform.generated.resources.settings_language_system_russian
 import clicktrack.multiplatform.generated.resources.settings_screen_title
+import clicktrack.multiplatform.generated.resources.settings_show_metronome_on_home
+import clicktrack.multiplatform.generated.resources.settings_show_metronome_on_home_description
 import clicktrack.multiplatform.generated.resources.settings_theme
 import clicktrack.multiplatform.generated.resources.settings_theme_auto
 import clicktrack.multiplatform.generated.resources.settings_theme_dark
@@ -107,6 +109,15 @@ private fun Content(
             description = stringResource(Res.string.settings_ignore_audio_focus_description),
         )
 
+        HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+
+        BooleanChooser(
+            title = stringResource(Res.string.settings_show_metronome_on_home),
+            value = state.showMetronomeOnHome,
+            onCheckedChange = viewModel::onShowMetronomeOnHomeChange,
+            description = stringResource(Res.string.settings_show_metronome_on_home_description),
+        )
+
         if (state.showCrashSimulationButtons) {
             Spacer(modifier = Modifier.weight(1f))
 
@@ -170,6 +181,8 @@ fun SettingsScreenPreview() = ClickTrackTheme {
             override fun onLanguageChange(language: AppLanguage) = Unit
 
             override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) = Unit
+
+            override fun onShowMetronomeOnHomeChange(show: Boolean) = Unit
 
             override fun onKotlinExceptionClick() = Unit
 
