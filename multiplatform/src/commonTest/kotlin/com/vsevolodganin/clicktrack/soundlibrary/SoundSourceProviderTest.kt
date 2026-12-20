@@ -4,6 +4,7 @@ import com.vsevolodganin.clicktrack.model.ClickSoundSource
 import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,14 +34,13 @@ class SoundSourceProviderTest {
     }
 
     @Test
-    fun `given sound test when creating its click track then it is a looped measure at 120 bpm`() {
-        val expectedDuration = 2.seconds
+    fun `given tempo and time signature when creating sound test click track then it lasts one bar`() {
+        val expectedDuration = 1.5.seconds
 
-        val clickTrack = soundTestClickTrack()
+        val clickTrack = soundTestClickTrack(bpm = 120.bpm, timeSignature = TimeSignature(3, 4), loop = false)
 
-        assertEquals(true, clickTrack.loop)
-        assertEquals(120.bpm, clickTrack.cues.single().bpm)
-        assertEquals(CueDuration.Beats(4), clickTrack.cues.single().duration)
+        assertEquals(false, clickTrack.loop)
+        assertEquals(CueDuration.Beats(3), clickTrack.cues.single().duration)
         assertEquals(expectedDuration, clickTrack.durationInTime)
     }
 }

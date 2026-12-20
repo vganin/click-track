@@ -36,7 +36,7 @@ actual class SoundChooser(
     ) {
         val pickedFile = pickAudioFile() ?: return
         val uri = withContext(Dispatchers.Default) { userSoundFiles.import(pickedFile) } ?: return
-        clickSoundsRepository.update(id, type, ClickSoundSource(uri))
+        clickSoundsRepository.updateFile(id, type, uri)
         val referencedUris = clickSoundsRepository.getAll().first()
             .flatMap { it.value.asIterable }
             .mapTo(mutableSetOf(), ClickSoundSource::uri)

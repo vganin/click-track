@@ -31,9 +31,17 @@ class ClickSoundsRepository(
             .map { it.executeAsOneOrNull()?.toCommon() }
     }
 
-    fun insert(clickSounds: ClickSounds) {
-        database.sqlClickSoundsQueries.insert(
-            serializedValue = json.encodeToString(clickSounds),
+    fun insert(clickSounds: ClickSounds): ClickSoundsId.Database {
+        return database.sqlClickSoundsQueries.transactionWithResult {
+            database.sqlClickSoundsQueries.insert(serializedValue = clickSounds.serializeToString())
+            ClickSoundsId.Database(database.sqlClickSoundsQueries.lastInsertedId().executeAsOne())
+        }
+    }
+
+    fun restore(data: UserClickSounds) {
+        database.sqlClickSoundsQueries.insertWithId(
+            id = data.id.value,
+            serializedValue = data.value.serializeToString(),
         )
     }
 
@@ -44,15 +52,28 @@ class ClickSoundsRepository(
         )
     }
 
-    fun update(id: ClickSoundsId.Database, type: ClickSoundType, source: ClickSoundSource) {
+    fun update(id: ClickSoundsId.Database, transform: (ClickSounds) -> ClickSounds) {
         database.sqlClickSoundsQueries.transaction {
             val current = database.sqlClickSoundsQueries.getById(id.value).executeAsOneOrNull()?.toCommon() ?: return@transaction
-            val updated = when (type) {
-                ClickSoundType.STRONG -> current.copy(value = current.value.copy(strongBeat = source))
-                ClickSoundType.WEAK -> current.copy(value = current.value.copy(weakBeat = source))
-            }
-            update(updated)
+            update(id, transform(current.value))
         }
+    }
+
+    fun updateFile(id: ClickSoundsId.Database, type: ClickSoundType, uri: String) {
+        update(id) { sounds ->
+            val previous = sounds.beatByType(type)
+            val source = previous?.copy(uri = uri) ?: ClickSoundSource(uri)
+            val updated = sounds.withBeat(type, source)
+            if (type == ClickSoundType.STRONG && sounds.isWeakBeatSameAsStrong) {
+                updated.copy(weakBeat = sounds.weakBeat?.copy(uri = uri))
+            } else {
+                updated
+            }
+        }
+    }
+
+    fun getByIdNow(id: ClickSoundsId.Database): UserClickSounds? {
+        return database.sqlClickSoundsQueries.getById(id.value).executeAsOneOrNull()?.toCommon()
     }
 
     fun update(data: UserClickSounds) = update(data.id, data.value)

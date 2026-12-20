@@ -52,4 +52,40 @@ class ClickSoundsTest {
 
         assertEquals(id, decoded)
     }
+
+    @Test
+    fun `given sounds stored before names and volumes when deserializing then defaults are used`() {
+        val json = """{"strongBeat":{"uri":"strong"},"weakBeat":null}"""
+
+        val sounds = Json.decodeFromString<ClickSounds>(json)
+
+        assertEquals(ClickSounds(ClickSoundSource("strong", volume = 1f, pitch = 0), null, name = null), sounds)
+    }
+
+    @Test
+    fun `given weak beat with strong beat file when checking reuse then it is reported`() {
+        val sounds = ClickSounds(strong, strong.copy(volume = 0.6f))
+
+        val isSame = sounds.isWeakBeatSameAsStrong
+
+        assertEquals(true, isSame)
+    }
+
+    @Test
+    fun `given missing strong beat when checking reuse then it is not reported`() {
+        val sounds = ClickSounds(null, null)
+
+        val isSame = sounds.isWeakBeatSameAsStrong
+
+        assertEquals(false, isSame)
+    }
+
+    @Test
+    fun `given sounds when replacing beat by type then only that beat changes`() {
+        val sounds = ClickSounds(strong, weak, name = "Kit")
+
+        val replaced = sounds.withBeat(ClickSoundType.WEAK, null)
+
+        assertEquals(ClickSounds(strong, null, name = "Kit"), replaced)
+    }
 }

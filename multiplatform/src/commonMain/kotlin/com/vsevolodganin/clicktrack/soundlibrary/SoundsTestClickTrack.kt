@@ -1,24 +1,25 @@
 package com.vsevolodganin.clicktrack.soundlibrary
 
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
-import com.vsevolodganin.clicktrack.model.bpm
 
-fun soundTestClickTrack() = ClickTrack(
+fun soundTestClickTrack(
+    bpm: BeatsPerMinute,
+    timeSignature: TimeSignature,
+    loop: Boolean,
+) = ClickTrack(
     name = "",
     cues = listOf(
         Cue(
-            bpm = 120.bpm,
+            bpm = bpm,
             pattern = NotePattern.STRAIGHT_X1,
-            timeSignature = SoundsTestTimeSignature,
-            duration = SoundsTestDuration,
+            timeSignature = timeSignature,
+            duration = CueDuration.Beats(timeSignature.noteCount.coerceAtLeast(1)),
         ),
     ),
-    loop = true,
+    loop = loop,
 )
-
-private val SoundsTestTimeSignature = TimeSignature(4, 4)
-private val SoundsTestDuration = CueDuration.Beats(4)
