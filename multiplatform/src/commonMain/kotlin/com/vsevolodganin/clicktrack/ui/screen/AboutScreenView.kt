@@ -90,6 +90,7 @@ import clicktrack.multiplatform.generated.resources.about_version_copied
 import clicktrack.multiplatform.generated.resources.about_website
 import clicktrack.multiplatform.generated.resources.logo_mark
 import clicktrack.multiplatform.generated.resources.myself
+import clicktrack.multiplatform.generated.resources.varvara
 import com.vsevolodganin.clicktrack.about.AboutState
 import com.vsevolodganin.clicktrack.about.AboutViewModel
 import com.vsevolodganin.clicktrack.ui.piece.BrandGlowSubtext
@@ -275,13 +276,12 @@ private fun Sections(viewModel: AboutViewModel) {
                 name = stringResource(Res.string.about_logo_developer_name),
                 role = stringResource(Res.string.about_logo_role),
                 avatar = {
-                    Box(modifier = Modifier.fillMaxSize().brandGlow(), contentAlignment = Alignment.Center) {
-                        Image(
-                            painter = painterResource(Res.drawable.logo_mark),
-                            contentDescription = null,
-                            modifier = Modifier.size(width = 23.dp, height = 35.dp),
-                        )
-                    }
+                    Image(
+                        painter = painterResource(Res.drawable.varvara),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 },
             ) {
                 LinkChip(icon = Icons.Outlined.Brush, label = ARTSTATION_NAME, onClick = viewModel::onArtstationClick)

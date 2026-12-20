@@ -108,7 +108,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Its header draws the launcher glow with `Modifier.brandGlow()` from `ui/piece/BrandGlow.kt`. The header is dark in both themes, so its text uses `BrandGlowText` and `BrandGlowSubtext` instead of theme colors.
 - Tapping the version copies it. `ClipEntry` has no common constructor, so `utils/compose/plainTextClipEntry` is `expect`/`actual`.
 - Send feedback composes an email whose subject and body carry the app version and `DeviceInfo.description`. On iOS, `LinkOpener.email` builds a `mailto:` URL and escapes the query values with `percentEncoded`.
-- `drawable/myself.jpg` is a square crop of the developer's face, shown as a round avatar.
+- `drawable/myself.jpg` is a square crop of the developer's face and `drawable/varvara.jpg` is the logo artist's pixel-art avatar. Both are shown as round avatars.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
