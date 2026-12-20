@@ -51,12 +51,11 @@ fun PolyrhythmCircle(
     innerDotNumber: Int,
     modifier: Modifier = Modifier,
     progressAngle: Float? = null,
-    // Degrees per second
     progressVelocity: Float = 15f,
+    outerColor: Color = MaterialTheme.colorScheme.primary,
+    innerColor: Color = MaterialTheme.colorScheme.primary,
+    progressColor: Color = MaterialTheme.colorScheme.secondary,
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val secondaryColor = MaterialTheme.colorScheme.secondary
-
     val innerDots = dots(number = innerDotNumber)
     val outerDots = dots(number = outerDotNumber)
     val innerDotPulses = dotPulses(number = innerDotNumber, progressAngle = progressAngle)
@@ -83,8 +82,8 @@ fun PolyrhythmCircle(
         val innerCircleRadius = size.maxDimension / 4.0f
 
         drawPolyrhythmCircle(
-            primaryColor = primaryColor,
-            secondaryColor = secondaryColor,
+            outerColor = outerColor,
+            innerColor = innerColor,
             innerDots = innerDots,
             innerCircleRadius = innerCircleRadius,
             innerDotPulses = innerDotPulses,
@@ -94,7 +93,7 @@ fun PolyrhythmCircle(
         )
 
         if (progressAngle != null) {
-            val color = secondaryColor
+            val color = progressColor
             val start = center
             val end = start + Offset(
                 x = cos(progressAngle.toRadians()) * outerCircleRadius,
@@ -131,8 +130,8 @@ fun PolyrhythmCircle(
 }
 
 private fun DrawScope.drawPolyrhythmCircle(
-    primaryColor: Color,
-    secondaryColor: Color,
+    outerColor: Color,
+    innerColor: Color,
     innerDots: List<Dot>,
     innerCircleRadius: Float,
     innerDotPulses: List<DotPulse>,
@@ -141,37 +140,35 @@ private fun DrawScope.drawPolyrhythmCircle(
     outerDotPulses: List<DotPulse>,
 ) {
     drawCircleWithDots(
-        primaryColor = primaryColor,
-        secondaryColor = secondaryColor,
+        color = innerColor,
         dots = innerDots,
         circleRadius = innerCircleRadius,
     )
 
     drawDotAnimations(
-        color = secondaryColor,
+        color = innerColor,
         dotAnimations = innerDotPulses,
         radius = innerCircleRadius,
     )
 
     drawCircleWithDots(
-        primaryColor = primaryColor,
-        secondaryColor = secondaryColor,
+        color = outerColor,
         dots = outerDots,
         circleRadius = outerCircleRadius,
     )
 
     drawDotAnimations(
-        color = secondaryColor,
+        color = outerColor,
         dotAnimations = outerDotPulses,
         radius = outerCircleRadius,
     )
 }
 
-private fun DrawScope.drawCircleWithDots(primaryColor: Color, secondaryColor: Color, dots: List<Dot>, circleRadius: Float) {
+private fun DrawScope.drawCircleWithDots(color: Color, dots: List<Dot>, circleRadius: Float) {
     val brush = sweepGradient(
         breadth = 0.08f,
-        centerColor = secondaryColor,
-        borderColor = primaryColor.copy(alpha = 0.1f),
+        centerColor = color,
+        borderColor = color.copy(alpha = color.alpha * 0.1f),
     )
 
     val dotsSortedByAngle = dots.sortedBy { it.angle.value }

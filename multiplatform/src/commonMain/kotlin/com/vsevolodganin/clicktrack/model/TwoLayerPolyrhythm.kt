@@ -14,4 +14,8 @@ data class TwoLayerPolyrhythm(
     }
 
     fun isPlayable() = layer1 > 0 && layer2 > 0
+
+    companion object {
+        val LAYER_RANGE = 1..32
+    }
 }

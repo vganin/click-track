@@ -59,6 +59,11 @@
     <string name="player_service_notification_resume">RESUME</string>
     <string name="player_service_notification_stop">STOP</string>
     <string name="polyrhythms_screen_title">Polyrhythms</string>
+    <string name="polyrhythms_ratio_caption">%1$d against %2$d</string>
+    <string name="polyrhythms_outer_decrease">Fewer beats on the outer ring</string>
+    <string name="polyrhythms_outer_increase">More beats on the outer ring</string>
+    <string name="polyrhythms_inner_decrease">Fewer beats on the inner ring</string>
+    <string name="polyrhythms_inner_increase">More beats on the inner ring</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
     <string name="settings_language">Language</string>
