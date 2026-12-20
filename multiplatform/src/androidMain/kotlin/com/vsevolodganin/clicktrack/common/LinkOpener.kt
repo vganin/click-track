@@ -18,10 +18,12 @@ actual class LinkOpener(private val context: Activity) {
         context.startActivityIfAble(intent)
     }
 
-    actual fun email(email: String) {
+    actual fun email(email: String, subject: String?, body: String?) {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:")
             putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+            subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+            body?.let { putExtra(Intent.EXTRA_TEXT, it) }
         }
         context.startActivityIfAble(intent)
     }

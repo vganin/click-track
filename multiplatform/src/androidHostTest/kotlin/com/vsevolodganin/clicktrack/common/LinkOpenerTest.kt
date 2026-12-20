@@ -37,6 +37,16 @@ class LinkOpenerTest : PlatformTest() {
     }
 
     @Test
+    fun `given subject and body when composing email then they are passed as extras`() {
+        val subject = "Subject"
+
+        linkOpener.email("user@example.com", subject = subject, body = "Body")
+
+        val intent = shadowOf(activity).nextStartedActivity
+        assertEquals(subject to "Body", intent.getStringExtra(Intent.EXTRA_SUBJECT) to intent.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    @Test
     fun `given no app to handle link when opening it then nothing is started`() {
         shadowOf(activity.application).checkActivities(true)
 

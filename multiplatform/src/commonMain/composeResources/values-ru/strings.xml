@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_developed_by">Разработчик</string>
+    <string name="about_back">Назад</string>
+    <string name="about_copy_version">Скопировать версию</string>
     <string name="about_developer_name">Всеволод Ганин</string>
-    <string name="about_logo_by">Автор логотипа</string>
+    <string name="about_developer_role">Разработчик</string>
+    <string name="about_email">Почта</string>
+    <string name="about_feedback">Написать отзыв</string>
+    <string name="about_feedback_description">С версией приложения и данными об устройстве</string>
+    <string name="about_footer">Сделано барабанщиком для барабанщиков</string>
     <string name="about_logo_developer_name">Варвара Фуру</string>
-    <string name="about_open_source_note">Приложение теперь [с открытым исходным кодом](stub_link)</string>
-    <string name="about_screen_title">О приложении</string>
-    <string name="about_version">версия %1$s</string>
+    <string name="about_logo_role">Автор логотипа</string>
+    <string name="about_rate">Оценить Click Track</string>
+    <string name="about_rate_description">Оставьте отзыв в магазине приложений</string>
+    <string name="about_section_made_by">Авторы</string>
+    <string name="about_section_open_source">Открытый код</string>
+    <string name="about_source_code">Исходный код на GitHub</string>
+    <string name="about_source_code_description">Бесплатно и открыто. Помощь приветствуется</string>
+    <string name="about_tagline">Метроном и конструктор клик-треков</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_version_copied">Скопировано</string>
+    <string name="about_website">Сайт</string>
     <string name="bpm_input_suffix"> уд/мин</string>
     <string name="click_track_list_screen_title">Клик-треки</string>
     <string name="cue_duration_beats">Доли</string>

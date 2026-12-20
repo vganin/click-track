@@ -2,7 +2,9 @@ package com.vsevolodganin.clicktrack.about
 
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
+import com.vsevolodganin.clicktrack.common.DeviceInfo
 import com.vsevolodganin.clicktrack.common.LinkOpener
+import com.vsevolodganin.clicktrack.common.storeReviewUrl
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import io.mockk.every
@@ -16,8 +18,12 @@ class AboutViewModelImplTest {
     private val linkOpener = mockk<LinkOpener>(relaxed = true)
     private val buildConfig = mockk<ApplicationBuildConfig> {
         every { versionName } returns "1.2.3"
+        every { versionCode } returns 45
     }
-    private val viewModel = AboutViewModelImpl(TestComponentContext().context, navigation.navigation, linkOpener, buildConfig)
+    private val deviceInfo = mockk<DeviceInfo> {
+        every { description } returns "Android 16 (API 36), Google Pixel 9"
+    }
+    private val viewModel = AboutViewModelImpl(TestComponentContext().context, navigation.navigation, linkOpener, buildConfig, deviceInfo)
 
     @Test
     fun `given build version when reading state then version is displayed`() {
@@ -35,6 +41,30 @@ class AboutViewModelImplTest {
         about.onBackClick()
 
         assertEquals(listOf(ScreenConfiguration.ClickTrackList), navigation.stack)
+    }
+
+    @Test
+    fun `given about screen when rate is clicked then store review page is opened`() {
+        val about = viewModel
+
+        about.onRateClick()
+
+        verify { linkOpener.url(storeReviewUrl) }
+    }
+
+    @Test
+    fun `given about screen when feedback is clicked then email with version and device is composed`() {
+        val about = viewModel
+
+        about.onFeedbackClick()
+
+        verify {
+            linkOpener.email(
+                email = "contact@vsevolodganin.com",
+                subject = "Click Track 1.2.3 (45) feedback",
+                body = "\n\n---\nClick Track 1.2.3 (45)\nAndroid 16 (API 36), Google Pixel 9",
+            )
+        }
     }
 
     @Test
@@ -61,7 +91,7 @@ class AboutViewModelImplTest {
 
         about.onEmailClick()
 
-        verify { linkOpener.email("contact@vsevolodganin.com") }
+        verify { linkOpener.email("contact@vsevolodganin.com", null, null) }
     }
 
     @Test

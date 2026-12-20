@@ -11,7 +11,13 @@ import platform.UIKit.UIApplication
 actual class LinkOpener {
     actual fun url(url: String) = open(url)
 
-    actual fun email(email: String) = open("mailto:$email")
+    actual fun email(email: String, subject: String?, body: String?) {
+        val query = listOfNotNull(
+            subject?.let { "subject=${percentEncoded(it)}" },
+            body?.let { "body=${percentEncoded(it)}" },
+        ).joinToString("&")
+        open(if (query.isEmpty()) "mailto:$email" else "mailto:$email?$query")
+    }
 
     private fun open(url: String) {
         val nsUrl = URLWithString(url) ?: return

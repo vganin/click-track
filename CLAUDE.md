@@ -103,6 +103,13 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Tapping the BPM number edits it in place. Editing ends when the field loses focus. The iOS number pad has no Done key, so while editing, −/+ morph into ✕ (discards the typed value) and ✓ (applies it). The glyphs are line segments in `ui/piece/MorphingGlyph.kt` whose endpoints interpolate between the two shapes, and both end editing by clearing focus. A touch anywhere outside the field and those buttons also clears focus and applies the value. The touch is caught in the initial pointer pass, so it ends editing before −/+ or the wheel handle it. `bpmFromInput` clamps the typed number to the valid range, and an empty field keeps the current tempo.
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
 
+**About screen.**
+- The About screen is the one home for the brand header, the version, rate and feedback, the credits and the source code link.
+- Its header draws the launcher glow with `Modifier.brandGlow()` from `ui/piece/BrandGlow.kt`. The header is dark in both themes, so its text uses `BrandGlowText` and `BrandGlowSubtext` instead of theme colors.
+- Tapping the version copies it. `ClipEntry` has no common constructor, so `utils/compose/plainTextClipEntry` is `expect`/`actual`.
+- Send feedback composes an email whose subject and body carry the app version and `DeviceInfo.description`. On iOS, `LinkOpener.email` builds a `mailto:` URL and escapes the query values with `percentEncoded`.
+- `drawable/myself.jpg` is a square crop of the developer's face, shown as a round avatar.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

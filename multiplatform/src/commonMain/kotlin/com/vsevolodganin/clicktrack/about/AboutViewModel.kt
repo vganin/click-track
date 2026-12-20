@@ -7,6 +7,10 @@ interface AboutViewModel {
 
     fun onBackClick()
 
+    fun onRateClick()
+
+    fun onFeedbackClick()
+
     fun onHomeClick()
 
     fun onTwitterClick()

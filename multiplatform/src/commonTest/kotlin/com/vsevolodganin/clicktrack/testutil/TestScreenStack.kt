@@ -16,6 +16,10 @@ private val stubViewModel = ScreenViewModel.About(
 
         override fun onBackClick() = Unit
 
+        override fun onRateClick() = Unit
+
+        override fun onFeedbackClick() = Unit
+
         override fun onHomeClick() = Unit
 
         override fun onTwitterClick() = Unit
