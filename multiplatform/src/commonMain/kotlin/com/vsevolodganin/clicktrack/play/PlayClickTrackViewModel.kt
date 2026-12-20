@@ -7,15 +7,17 @@ interface PlayClickTrackViewModel {
 
     fun onBackClick()
 
-    fun onTogglePlayStop()
-
     fun onTogglePlayPause()
 
-    fun onTogglePlayTrackingMode()
+    fun onStopClick()
 
-    fun onProgressDragStart()
+    fun onPreviousCueClick()
 
-    fun onProgressDrop(progress: Double)
+    fun onNextCueClick()
+
+    fun onSeek(progress: Double)
+
+    fun onToggleLoop()
 
     fun onEditClick()
 

@@ -4,8 +4,11 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.export.ExportWorkLauncher
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
-import com.vsevolodganin.clicktrack.model.DefaultCue
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
@@ -13,12 +16,12 @@ import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess.Call
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
-import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -41,11 +44,17 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
     private val componentContext = TestComponentContext()
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
-    private val clickTrack = ClickTrack("Track", listOf(DefaultCue), loop = false)
+    private val clickTrack = ClickTrack(
+        name = "Track",
+        cues = listOf(
+            Cue(bpm = 60.bpm, timeSignature = TimeSignature(4, 4), duration = CueDuration.Measures(1)),
+            Cue(bpm = 60.bpm, timeSignature = TimeSignature(4, 4), duration = CueDuration.Measures(1)),
+        ),
+        loop = false,
+    )
     private val id = repository.insert(clickTrack)
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(id)))
     private val player = FakePlayerServiceAccess()
-    private val preferences = TestUserPreferences().repository
     private val exportWorkLauncher = RecordingExportWorkLauncher()
 
     private fun viewModel(context: TestComponentContext = componentContext) = PlayClickTrackViewModelImpl(
@@ -54,14 +63,13 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         navigation = navigation.navigation,
         clickTrackRepository = repository,
         playerServiceAccess = player,
-        userPreferences = preferences,
         exportWorkLauncher = exportWorkLauncher,
     )
 
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
 
-    private fun playing(isPaused: Boolean = false) {
-        player.playbackState.value = PlaybackState(id, PlayProgress(1.seconds, isPaused = isPaused))
+    private fun playing(isPaused: Boolean = false, position: Duration = 1.seconds) {
+        player.playbackState.value = PlaybackState(id, PlayProgress(position, isPaused = isPaused))
     }
 
     @Test
@@ -72,7 +80,6 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(clickTrack, state.clickTrack.value)
         assertNull(state.playProgress)
-        assertEquals(true, state.playTrackingMode)
     }
 
     @Test
@@ -94,22 +101,12 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given stopped click track when toggling play stop then it starts`() = runTest {
+    fun `given stopped click track when toggling play pause then it starts`() = runTest {
         val viewModel = readyViewModel()
 
-        viewModel.onTogglePlayStop()
+        viewModel.onTogglePlayPause()
 
         assertEquals(listOf<Call>(Call.Start(id, null, null)), player.calls)
-    }
-
-    @Test
-    fun `given playing click track when toggling play stop then it stops`() = runTest {
-        playing()
-        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
-
-        viewModel.onTogglePlayStop()
-
-        assertEquals(listOf<Call>(Call.Stop), player.calls)
     }
 
     @Test
@@ -133,40 +130,89 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given tracking mode enabled when toggling it then it is disabled`() = runTest {
-        val viewModel = readyViewModel()
-
-        viewModel.onTogglePlayTrackingMode()
-
-        viewModel.state.awaitValue { it?.playTrackingMode == false }
-    }
-
-    @Test
-    fun `given click track when progress drag starts then playback pauses`() {
-        val viewModel = viewModel()
-
-        viewModel.onProgressDragStart()
-
-        assertEquals(listOf<Call>(Call.Pause), player.calls)
-    }
-
-    @Test
-    fun `given playing click track when progress is dropped then playback restarts from it`() = runTest {
+    fun `given playing click track when stop is clicked then it stops`() = runTest {
         playing()
         val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
 
-        viewModel.onProgressDrop(0.5)
+        viewModel.onStopClick()
+
+        assertEquals(listOf<Call>(Call.Stop), player.calls)
+    }
+
+    @Test
+    fun `given first cue playing when next cue is clicked then playback starts from second cue`() = runTest {
+        playing(isPaused = true)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
+
+        viewModel.onNextCueClick()
 
         assertEquals(listOf<Call>(Call.Start(id, 0.5, null)), player.calls)
     }
 
     @Test
-    fun `given stopped click track when progress is dropped then nothing is started`() = runTest {
-        val viewModel = readyViewModel()
+    fun `given last cue playing when next cue is clicked then nothing is started`() = runTest {
+        playing(isPaused = true, position = 5.seconds)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
 
-        viewModel.onProgressDrop(0.5)
+        viewModel.onNextCueClick()
 
         assertEquals(emptyList(), player.calls)
+    }
+
+    @Test
+    fun `given start of second cue playing when previous cue is clicked then playback starts from first cue`() = runTest {
+        playing(isPaused = true, position = 5.seconds)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
+
+        viewModel.onPreviousCueClick()
+
+        assertEquals(listOf<Call>(Call.Start(id, 0.0, null)), player.calls)
+    }
+
+    @Test
+    fun `given middle of second cue playing when previous cue is clicked then second cue restarts`() = runTest {
+        playing(isPaused = true, position = 7.seconds)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
+
+        viewModel.onPreviousCueClick()
+
+        assertEquals(listOf<Call>(Call.Start(id, 0.5, null)), player.calls)
+    }
+
+    @Test
+    fun `given stopped click track when previous cue is clicked then nothing is started`() = runTest {
+        val viewModel = readyViewModel()
+
+        viewModel.onPreviousCueClick()
+
+        assertEquals(emptyList(), player.calls)
+    }
+
+    @Test
+    fun `given click track when seeking then playback starts from that point`() = runTest {
+        val viewModel = readyViewModel()
+
+        viewModel.onSeek(0.25)
+
+        assertEquals(listOf<Call>(Call.Start(id, 0.25, null)), player.calls)
+    }
+
+    @Test
+    fun `given click track when seeking past the end then progress is clamped`() = runTest {
+        val viewModel = readyViewModel()
+
+        viewModel.onSeek(1.5)
+
+        assertEquals(listOf<Call>(Call.Start(id, 1.0, null)), player.calls)
+    }
+
+    @Test
+    fun `given click track without loop when toggling loop then it loops`() = runTest {
+        val viewModel = readyViewModel()
+
+        viewModel.onToggleLoop()
+
+        viewModel.state.awaitValue { it?.clickTrack?.value?.loop == true }
     }
 
     @Test

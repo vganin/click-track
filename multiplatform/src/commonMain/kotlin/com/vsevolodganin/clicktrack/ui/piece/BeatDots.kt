@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
@@ -34,22 +35,27 @@ import kotlin.math.floor
 const val MAX_BEAT_DOTS = 12
 
 @Composable
-fun BeatDots(accents: List<BeatAccent>, activeBeat: Int?, modifier: Modifier = Modifier) {
+fun BeatDots(
+    accents: List<BeatAccent>,
+    activeBeat: Int?,
+    modifier: Modifier = Modifier,
+    dotSize: Dp = 10.dp,
+) {
     Row(
         modifier = modifier
-            .height(10.dp)
+            .height(dotSize)
             .clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(dotSize / 2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         accents.take(MAX_BEAT_DOTS).forEachIndexed { index, accent ->
-            BeatDot(accent = accent, isActive = activeBeat == index)
+            BeatDot(accent = accent, isActive = activeBeat == index, size = dotSize)
         }
     }
 }
 
 @Composable
-private fun BeatDot(accent: BeatAccent, isActive: Boolean) {
+private fun BeatDot(accent: BeatAccent, isActive: Boolean, size: Dp) {
     val colors = MaterialTheme.colorScheme
     val color by animateColorAsState(
         when (accent) {
@@ -60,11 +66,11 @@ private fun BeatDot(accent: BeatAccent, isActive: Boolean) {
     )
     val scale by animateFloatAsState(if (isActive) 1.3f else 1f)
     val shapeModifier = Modifier
-        .size(if (accent == BeatAccent.STRONG) 10.dp else 7.dp)
+        .size(if (accent == BeatAccent.STRONG) size else size * 0.7f)
         .scale(scale)
     Box(
         modifier = when (accent) {
-            BeatAccent.MUTED -> shapeModifier.border(1.5.dp, color, CircleShape)
+            BeatAccent.MUTED -> shapeModifier.border(size * 0.15f, color, CircleShape)
             else -> shapeModifier.background(color, CircleShape)
         },
     )
