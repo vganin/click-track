@@ -25,6 +25,16 @@ jobs:
         run: ./gradlew :checkAndroid
       - name: Build Android app
         run: ./gradlew :android-app:bundleRelease
+      - name: Build debug APK
+        run: |
+          ./gradlew :android-app:assembleDebug
+          cp android-app/build/outputs/apk/debug/*-debug.apk "$RUNNER_TEMP/click-track-debug.apk"
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/click-track-debug.apk
+          archive: false
+          if-no-files-found: error
       - name: Collect screenshot test report
         if: failure()
         env:
