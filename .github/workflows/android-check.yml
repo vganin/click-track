@@ -23,8 +23,6 @@ jobs:
           cache: 'gradle'
       - name: Check code
         run: ./gradlew :checkAndroid
-      - name: Build Android app
-        run: ./gradlew :android-app:bundleRelease
       - name: Build debug APK
         run: |
           ./gradlew :android-app:assembleDebug
