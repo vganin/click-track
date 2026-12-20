@@ -39,7 +39,7 @@ CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 re
 
 The check workflows (Android Check, iOS Check, Lint) cancel superseded runs only on pull requests. Runs on master and manual runs are grouped by `github.run_id`, so every push to master gets checked. `cancel-in-progress: false` alone wouldn't do this: a concurrency group holds at most one pending run, and a newer run replaces it.
 
-Android Check also builds the debug APK and uploads it as the artifact `click-track-debug.apk` on every run. It uses `upload-artifact`'s `archive: false`, so the artifact is the bare APK rather than a zip, and the artifact takes the file's name (the `name` input is ignored); the workflow copies the APK (built as `click-track-vX.Y.Z-debug.apk` because of `archivesName`) to that name first.
+Android Check also builds the debug APK and uploads it on every run with `upload-artifact`'s `archive: false`, so the artifact is the bare APK rather than a zip. Such an artifact takes the file's name (the `name` input is ignored), here `click-track-vX.Y.Z-debug.apk` from `archivesName`.
 
 The Coverage workflow publishes the Kover HTML report to GitHub Pages on every push to master. The report and the Pages deployment are separate jobs. Right after an upload, `deploy-pages` sometimes finds no `github-pages` artifact, because the artifact list lags behind. So the deploy job retries once after 30 seconds. Re-run only the failed deploy job, not the whole workflow: each attempt of the report job uploads another `github-pages` artifact to the same run, and `deploy-pages` fails when it finds more than one.
 
