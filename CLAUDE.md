@@ -37,6 +37,8 @@ Swift packages are imported with Kotlin's SwiftPM import (Alpha, Kotlin 2.5+), d
 
 CI builds iOS with Xcode 27.2 on the `xcode-27` GitHub runner image. Xcode 27 refuses deployment targets below iOS 15. `swiftPMDependencies` sets `iosMinimumDeploymentTarget` to 15.0, which the generated packages declare as their platform.
 
+Android Check uploads the debug APK as the `debug-apk` artifact, kept for 14 days. Each runner generates its own debug keystore, so an APK from one run can't update an install from another; uninstall first.
+
 The check workflows (Android Check, iOS Check, Lint) cancel superseded runs only on pull requests. Runs on master and manual runs are grouped by `github.run_id`, so every push to master gets checked. `cancel-in-progress: false` alone wouldn't do this: a concurrency group holds at most one pending run, and a newer run replaces it.
 
 The Coverage workflow publishes the Kover HTML report to GitHub Pages on every push to master. The report and the Pages deployment are separate jobs. Right after an upload, `deploy-pages` sometimes finds no `github-pages` artifact, because the artifact list lags behind. So the deploy job retries once after 30 seconds. Re-run only the failed deploy job, not the whole workflow: each attempt of the report job uploads another `github-pages` artifact to the same run, and `deploy-pages` fails when it finds more than one.
