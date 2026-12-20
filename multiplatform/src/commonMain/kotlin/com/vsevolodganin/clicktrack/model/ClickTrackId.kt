@@ -11,6 +11,6 @@ sealed interface ClickTrackId : PlayableId {
         object Metronome : Builtin
 
         @Serializable
-        class ClickSoundsTest(val soundsId: ClickSoundsId) : Builtin
+        class ClickSoundsTest(val soundsId: ClickSoundsId, val loop: Boolean = true) : Builtin
     }
 }

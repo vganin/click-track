@@ -7,6 +7,8 @@ import com.vsevolodganin.clicktrack.utils.resampler.MultiChannelResampler
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 @AssistedInject
 class PrimitiveAudioMonoRenderer(
@@ -19,6 +21,7 @@ class PrimitiveAudioMonoRenderer(
     }
 
     private val preparedSamples = mutableMapOf<ClickSoundSource, AudioData?>()
+    private val decodedFiles = mutableMapOf<String, PrimitiveFloatAudioData?>()
 
     fun renderToMonoSamples(events: Sequence<PlayerEvent>, soundSourceProvider: SoundSourceProvider): Sequence<Float> {
         return events
@@ -55,17 +58,25 @@ class PrimitiveAudioMonoRenderer(
 
     private fun getAudioData(soundSource: ClickSoundSource): AudioData? {
         return preparedSamples.getOrPut(soundSource) {
-            val audioData = primitiveAudioProvider.get(soundSource) ?: return@getOrPut null
+            val audioData = decodedFiles.getOrPut(soundSource.uri) { primitiveAudioProvider.get(ClickSoundSource(soundSource.uri)) }
+                ?: return@getOrPut null
+            val resampled = MultiChannelResampler(
+                channelCount = audioData.channelCount,
+                inputRate = pitchedSampleRate(audioData.sampleRate, soundSource.pitch),
+                outputRate = targetSampleRate,
+                quality = MultiChannelResampler.Quality.Medium,
+            ).resample(audioData.samples)
+            val volume = soundSource.volume.coerceIn(ClickSoundSource.VOLUME_RANGE)
             AudioData(
-                samples = MultiChannelResampler(
-                    channelCount = audioData.channelCount,
-                    inputRate = audioData.sampleRate,
-                    outputRate = targetSampleRate,
-                    quality = MultiChannelResampler.Quality.Medium,
-                ).resample(audioData.samples),
+                samples = if (volume == 1f) resampled else FloatArray(resampled.size) { resampled[it] * volume },
                 channelCount = audioData.channelCount,
             )
         }
+    }
+
+    private fun pitchedSampleRate(sampleRate: Int, pitch: Int): Int {
+        val semitones = pitch.coerceIn(ClickSoundSource.PITCH_RANGE)
+        return (sampleRate * 2.0.pow(semitones / 12.0)).roundToInt()
     }
 
     private class AudioData(

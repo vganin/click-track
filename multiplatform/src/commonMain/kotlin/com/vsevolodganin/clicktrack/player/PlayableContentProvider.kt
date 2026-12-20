@@ -16,7 +16,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 @SingleIn(PlayerServiceScope::class)
@@ -32,7 +31,12 @@ class PlayableContentProvider(
                 clickTrackRepository.getById(id).map { it?.value }
             }
             is ClickTrackId.Builtin.ClickSoundsTest -> {
-                flowOf(soundTestClickTrack())
+                combine(
+                    userPreferences.metronomeBpm.flow,
+                    userPreferences.metronomeTimeSignature.flow,
+                ) { bpm, timeSignature ->
+                    soundTestClickTrack(bpm = bpm, timeSignature = timeSignature, loop = id.loop)
+                }
             }
             is ClickTrackId.Builtin.Metronome -> {
                 combine(

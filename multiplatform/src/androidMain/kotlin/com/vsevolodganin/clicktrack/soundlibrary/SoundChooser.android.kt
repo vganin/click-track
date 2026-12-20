@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.appcompat.app.AppCompatActivity
 import com.arkivanov.essenty.statekeeper.StateKeeperOwner
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
-import com.vsevolodganin.clicktrack.model.ClickSoundSource
 import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
@@ -43,7 +42,7 @@ actual class SoundChooser(
         if (uri != null && request != null) {
             obtainPersistentPermissions(uri)
             pendingRequestState.value = null
-            clickSoundsRepository.update(request.id, request.type, ClickSoundSource(uri.toString()))
+            clickSoundsRepository.updateFile(request.id, request.type, uri.toString())
         }
     }
 

@@ -73,7 +73,7 @@ class ClickSoundsRepositoryTest {
     fun `given stored sounds when updating weak beat then only weak beat changes`() = runTest {
         repository.insert(sounds)
 
-        repository.update(id, ClickSoundType.WEAK, ClickSoundSource("weak"))
+        repository.updateFile(id, ClickSoundType.WEAK, "weak")
 
         assertEquals(ClickSounds(ClickSoundSource("strong"), ClickSoundSource("weak")), repository.getById(id).first()?.value)
     }
@@ -82,7 +82,7 @@ class ClickSoundsRepositoryTest {
     fun `given stored sounds when updating strong beat then only strong beat changes`() = runTest {
         repository.insert(otherSounds)
 
-        repository.update(id, ClickSoundType.STRONG, ClickSoundSource("strong"))
+        repository.updateFile(id, ClickSoundType.STRONG, "strong")
 
         assertEquals(ClickSounds(ClickSoundSource("strong"), ClickSoundSource("weak")), repository.getById(id).first()?.value)
     }
@@ -91,8 +91,58 @@ class ClickSoundsRepositoryTest {
     fun `given missing sounds when updating beat then nothing is stored`() = runTest {
         val missingId = ClickSoundsId.Database(5)
 
-        repository.update(missingId, ClickSoundType.WEAK, ClickSoundSource("weak"))
+        repository.updateFile(missingId, ClickSoundType.WEAK, "weak")
 
         assertEquals(emptyList(), repository.getAll().first())
+    }
+
+    @Test
+    fun `given sounds when inserting them then generated id is returned`() = runTest {
+        repository.insert(sounds)
+
+        val secondId = repository.insert(otherSounds)
+
+        assertEquals(otherSounds, repository.getById(secondId).first()?.value)
+    }
+
+    @Test
+    fun `given beat with volume and pitch when replacing its file then settings are kept`() = runTest {
+        repository.insert(ClickSounds(ClickSoundSource("strong", volume = 0.5f, pitch = 3), null))
+
+        repository.updateFile(id, ClickSoundType.STRONG, "replaced")
+
+        assertEquals(ClickSoundSource("replaced", volume = 0.5f, pitch = 3), repository.getById(id).first()?.value?.strongBeat)
+    }
+
+    @Test
+    fun `given weak beat reusing strong file when replacing strong file then weak beat follows`() = runTest {
+        repository.insert(ClickSounds(ClickSoundSource("strong"), ClickSoundSource("strong", volume = 0.6f)))
+
+        repository.updateFile(id, ClickSoundType.STRONG, "replaced")
+
+        assertEquals(
+            ClickSounds(ClickSoundSource("replaced"), ClickSoundSource("replaced", volume = 0.6f)),
+            repository.getById(id).first()?.value,
+        )
+    }
+
+    @Test
+    fun `given removed sounds when restoring them then they come back under the same id`() = runTest {
+        repository.insert(sounds)
+        val stored = repository.getById(id).first()!!
+        repository.remove(id)
+
+        repository.restore(stored)
+
+        assertEquals(stored, repository.getById(id).first())
+    }
+
+    @Test
+    fun `given stored sounds when transforming them then transformed value is stored`() = runTest {
+        repository.insert(sounds)
+
+        repository.update(id) { it.copy(name = "Kit") }
+
+        assertEquals("Kit", repository.getById(id).first()?.value?.name)
     }
 }

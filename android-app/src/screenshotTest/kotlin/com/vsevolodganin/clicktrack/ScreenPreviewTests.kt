@@ -12,6 +12,9 @@ import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.NewSoundEditorPreview
+import com.vsevolodganin.clicktrack.ui.screen.SoundEditorPreview
+import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryEmptyScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
 
@@ -54,6 +57,21 @@ fun SettingsScreen() = SettingsScreenPreview()
 @Preview(device = DEVICE)
 @Composable
 fun SoundLibraryScreen() = SoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SoundLibraryEmptyScreen() = SoundLibraryEmptyScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SoundEditorScreen() = SoundEditorPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun NewSoundEditorScreen() = NewSoundEditorPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -108,6 +126,21 @@ fun LandscapeSoundLibraryScreen() = SoundLibraryScreenPreview()
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE)
 @Composable
+fun LandscapeSoundLibraryEmptyScreen() = SoundLibraryEmptyScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSoundEditorScreen() = SoundEditorPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeNewSoundEditorScreen() = NewSoundEditorPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
 fun LandscapeTrainingScreen() = TrainingScreenPreview()
 
 @PreviewTest
@@ -158,6 +191,21 @@ fun DarkSoundLibraryScreen() = SoundLibraryScreenPreview()
 @PreviewTest
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
+fun DarkSoundLibraryEmptyScreen() = SoundLibraryEmptyScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSoundEditorScreen() = SoundEditorPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkNewSoundEditorScreen() = NewSoundEditorPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
 fun DarkTrainingScreen() = TrainingScreenPreview()
 
 @PreviewTest
@@ -204,6 +252,21 @@ fun DarkLandscapeSettingsScreen() = SettingsScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeSoundLibraryScreen() = SoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSoundLibraryEmptyScreen() = SoundLibraryEmptyScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSoundEditorScreen() = SoundEditorPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeNewSoundEditorScreen() = NewSoundEditorPreview()
 
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)

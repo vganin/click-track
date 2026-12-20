@@ -48,12 +48,24 @@ class PlayableContentProviderTest {
     }
 
     @Test
-    fun `given sounds test id when getting its flow then sound test click track is emitted`() = runTest {
+    fun `given sounds test id when getting its flow then looped bar at metronome tempo is emitted`() = runTest {
+        preferences.metronomeBpm.value = 90.bpm
+        preferences.metronomeTimeSignature.value = TimeSignature(3, 4)
         val id = ClickTrackId.Builtin.ClickSoundsTest(ClickSoundsId.Database(1))
 
-        val emitted = provider.clickTrackFlow(id).first()
+        val emitted = provider.clickTrackFlow(id).awaitValue { it?.cues?.single()?.bpm == 90.bpm }
 
-        assertEquals(soundTestClickTrack(), emitted)
+        assertEquals(soundTestClickTrack(90.bpm, TimeSignature(3, 4), loop = true), emitted)
+    }
+
+    @Test
+    fun `given single bar sounds test id when getting its flow then one bar without loop is emitted`() = runTest {
+        val id = ClickTrackId.Builtin.ClickSoundsTest(ClickSoundsId.Database(1), loop = false)
+
+        val emitted = assertNotNull(provider.clickTrackFlow(id).first())
+
+        assertEquals(false, emitted.loop)
+        assertEquals(CueDuration.Beats(4), emitted.cues.single().duration)
     }
 
     @Test

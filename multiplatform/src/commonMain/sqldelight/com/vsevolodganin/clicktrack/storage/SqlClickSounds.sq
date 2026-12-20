@@ -17,3 +17,9 @@ UPDATE ClickSounds SET serializedValue = ? WHERE id = ?;
 
 removeById:
 DELETE FROM ClickSounds WHERE id = ?;
+
+insertWithId:
+INSERT OR REPLACE INTO ClickSounds (id, serializedValue) VALUES (?, ?);
+
+lastInsertedId:
+SELECT last_insert_rowid();
