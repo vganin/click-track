@@ -1,8 +1,9 @@
-package com.vsevolodganin.clicktrack.ui.piece.soundlibrary
+package com.vsevolodganin.clicktrack.ui.piece
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,17 +22,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.interval
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.math.floor
 
 const val MAX_BEAT_DOTS = 12
 
 @Composable
-fun BeatDots(beatCount: Int, activeBeat: Int?, modifier: Modifier = Modifier) {
-    val dotCount = beatCount.coerceIn(1, MAX_BEAT_DOTS)
+fun BeatDots(accents: List<BeatAccent>, activeBeat: Int?, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .height(10.dp)
@@ -39,25 +42,32 @@ fun BeatDots(beatCount: Int, activeBeat: Int?, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        repeat(dotCount) { index ->
-            val isActive = activeBeat == index
-            val isStrong = index == 0
-            val color by animateColorAsState(
-                when {
-                    isActive && isStrong -> MaterialTheme.colorScheme.primary
-                    isActive -> MaterialTheme.colorScheme.onSurface
-                    else -> MaterialTheme.colorScheme.outlineVariant
-                },
-            )
-            val scale by animateFloatAsState(if (isActive) 1.3f else 1f)
-            Box(
-                modifier = Modifier
-                    .size(if (isStrong) 10.dp else 7.dp)
-                    .scale(scale)
-                    .background(color, CircleShape),
-            )
+        accents.take(MAX_BEAT_DOTS).forEachIndexed { index, accent ->
+            BeatDot(accent = accent, isActive = activeBeat == index)
         }
     }
+}
+
+@Composable
+private fun BeatDot(accent: BeatAccent, isActive: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val color by animateColorAsState(
+        when (accent) {
+            BeatAccent.STRONG -> colors.primary
+            BeatAccent.WEAK -> if (isActive) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.5f)
+            BeatAccent.MUTED -> if (isActive) colors.onSurface else colors.outline
+        },
+    )
+    val scale by animateFloatAsState(if (isActive) 1.3f else 1f)
+    val shapeModifier = Modifier
+        .size(if (accent == BeatAccent.STRONG) 10.dp else 7.dp)
+        .scale(scale)
+    Box(
+        modifier = when (accent) {
+            BeatAccent.MUTED -> shapeModifier.border(1.5.dp, color, CircleShape)
+            else -> shapeModifier.background(color, CircleShape)
+        },
+    )
 }
 
 @Composable
@@ -78,4 +88,13 @@ fun PlayProgress.activeBeat(bpm: BeatsPerMinute, beatCount: Int): Int? {
     val beats = realPosition / bpm.interval
     if (beats < 0) return null
     return floor(beats).toInt().mod(beatCount)
+}
+
+@Preview
+@Composable
+private fun BeatDotsPreview() = ClickTrackTheme {
+    BeatDots(
+        accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.MUTED, BeatAccent.WEAK),
+        activeBeat = 1,
+    )
 }

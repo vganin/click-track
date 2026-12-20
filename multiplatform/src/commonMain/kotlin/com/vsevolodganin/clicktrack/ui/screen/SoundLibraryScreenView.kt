@@ -63,7 +63,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,20 +93,24 @@ import clicktrack.multiplatform.generated.resources.sound_library_untitled
 import clicktrack.multiplatform.generated.resources.sound_library_user_header
 import clicktrack.multiplatform.generated.resources.sound_library_weak_beat
 import clicktrack.multiplatform.generated.resources.sound_library_weak_beat_slot
+import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.defaultBeatAccent
 import com.vsevolodganin.clicktrack.soundlibrary.BuiltinSoundsItem
 import com.vsevolodganin.clicktrack.soundlibrary.SoundEditorState
 import com.vsevolodganin.clicktrack.soundlibrary.SoundLibraryState
 import com.vsevolodganin.clicktrack.soundlibrary.SoundLibraryViewModel
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSlot
 import com.vsevolodganin.clicktrack.soundlibrary.UserSoundsItem
+import com.vsevolodganin.clicktrack.ui.piece.BeatDots
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
-import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.BeatDots
+import com.vsevolodganin.clicktrack.ui.piece.SectionLabel
+import com.vsevolodganin.clicktrack.ui.piece.rememberActiveBeat
 import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.PreviewButton
 import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.SlotLabel
 import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.SoundEditorActions
@@ -115,7 +118,6 @@ import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.SoundEditorView
 import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.SoundWaveform
 import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.displayName
 import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.icon
-import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.rememberActiveBeat
 import com.vsevolodganin.clicktrack.ui.piece.soundlibrary.slotColor
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.SwipeToDelete
@@ -204,7 +206,7 @@ private fun Library(viewModel: SoundLibraryViewModel, state: SoundLibraryState, 
             PreviewHint(state)
         }
         fullWidthItem(key = "builtin_header") {
-            SectionHeader(text = stringResource(Res.string.sound_library_builtin_header))
+            SectionLabel(text = stringResource(Res.string.sound_library_builtin_header))
         }
         items(items = state.builtinItems, key = { "builtin_${it.data.storageKey}" }) { item ->
             val activeBeat by rememberActiveBeat(
@@ -221,7 +223,7 @@ private fun Library(viewModel: SoundLibraryViewModel, state: SoundLibraryState, 
             )
         }
         fullWidthItem(key = "user_header") {
-            SectionHeader(
+            SectionLabel(
                 text = stringResource(Res.string.sound_library_user_header),
                 hint = if (state.userItems.isNotEmpty()) stringResource(Res.string.sound_library_swipe_hint) else null,
                 modifier = Modifier.padding(top = 12.dp),
@@ -255,6 +257,8 @@ private fun Library(viewModel: SoundLibraryViewModel, state: SoundLibraryState, 
     }
 }
 
+private fun previewAccents(beatCount: Int): List<BeatAccent> = List(beatCount.coerceAtLeast(1), ::defaultBeatAccent)
+
 private fun LazyGridScope.fullWidthItem(key: String, content: @Composable () -> Unit) {
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 }
@@ -280,28 +284,6 @@ private fun PreviewHint(state: SoundLibraryState) {
             Text(
                 text = stringResource(Res.string.sound_library_preview_hint, state.previewBpm.value.toString(), timeSignature),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionHeader(text: String, modifier: Modifier = Modifier, hint: String? = null) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (hint != null) {
-            Text(
-                text = hint,
-                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -375,7 +357,7 @@ private fun BuiltinTile(
                     modifier = Modifier.padding(end = 48.dp),
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                BeatDots(beatCount = beatCount, activeBeat = activeBeat)
+                BeatDots(accents = previewAccents(beatCount), activeBeat = activeBeat)
             }
             PreviewButton(
                 isPlaying = item.isPlaying,
@@ -424,7 +406,7 @@ private fun UserSoundsCard(
                 Spacer(modifier = Modifier.size(12.dp))
                 Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(text = name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BeatDots(beatCount = beatCount, activeBeat = activeBeat)
+                    BeatDots(accents = previewAccents(beatCount), activeBeat = activeBeat)
                 }
                 if (item.canPreview) {
                     PreviewButton(
