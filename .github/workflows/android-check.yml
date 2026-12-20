@@ -23,8 +23,14 @@ jobs:
           cache: 'gradle'
       - name: Check code
         run: ./gradlew :checkAndroid
-      - name: Build Android app
-        run: ./gradlew :android-app:bundleRelease
+      - name: Build debug APK
+        run: ./gradlew :android-app:assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: android-app/build/outputs/apk/debug/*.apk
+          archive: false
+          if-no-files-found: error
       - name: Collect screenshot test report
         if: failure()
         env:
