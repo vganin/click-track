@@ -76,7 +76,6 @@ import clicktrack.multiplatform.generated.resources.about_developer_role
 import clicktrack.multiplatform.generated.resources.about_email
 import clicktrack.multiplatform.generated.resources.about_feedback
 import clicktrack.multiplatform.generated.resources.about_feedback_description
-import clicktrack.multiplatform.generated.resources.about_footer
 import clicktrack.multiplatform.generated.resources.about_logo_developer_name
 import clicktrack.multiplatform.generated.resources.about_logo_role
 import clicktrack.multiplatform.generated.resources.about_rate
@@ -302,14 +301,6 @@ private fun Sections(viewModel: AboutViewModel) {
                 )
             }
         }
-
-        Text(
-            text = stringResource(Res.string.about_footer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
