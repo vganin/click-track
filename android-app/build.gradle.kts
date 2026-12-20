@@ -32,6 +32,13 @@ android {
     }
 
     signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+
         if (keystorePropertiesFile.exists()) {
             create("release") {
                 storeFile = keystoreProperties["releaseStoreFile"]?.let(::file)
