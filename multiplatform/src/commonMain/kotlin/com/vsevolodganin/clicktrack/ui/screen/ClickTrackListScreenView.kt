@@ -71,8 +71,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -129,7 +127,8 @@ import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBar
 import com.vsevolodganin.clicktrack.ui.piece.MetronomeShortcut
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
-import com.vsevolodganin.clicktrack.ui.piece.TempoStaircase
+import com.vsevolodganin.clicktrack.ui.piece.TempoMap
+import com.vsevolodganin.clicktrack.ui.piece.TempoMapDefaults
 import com.vsevolodganin.clicktrack.ui.piece.rememberLivePlayPosition
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_2
@@ -394,10 +393,8 @@ private fun ClickTrackCard(
                 ItemMenu(clickTrack, actions)
             }
 
-            TempoStaircase(
-                summary = summary,
-                baseColor = colors.staircase,
-                playedColor = colors.staircasePlayed,
+            TempoMap(
+                segments = summary.tempoMapSegments,
                 playedFraction = { position.value?.let(summary::progressFractionAt) },
                 modifier = Modifier
                     .padding(end = 12.dp)
@@ -455,7 +452,6 @@ private fun MenuItem(
 
 @Composable
 private fun EmptyState(onCreateClick: () -> Unit, onMetronomeClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = ListColors.current()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -475,7 +471,10 @@ private fun EmptyState(onCreateClick: () -> Unit, onMetronomeClick: () -> Unit, 
                     modifier = Modifier
                         .weight(weight)
                         .height(64.dp * height)
-                        .background(if (highlighted) MaterialTheme.colorScheme.primary else colors.staircase, RoundedCornerShape(4.dp)),
+                        .background(
+                            if (highlighted) MaterialTheme.colorScheme.primary else TempoMapDefaults.baseColor(),
+                            RoundedCornerShape(4.dp),
+                        ),
                 )
             }
         }
@@ -495,7 +494,7 @@ private fun EmptyState(onCreateClick: () -> Unit, onMetronomeClick: () -> Unit, 
             Text(stringResource(Res.string.click_track_list_empty_create))
         }
         TextButton(onClick = onMetronomeClick) {
-            Text(stringResource(Res.string.click_track_list_empty_metronome), color = colors.staircasePlayed)
+            Text(stringResource(Res.string.click_track_list_empty_metronome))
         }
     }
 }
@@ -690,21 +689,13 @@ private class ListActions(
 }
 
 private class ListColors(
-    val staircase: Color,
-    val staircasePlayed: Color,
     val idlePlayButton: Color,
 ) {
     companion object {
         @Composable
-        fun current(): ListColors {
-            val scheme = MaterialTheme.colorScheme
-            val isDark = scheme.background.luminance() < 0.5f
-            return ListColors(
-                staircase = scheme.onSurface.copy(alpha = if (isDark) 0.2f else 0.14f),
-                staircasePlayed = if (isDark) lerp(scheme.primary, Color.White, 0.35f) else scheme.primary,
-                idlePlayButton = scheme.onSurface.copy(alpha = 0.08f),
-            )
-        }
+        fun current(): ListColors = ListColors(
+            idlePlayButton = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+        )
     }
 }
 

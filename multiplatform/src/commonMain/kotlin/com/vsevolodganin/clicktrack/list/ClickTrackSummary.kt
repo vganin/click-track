@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.list
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.ui.piece.TempoMapSegment
 import com.vsevolodganin.clicktrack.utils.time.rem
 import kotlin.time.Duration
 
@@ -15,6 +16,7 @@ data class ClickTrackSummary(
 ) {
     val cueCount: Int get() = segments.size
     val hasMixedTimeSignatures: Boolean get() = timeSignature == null && segments.isNotEmpty()
+    val tempoMapSegments: List<TempoMapSegment> get() = segments.map { TempoMapSegment(it.duration, it.bpm) }
 
     fun segmentIndexAt(position: Duration): Int? {
         if (segments.isEmpty()) return null

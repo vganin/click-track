@@ -98,7 +98,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
 
 **Click track list (home screen).**
-- Track cards show a summary from `list/ClickTrackSummary` (length, tempo range, cue count, meter or "mixed meter") and a tempo staircase (`ui/piece/TempoStaircase`): one bar per cue, its width set by duration and its height by BPM. During playback the played part is drawn in the accent colour.
+- Track cards show a summary from `list/ClickTrackSummary` (length, tempo range, cue count, meter or "mixed meter") and a tempo map (`ui/piece/TempoMap`, shared with other screens): one bar per cue, its width set by duration and its height by BPM. During playback the played part is drawn in the accent colour.
 - A metronome shortcut card sits above the tracks. Its mode (`MetronomeShortcutMode`: expanded, collapsed or hidden) is stored in `UserPreferencesRepository.metronomeShortcut` and also toggled by "Metronome on home screen" in Settings. It reads and writes the same preferences as the metronome screen, so tempo changes made on either screen show on both.
 - The list's `PlaybackState` keeps only database click tracks and the metronome. The now-playing bar at the bottom shows those two kinds of playback; others (polyrhythms, sound tests) don't appear there.
 - Deleting a track removes it right away. The snackbar's Undo inserts the track again under a new id and restores its position with `updateOrdering`. Duplicate inserts the copy right after the original the same way.
