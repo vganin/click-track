@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.AudioOffsetCalibrationScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
@@ -214,6 +215,26 @@ fun DarkLandscapeTrainingScreen() = TrainingScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun AudioOffsetCalibrationScreen() = AudioOffsetCalibrationScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeAudioOffsetCalibrationScreen() = AudioOffsetCalibrationScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkAudioOffsetCalibrationScreen() = AudioOffsetCalibrationScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeAudioOffsetCalibrationScreen() = AudioOffsetCalibrationScreenPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 

@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.grabIf
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
@@ -51,6 +52,7 @@ class Player(
     private val clickSoundsRepository: ClickSoundsRepository,
     private val playableContentProvider: PlayableContentProvider,
     private val userSelectedSounds: UserSelectedSounds,
+    private val userPreferences: UserPreferencesRepository,
     latencyTracker: LatencyTracker,
     private val logger: Logger,
 ) {
@@ -132,13 +134,17 @@ class Player(
             }
 
             val currentPlayback = playbackState.value
-            val progress = atProgress
-                ?: grabIf(id == currentPlayback?.id) { currentPlayback?.realProgress }
-                ?: 0.0
+            val progress = (
+                atProgress
+                    ?: grabIf(id == currentPlayback?.id) { currentPlayback?.realProgress }
+                    ?: 0.0
+                ).coerceAtLeast(0.0)
             val startAt = duration * progress
+            val countInBars = if (id is ClickTrackId.Database && progress == 0.0) userPreferences.countInBars.value else 0
 
             clickTrack.play(
                 startAt = startAt,
+                countInBars = countInBars,
                 reportProgress = {
                     playbackState.value = InternalPlaybackState(
                         id = id,
@@ -186,12 +192,15 @@ class Player(
     private val externalPlaybackState = combine(
         playbackState,
         pausedState,
-        latencyTracker.latencyState
-            .map { LATENCY_RESOLUTION * (it / LATENCY_RESOLUTION).toInt() }
-            .distinctUntilChanged(),
+        combine(
+            latencyTracker.latencyState
+                .map { LATENCY_RESOLUTION * (it / LATENCY_RESOLUTION).toInt() }
+                .distinctUntilChanged(),
+            userPreferences.visualOffset.flow,
+        ) { latency, visualOffset -> latency + visualOffset },
     ) { internalPlaybackState, isPaused, latency -> Triple(internalPlaybackState, isPaused, latency) }
         .mapLatest { (internalPlaybackState, isPaused, latency) ->
-            if (!isPaused) {
+            if (!isPaused && latency.isPositive()) {
                 delay(latency)
             }
 
@@ -207,18 +216,25 @@ class Player(
         }
         .shareIn(GlobalScope, SharingStarted.Eagerly, 1)
 
-    private suspend fun ClickTrack.play(startAt: Duration, reportProgress: (Duration) -> Unit, soundSourceProvider: SoundSourceProvider) {
+    private suspend fun ClickTrack.play(
+        startAt: Duration,
+        countInBars: Int,
+        reportProgress: (Duration) -> Unit,
+        soundSourceProvider: SoundSourceProvider,
+    ) {
         val durationInTime = durationInTime
         val startingAt = if (startAt >= durationInTime) {
             if (loop) Duration.ZERO else return
         } else {
             startAt
         }
+        val countIn = if (startingAt == Duration.ZERO) countInPlayerEvents(countInBars).toList() else emptyList()
+        val countInDuration = countIn.fold(Duration.ZERO) { acc, event -> acc + event.duration }
 
         primitiveAudioPlayer.play(
-            startingAt = startingAt,
+            startingAt = startingAt - countInDuration,
             singleIterationDuration = durationInTime,
-            playerEvents = toPlayerEvents()
+            playerEvents = countIn.asSequence() + toPlayerEvents()
                 .loop(loop)
                 .startingAt(startingAt),
             reportProgress = reportProgress,

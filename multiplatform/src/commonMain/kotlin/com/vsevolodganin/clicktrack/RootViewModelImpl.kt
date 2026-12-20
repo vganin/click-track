@@ -7,6 +7,7 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigation
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
+import com.vsevolodganin.clicktrack.feedback.PlaybackFeedback
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -28,11 +29,13 @@ class RootViewModelImpl(
     private val drawerNavigation: DrawerNavigation,
     private val screenStackNavigation: ScreenStackNavigation,
     private val screenStackState: ScreenStackState,
+    private val feedback: PlaybackFeedback,
 ) : RootViewModel, ComponentContext by componentContext {
     private val scope = coroutineScope()
 
     override val drawer get() = drawerViewModel
     override val screens get() = screenStackState
+    override val playbackFeedback get() = feedback
 
     init {
         // Order is important: latter takes higher precedence

@@ -273,4 +273,13 @@ class MetronomeViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(true, recreated.state.value?.areOptionsExpanded)
     }
+
+    @Test
+    fun `given tempo step preference when creating view model then state exposes it`() = runTest {
+        preferences.tempoStep.value = TempoStep.FIVE
+
+        val viewModel = viewModel()
+
+        viewModel.state.awaitValue { it?.tempoStep == TempoStep.FIVE }
+    }
 }

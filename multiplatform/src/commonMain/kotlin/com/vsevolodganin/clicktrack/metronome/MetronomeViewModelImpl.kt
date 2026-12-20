@@ -65,7 +65,8 @@ class MetronomeViewModelImpl(
             areOptionsExpanded,
             settings,
             playerServiceAccess.playbackState(),
-        ) { areOptionsExpanded, settings, playbackState ->
+            userPreferences.tempoStep.flow,
+        ) { areOptionsExpanded, settings, playbackState, tempoStep ->
             val isPlaying = playbackState?.id is ClickTrackId.Builtin.Metronome
             MetronomeState(
                 bpm = settings.bpm,
@@ -76,6 +77,7 @@ class MetronomeViewModelImpl(
                 areOptionsExpanded = areOptionsExpanded,
                 accents = settings.accents.fittedTo(settings.timeSignature.noteCount),
                 canReset = !settings.isDefault(),
+                tempoStep = tempoStep,
             )
         }.stateIn(scope, SharingStarted.Eagerly, initialState)
 

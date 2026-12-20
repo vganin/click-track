@@ -5,6 +5,7 @@ import com.arkivanov.decompose.router.stack.pop
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
 import com.vsevolodganin.clicktrack.common.LinkOpener
+import com.vsevolodganin.clicktrack.common.ProjectLinks
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -32,21 +33,13 @@ class AboutViewModelImpl(
 
     override fun onBackClick() = navigation.pop()
 
-    override fun onHomeClick() = linkOpener.url(HOME_PAGE)
+    override fun onHomeClick() = linkOpener.url(ProjectLinks.HOME_PAGE)
 
-    override fun onTwitterClick() = linkOpener.url(TWITTER)
+    override fun onTwitterClick() = linkOpener.url(ProjectLinks.TWITTER)
 
-    override fun onEmailClick() = linkOpener.email(EMAIL)
+    override fun onEmailClick() = linkOpener.email(ProjectLinks.EMAIL)
 
-    override fun onArtstationClick() = linkOpener.url(ARTSTATION)
+    override fun onArtstationClick() = linkOpener.url(ProjectLinks.ARTSTATION)
 
-    override fun onProjectLinkClick() = linkOpener.url(GITHUB_PROJECT)
-
-    private companion object Const {
-        const val EMAIL = "contact@vsevolodganin.com"
-        const val HOME_PAGE = "https://vsevolodganin.com"
-        const val TWITTER = "https://twitter.com/vsga_dev"
-        const val ARTSTATION = "https://varvara_furu.artstation.com"
-        const val GITHUB_PROJECT = "https://github.com/vganin/click-track"
-    }
+    override fun onProjectLinkClick() = linkOpener.url(ProjectLinks.GITHUB_PROJECT)
 }

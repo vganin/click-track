@@ -89,6 +89,7 @@ class DrawerViewModelImpl(
             ScreenConfiguration.ClickTrackList,
             is ScreenConfiguration.EditClickTrack,
             is ScreenConfiguration.PlayClickTrack,
+            ScreenConfiguration.AudioOffsetCalibration,
             -> null
         }
     }

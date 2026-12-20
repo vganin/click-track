@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -87,6 +88,7 @@ class PlayerTest : PlatformTest() {
         clickSoundsRepository = clickSoundsRepository,
         playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver()),
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
+        userPreferences = preferences,
         latencyTracker = latencyTracker,
         logger = logger,
     )
@@ -279,5 +281,58 @@ class PlayerTest : PlatformTest() {
 
         calls.awaitValue { it.size == 2 }
         assertTrue(calls.value[1].startingAt >= 2.seconds)
+    }
+
+    @Test
+    fun `given count in when playing stored click track from start then count in precedes it`() = runTest {
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack)
+
+        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+
+        val call = calls.value.single()
+        assertEquals((-4).seconds, call.startingAt)
+        assertEquals(4.seconds, call.singleIterationDuration)
+        assertEquals(
+            listOf(ClickSoundType.STRONG, ClickSoundType.WEAK, ClickSoundType.WEAK, ClickSoundType.WEAK),
+            call.events.take(4).map {
+                it.soundType
+            }.toList(),
+        )
+        assertEquals(9, call.events.count())
+    }
+
+    @Test
+    fun `given count in when playing stored click track from half progress then there is no count in`() = runTest {
+        preferences.countInBars.value = 2
+        val id = clickTrackRepository.insert(clickTrack)
+
+        player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null)))
+
+        assertEquals(2.seconds, calls.value.single().startingAt)
+    }
+
+    @Test
+    fun `given count in when playing metronome then there is no count in`() = runTest {
+        preferences.countInBars.value = 2
+        suspendPlayback = true
+
+        backgroundScope.launch(Dispatchers.Default) {
+            player.play(flowOf(Player.Input(ClickTrackId.Builtin.Metronome, startAtProgress = null, soundsId = null)))
+        }
+
+        assertEquals(Duration.ZERO, calls.awaitValue { it.isNotEmpty() }.single().startingAt)
+    }
+
+    @Test
+    fun `given visual offset when click track plays then reported position lags behind`() = runTest {
+        suspendPlayback = true
+        preferences.visualOffset.value = (-10).seconds
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null))) }
+
+        val state = player.playbackState().awaitValue { it != null }!!
+        assertTrue(state.progress.signedPosition >= 9.seconds)
     }
 }

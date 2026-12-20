@@ -31,4 +31,7 @@ sealed interface ScreenConfiguration {
 
     @Serializable
     object Polyrhythms : ScreenConfiguration
+
+    @Serializable
+    object AudioOffsetCalibration : ScreenConfiguration
 }

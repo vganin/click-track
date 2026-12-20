@@ -53,7 +53,6 @@ import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.AnimatableFloat
 import com.vsevolodganin.clicktrack.utils.compose.AnimatableRect
-import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
 import com.vsevolodganin.clicktrack.utils.compose.detectTransformGesturesWithEndCallbacks
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -122,12 +121,6 @@ fun ClickTrackView(
 
         val transformedAndPixelAlignedMarks = remember(marks, translateX, scaleX) {
             marks.map { mark -> mark.copy(x = mark.x.transformXAndPixelAlign()) }
-        }
-
-        // Wakelock on playing
-        // FIXME: Should be im model layer
-        if (progress != null) {
-            KeepScreenOn()
         }
 
         Canvas(

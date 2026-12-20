@@ -2,6 +2,8 @@ package com.vsevolodganin.clicktrack
 
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigationImpl
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModelImpl
+import com.vsevolodganin.clicktrack.feedback.BeatFeedbackEvent
+import com.vsevolodganin.clicktrack.feedback.PlaybackFeedback
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
@@ -11,6 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 class RootViewModelImplTest {
     private val componentContext = TestComponentContext()
@@ -30,6 +34,10 @@ class RootViewModelImplTest {
         drawerNavigation = drawerNavigation,
         screenStackNavigation = navigation.navigation,
         screenStackState = screenStack,
+        feedback = object : PlaybackFeedback {
+            override val keepScreenOn: Flow<Boolean> = emptyFlow()
+            override val beats: Flow<BeatFeedbackEvent> = emptyFlow()
+        },
     )
 
     @Test

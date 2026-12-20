@@ -113,6 +113,7 @@ class PlayerServiceAccessImpl(
     private fun nowPlayingTitle(id: PlayableId): Flow<String?> {
         return when (id) {
             is ClickTrackId.Builtin.ClickSoundsTest -> flowOf(null)
+            ClickTrackId.Builtin.Calibration -> flowOf(null)
             is ClickTrackId -> playableContentProvider.clickTrackFlow(id)
                 .filterNotNull()
                 .map { it.name }

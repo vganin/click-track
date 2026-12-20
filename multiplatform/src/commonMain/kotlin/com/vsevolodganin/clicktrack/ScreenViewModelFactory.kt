@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack
 
 import com.arkivanov.decompose.ComponentContext
 import com.vsevolodganin.clicktrack.about.AboutViewModelImpl
+import com.vsevolodganin.clicktrack.calibration.AudioOffsetCalibrationViewModelImpl
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModelImpl
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModelImpl
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModelImpl
@@ -23,6 +24,7 @@ class ScreenViewModelFactory(
     private val trainingViewModelFactory: TrainingViewModelImpl.Factory,
     private val aboutViewModelFactory: AboutViewModelImpl.Factory,
     private val polyrhythmsViewModelFactory: PolyrhythmsViewModelImpl.Factory,
+    private val audioOffsetCalibrationViewModelFactory: AudioOffsetCalibrationViewModelImpl.Factory,
 ) {
     fun create(screenConfiguration: ScreenConfiguration, componentContext: ComponentContext): ScreenViewModel {
         return when (screenConfiguration) {
@@ -52,6 +54,9 @@ class ScreenViewModelFactory(
             )
             ScreenConfiguration.Polyrhythms -> ScreenViewModel.Polyrhythms(
                 polyrhythmsViewModelFactory.create(componentContext),
+            )
+            ScreenConfiguration.AudioOffsetCalibration -> ScreenViewModel.AudioOffsetCalibration(
+                audioOffsetCalibrationViewModelFactory.create(componentContext),
             )
         }
     }

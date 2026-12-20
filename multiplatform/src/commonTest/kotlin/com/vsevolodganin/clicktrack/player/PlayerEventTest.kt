@@ -20,6 +20,38 @@ import kotlin.time.Duration.Companion.seconds
 
 class PlayerEventTest {
     @Test
+    fun `given count in bars when building count in then first cue bars are clicked with strong downbeats`() {
+        val clickTrack =
+            ClickTrack(name = "", cues = listOf(cue(CueDuration.Measures(1)).copy(timeSignature = TimeSignature(3, 4))), loop = false)
+
+        val events = clickTrack.countInPlayerEvents(bars = 2)
+
+        assertEquals(
+            listOf(STRONG, WEAK, WEAK, STRONG, WEAK, WEAK).map { 1.seconds to it },
+            events.simplified(),
+        )
+    }
+
+    @Test
+    fun `given tempo offset when building count in then beats follow the offset tempo`() {
+        val clickTrack =
+            ClickTrack(name = "", cues = listOf(cue(CueDuration.Measures(1))), loop = false, tempoOffset = BeatsPerMinuteOffset(60))
+
+        val events = clickTrack.countInPlayerEvents(bars = 1)
+
+        assertEquals(List(4) { 500.milliseconds }, events.map { it.duration }.toList())
+    }
+
+    @Test
+    fun `given zero bars when building count in then there are no events`() {
+        val clickTrack = ClickTrack(name = "", cues = listOf(cue(CueDuration.Measures(1))), loop = false)
+
+        val events = clickTrack.countInPlayerEvents(bars = 0)
+
+        assertEquals(0, events.count())
+    }
+
+    @Test
     fun `given one measure cue when converting to events then strong beat is followed by weak beats`() {
         val cue = cue(CueDuration.Measures(1))
 

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.DrawerState as ComposeDrawerState
 import androidx.compose.material3.DrawerValue
@@ -25,7 +26,9 @@ import com.vsevolodganin.clicktrack.RootViewModel
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenViewModel
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
+import com.vsevolodganin.clicktrack.ui.piece.PlaybackFeedbackView
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenView
+import com.vsevolodganin.clicktrack.ui.screen.AudioOffsetCalibrationScreenView
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenView
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenView
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenView
@@ -41,13 +44,16 @@ import com.vsevolodganin.clicktrack.utils.compose.ForcedHapticFeedback
 fun RootView(viewModel: RootViewModel) {
     ClickTrackTheme {
         ForcedHapticFeedback {
-            ModalNavigationDrawer(
-                drawerState = drawerState(viewModel.drawer),
-                drawerContent = { DrawerView(viewModel.drawer) },
-            ) {
-                Scaffold {
-                    RootViewContent(viewModel)
+            Box {
+                ModalNavigationDrawer(
+                    drawerState = drawerState(viewModel.drawer),
+                    drawerContent = { DrawerView(viewModel.drawer) },
+                ) {
+                    Scaffold {
+                        RootViewContent(viewModel)
+                    }
                 }
+                PlaybackFeedbackView(viewModel.playbackFeedback)
             }
         }
     }
@@ -111,6 +117,7 @@ private fun RootViewContent(viewModel: ScreenViewModel) {
         is ScreenViewModel.Training -> TrainingScreenView(viewModel.value, modifier)
         is ScreenViewModel.About -> AboutScreenView(viewModel.value, modifier)
         is ScreenViewModel.Polyrhythms -> PolyrhythmsScreenView(viewModel.value, modifier)
+        is ScreenViewModel.AudioOffsetCalibration -> AudioOffsetCalibrationScreenView(viewModel.value, modifier)
     }
 }
 

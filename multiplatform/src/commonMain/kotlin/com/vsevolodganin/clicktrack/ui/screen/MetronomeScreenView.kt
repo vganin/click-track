@@ -121,6 +121,7 @@ import com.vsevolodganin.clicktrack.metronome.BPM_METER_MIN_TAP_COUNT
 import com.vsevolodganin.clicktrack.metronome.BPM_METER_TIME_WINDOW_MILLIS
 import com.vsevolodganin.clicktrack.metronome.MetronomeState
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModel
+import com.vsevolodganin.clicktrack.metronome.TempoStep
 import com.vsevolodganin.clicktrack.metronome.bpmFromInput
 import com.vsevolodganin.clicktrack.metronome.sanitizeBpmInput
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
@@ -238,6 +239,7 @@ private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState
 
         TempoControl(
             bpm = state.bpm,
+            tempoStep = state.tempoStep,
             onBpmChange = viewModel::onBpmChange,
             onBpmSet = viewModel::onBpmSet,
             bpmEditorState = bpmEditorState,
@@ -288,6 +290,7 @@ private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeStat
                 )
                 TempoControl(
                     bpm = state.bpm,
+                    tempoStep = state.tempoStep,
                     onBpmChange = viewModel::onBpmChange,
                     onBpmSet = viewModel::onBpmSet,
                     bpmEditorState = bpmEditorState,
@@ -330,6 +333,7 @@ private fun MetronomeBeatIndicator(viewModel: MetronomeViewModel, state: Metrono
 @Composable
 private fun TempoControl(
     bpm: BeatsPerMinute,
+    tempoStep: TempoStep,
     onBpmChange: (BeatsPerMinuteOffset) -> Unit,
     onBpmSet: (BeatsPerMinute) -> Unit,
     bpmEditorState: BpmEditorState,
@@ -351,7 +355,7 @@ private fun TempoControl(
             glyph = MorphingGlyph.MINUS_TO_CROSS,
             morphProgress = morphProgress,
             isEditing = isEditing,
-            onStep = { onBpmChange(BeatsPerMinuteOffset(-1)) },
+            onStep = { onBpmChange(BeatsPerMinuteOffset(-tempoStep.value)) },
             canStep = bpm > BeatsPerMinute.MIN,
             onEditAction = {
                 bpmEditorState.isCancelled = true
@@ -381,7 +385,7 @@ private fun TempoControl(
             glyph = MorphingGlyph.PLUS_TO_CHECK,
             morphProgress = morphProgress,
             isEditing = isEditing,
-            onStep = { onBpmChange(BeatsPerMinuteOffset(1)) },
+            onStep = { onBpmChange(BeatsPerMinuteOffset(tempoStep.value)) },
             canStep = bpm < BeatsPerMinute.MAX,
             onEditAction = { focusManager.clearFocus() },
             stepDescription = stringResource(Res.string.metronome_increase_bpm),

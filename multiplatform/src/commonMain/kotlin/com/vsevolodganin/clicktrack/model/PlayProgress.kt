@@ -15,7 +15,9 @@ data class PlayProgress(
     val isPaused: Boolean = false,
     private val emissionTime: PlayableProgressTimeMark = PlayableProgressTimeSource.markNow(),
 ) {
-    val realPosition: Duration get() = if (isPaused) position else position + emissionTime.elapsedNow()
+    val signedPosition: Duration get() = if (isPaused) position else position + emissionTime.elapsedNow()
+
+    val realPosition: Duration get() = signedPosition.coerceAtLeast(Duration.ZERO)
 }
 
 @Serializable

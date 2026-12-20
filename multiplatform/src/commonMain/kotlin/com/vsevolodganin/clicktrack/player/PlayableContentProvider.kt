@@ -1,8 +1,9 @@
 package com.vsevolodganin.clicktrack.player
 
+import clicktrack.multiplatform.generated.resources.calibration_screen_title
 import clicktrack.multiplatform.generated.resources.general_metronome_click_track_title
+import com.vsevolodganin.clicktrack.calibration.calibrationClickTrack
 import com.vsevolodganin.clicktrack.common.StringResolver
-import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
 import com.vsevolodganin.clicktrack.metronome.metronomeClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
@@ -13,13 +14,12 @@ import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.MultiplatformRes
 import com.vsevolodganin.clicktrack.utils.string
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-@SingleIn(PlayerServiceScope::class)
 @Inject
 class PlayableContentProvider(
     private val clickTrackRepository: ClickTrackRepository,
@@ -33,6 +33,9 @@ class PlayableContentProvider(
             }
             is ClickTrackId.Builtin.ClickSoundsTest -> {
                 flowOf(soundTestClickTrack())
+            }
+            ClickTrackId.Builtin.Calibration -> {
+                flow { emit(calibrationClickTrack(stringResolver.resolve(MultiplatformRes.string.calibration_screen_title))) }
             }
             is ClickTrackId.Builtin.Metronome -> {
                 combine(

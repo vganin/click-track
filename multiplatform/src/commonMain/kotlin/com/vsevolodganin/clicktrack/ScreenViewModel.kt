@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack
 
 import com.vsevolodganin.clicktrack.about.AboutViewModel
+import com.vsevolodganin.clicktrack.calibration.AudioOffsetCalibrationViewModel
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModel
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModel
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModel
@@ -28,4 +29,6 @@ sealed interface ScreenViewModel {
     class About(val value: AboutViewModel) : ScreenViewModel
 
     class Polyrhythms(val value: PolyrhythmsViewModel) : ScreenViewModel
+
+    class AudioOffsetCalibration(val value: AudioOffsetCalibrationViewModel) : ScreenViewModel
 }

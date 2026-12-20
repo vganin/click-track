@@ -3,7 +3,14 @@ package com.vsevolodganin.clicktrack.settings
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
+import com.vsevolodganin.clicktrack.metronome.TempoStep
+import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
+import com.vsevolodganin.clicktrack.model.ClickSoundsId
+import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
+import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
@@ -15,6 +22,7 @@ import com.vsevolodganin.clicktrack.utils.log.Logger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 
@@ -37,6 +45,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
         override val appLanguage = MutableStateFlow(AppLanguage.SYSTEM)
     }
     private val logger = RecordingLogger()
+    private val player = FakePlayerServiceAccess()
     private val buildConfig = createTestApplicationBuildConfig()
 
     private val viewModel = SettingsViewModelImpl(
@@ -44,6 +53,8 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
         navigation = navigation.navigation,
         userPreferences = preferences,
         languageStore = languageStore,
+        playerServiceAccess = player,
+        linkOpenerProvider = { error("Links are not opened in tests") },
         kotlinCrashProvider = { KotlinCrash() },
         logger = logger,
         applicationBuildConfig = buildConfig,
@@ -61,6 +72,8 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
                 ignoreAudioFocus = false,
                 language = AppLanguage.SYSTEM,
                 showCrashSimulationButtons = buildConfig.isDebug,
+                versionName = buildConfig.versionName,
+                selectedSounds = ClickSoundsId.Builtin(BuiltinClickSounds.BEEP),
             ),
             value,
         )
@@ -119,5 +132,105 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
         settings.onNonFatalClick()
 
         assertEquals("TEST", logger.errors.single().first)
+    }
+
+    @Test
+    fun `given settings when flash on beat is enabled then it is stored and shown`() = runTest {
+        val flash = true
+
+        viewModel.onFlashOnBeatChange(flash)
+
+        viewModel.state.awaitValue { it.flashOnBeat }
+        assertEquals(true, preferences.flashOnBeat.value)
+    }
+
+    @Test
+    fun `given settings when vibrate on beat is enabled then it is stored and shown`() = runTest {
+        val vibrate = true
+
+        viewModel.onVibrateOnBeatChange(vibrate)
+
+        viewModel.state.awaitValue { it.vibrateOnBeat }
+        assertEquals(true, preferences.vibrateOnBeat.value)
+    }
+
+    @Test
+    fun `given settings when keep screen on is disabled then it is stored and shown`() = runTest {
+        val keepScreenOn = false
+
+        viewModel.onKeepScreenOnChange(keepScreenOn)
+
+        viewModel.state.awaitValue { !it.keepScreenOn }
+        assertEquals(false, preferences.keepScreenOn.value)
+    }
+
+    @Test
+    fun `given settings when tempo step is changed then it is stored and shown`() = runTest {
+        val step = TempoStep.FIVE
+
+        viewModel.onTempoStepChange(step)
+
+        viewModel.state.awaitValue { it.tempoStep == TempoStep.FIVE }
+        assertEquals(TempoStep.FIVE, preferences.tempoStep.value)
+    }
+
+    @Test
+    fun `given settings when count in is increased beyond max then it is clamped`() = runTest {
+        val bars = 10
+
+        viewModel.onCountInBarsChange(bars)
+
+        viewModel.state.awaitValue { it.countInBars == it.maxCountInBars }
+        assertEquals(4, preferences.countInBars.value)
+    }
+
+    @Test
+    fun `given settings when count in is decreased below zero then it is clamped`() = runTest {
+        preferences.countInBars.value = 1
+
+        viewModel.onCountInBarsChange(-1)
+
+        assertEquals(0, preferences.countInBars.value)
+    }
+
+    @Test
+    fun `given selected sounds when preview is toggled then sound test starts with them`() {
+        val soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.CLAVES)
+        preferences.selectedSoundsId.value = soundsId
+
+        viewModel.onSoundPreviewToggle()
+
+        val call = player.calls.single() as FakePlayerServiceAccess.Call.Start
+        assertEquals(soundsId, call.soundsId)
+        assertEquals(soundsId, (call.id as ClickTrackId.Builtin.ClickSoundsTest).soundsId)
+    }
+
+    @Test
+    fun `given sound preview playing when preview is toggled then playback stops`() = runTest {
+        val soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.BEEP)
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.ClickSoundsTest(soundsId), PlayProgress(Duration.ZERO))
+        viewModel.state.awaitValue { it.isSoundPreviewPlaying }
+
+        viewModel.onSoundPreviewToggle()
+
+        assertEquals(listOf<FakePlayerServiceAccess.Call>(FakePlayerServiceAccess.Call.Stop), player.calls)
+    }
+
+    @Test
+    fun `given settings when click sound is clicked then sound library is pushed`() {
+        val settings = viewModel
+
+        settings.onSoundClick()
+
+        assertEquals(ScreenConfiguration.SoundLibrary, navigation.stack.last())
+    }
+
+    @Test
+    fun `given settings when audio offset is clicked then calibration is pushed`() {
+        val settings = viewModel
+
+        settings.onVisualOffsetClick()
+
+        assertEquals(ScreenConfiguration.AudioOffsetCalibration, navigation.stack.last())
     }
 }

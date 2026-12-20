@@ -42,6 +42,7 @@ class IntentFactory(private val application: Application) {
             is ClickTrackId.Database -> navigateClickTrack(id)
             ClickTrackId.Builtin.Metronome -> navigateMetronome()
             is ClickTrackId.Builtin.ClickSoundsTest -> null
+            ClickTrackId.Builtin.Calibration -> null
         }
     }
 

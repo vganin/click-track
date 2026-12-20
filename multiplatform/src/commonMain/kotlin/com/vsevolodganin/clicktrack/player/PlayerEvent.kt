@@ -62,6 +62,20 @@ fun Cue.toPlayerEvents(tempoOffset: BeatsPerMinuteOffset): Sequence<PlayerEvent>
     }.withDuration(durationAsTimeWithBpmOffset(tempoOffset))
 }
 
+fun ClickTrack.countInPlayerEvents(bars: Int): Sequence<PlayerEvent> {
+    val firstCue = cues.firstOrNull() ?: return emptySequence()
+    val beatCount = firstCue.timeSignature.noteCount
+    if (bars <= 0 || beatCount <= 0) return emptySequence()
+    val beatInterval = (firstCue.bpm + tempoOffset).interval
+    return sequence {
+        repeat(bars) {
+            repeat(beatCount) { beatIndex ->
+                yield(soundEvent(beatInterval, if (beatIndex == 0) ClickSoundType.STRONG else ClickSoundType.WEAK))
+            }
+        }
+    }
+}
+
 fun TwoLayerPolyrhythm.toPlayerEvents(): Sequence<PlayerEvent> {
     if (!isPlayable()) {
         return emptySequence()

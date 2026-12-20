@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack
 
 import com.arkivanov.decompose.ComponentContext
 import com.vsevolodganin.clicktrack.about.AboutViewModelImpl
+import com.vsevolodganin.clicktrack.calibration.AudioOffsetCalibrationViewModelImpl
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModelImpl
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModelImpl
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModelImpl
@@ -97,6 +98,15 @@ class ScreenViewModelFactoryTest {
         )
     }
 
+    @Test
+    fun `given audio offset calibration config when creating view model then corresponding factory is invoked`() {
+        test<(ComponentContext) -> AudioOffsetCalibrationViewModelImpl, _, _>(
+            config = ScreenConfiguration.AudioOffsetCalibration,
+            screenViewModelFactoryProvider = { screenViewModelFactory(audioOffsetCalibrationViewModelFactory = it) },
+            viewModelFactoryInvoke = { componentContext, _ -> invoke(componentContext) },
+        )
+    }
+
     private inline fun <reified VMF : Any, reified VM : Any, SC : ScreenConfiguration> test(
         config: SC,
         screenViewModelFactoryProvider: (VMF) -> ScreenViewModelFactory,
@@ -125,6 +135,7 @@ class ScreenViewModelFactoryTest {
         trainingViewModelFactory: (ComponentContext) -> TrainingViewModelImpl = mockk(),
         aboutViewModelFactory: (ComponentContext) -> AboutViewModelImpl = mockk(),
         polyrhythmsViewModelFactory: (ComponentContext) -> PolyrhythmsViewModelImpl = mockk(),
+        audioOffsetCalibrationViewModelFactory: (ComponentContext) -> AudioOffsetCalibrationViewModelImpl = mockk(),
     ) = ScreenViewModelFactory(
         clickTrackListViewModelFactory = clickTrackListViewModelFactory,
         playClickTrackViewModelFactory = playClickTrackViewModelFactory,
@@ -135,5 +146,6 @@ class ScreenViewModelFactoryTest {
         trainingViewModelFactory = trainingViewModelFactory,
         aboutViewModelFactory = aboutViewModelFactory,
         polyrhythmsViewModelFactory = polyrhythmsViewModelFactory,
+        audioOffsetCalibrationViewModelFactory = audioOffsetCalibrationViewModelFactory,
     )
 }

@@ -9,6 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 
@@ -109,6 +110,12 @@ private object SignatureColors {
     val BloodRedDark = Color(0xFF982D2D)
     val BoneWhite = Color(0xFFEFEEEE)
     val AshBlack = Color(0xFF1B1A1A)
+}
+
+@Composable
+fun accentTextColor(): Color {
+    val colorScheme = MaterialTheme.colorScheme
+    return if (colorScheme.background.luminance() < 0.5f) lerp(colorScheme.primary, colorScheme.onSurface, 0.45f) else colorScheme.primary
 }
 
 @Composable

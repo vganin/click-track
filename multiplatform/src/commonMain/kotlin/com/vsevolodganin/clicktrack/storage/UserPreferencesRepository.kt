@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.storage
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.coroutines.FlowSettings
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
+import com.vsevolodganin.clicktrack.metronome.TempoStep
 import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
@@ -12,6 +13,7 @@ import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.MAX_COUNT_IN_BARS
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.NO_APP_VERSION_CODE
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.REVIEW_NOT_REQUESTED
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -20,6 +22,8 @@ import com.vsevolodganin.clicktrack.training.TrainingValidState
 import com.vsevolodganin.clicktrack.utils.settings.PreferenceKey
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +46,7 @@ class UserPreferencesRepository(
     object Const {
         const val NO_APP_VERSION_CODE = -1
         const val REVIEW_NOT_REQUESTED = -1L
+        const val MAX_COUNT_IN_BARS = 4
     }
 
     interface UserPropertyAccess<T> {
@@ -149,6 +154,42 @@ class UserPreferencesRepository(
     val playTrackingMode: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
         key = PreferenceKey.Boolean("play_tracking_mode"),
         defaultValue = true,
+    )
+
+    val flashOnBeat: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("flash_on_beat"),
+        defaultValue = false,
+    )
+
+    val vibrateOnBeat: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("vibrate_on_beat"),
+        defaultValue = false,
+    )
+
+    val keepScreenOn: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("keep_screen_on"),
+        defaultValue = true,
+    )
+
+    val tempoStep: UserPropertyAccess<TempoStep> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.Int("tempo_step"),
+        defaultValue = TempoStep.ONE,
+        toExternal = TempoStep::fromValue,
+        toInternal = TempoStep::value,
+    )
+
+    val countInBars: UserPropertyAccess<Int> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.Int("count_in_bars"),
+        defaultValue = 0,
+        toExternal = { it.coerceIn(0, MAX_COUNT_IN_BARS) },
+        toInternal = { it },
+    )
+
+    val visualOffset: UserPropertyAccess<Duration> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.Int("visual_offset_ms"),
+        defaultValue = Duration.ZERO,
+        toExternal = { it.milliseconds },
+        toInternal = { it.inWholeMilliseconds.toInt() },
     )
 
     @OptIn(ExperimentalSettingsApi::class, DelicateCoroutinesApi::class)
