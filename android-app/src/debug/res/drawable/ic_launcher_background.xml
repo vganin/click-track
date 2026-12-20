@@ -12,13 +12,13 @@
                 android:gradientRadius="54"
                 android:type="radial">
                 <item
-                    android:color="#FF2E7D32"
+                    android:color="#FF5A1210"
                     android:offset="0" />
                 <item
-                    android:color="#FF0F3314"
+                    android:color="#FF1E0808"
                     android:offset="0.45" />
                 <item
-                    android:color="#FF040A05"
+                    android:color="#FF060404"
                     android:offset="1" />
             </gradient>
         </aapt:attr>
