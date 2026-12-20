@@ -19,6 +19,7 @@ import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
@@ -141,6 +142,26 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onCueRemove(0)
 
         assertEquals("Second", storedClickTrack { it.cues.size == 1 }.cues.single().name)
+    }
+
+    @Test
+    fun `given loaded click track when duplicating cue then copy is stored right after it`() = runTest {
+        val viewModel = loadedViewModel()
+
+        viewModel.onCueDuplicate(1)
+
+        assertEquals(listOf("", "Second", "Second"), storedClickTrack { it.cues.size == 3 }.cues.map { it.name })
+    }
+
+    @Test
+    fun `given loaded click track when duplicating cue then copy gets its own id and next position`() = runTest {
+        val viewModel = loadedViewModel()
+
+        viewModel.onCueDuplicate(0)
+
+        val cues = viewModel.state.value!!.cues
+        assertEquals(listOf("1", "2", "3"), cues.map { it.displayPosition })
+        assertNotEquals(cues[0].id, cues[1].id)
     }
 
     @Test

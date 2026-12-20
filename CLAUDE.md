@@ -97,6 +97,13 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Tapping the BPM number edits it in place. Editing ends when the field loses focus. The iOS number pad has no Done key, so while editing, −/+ morph into ✕ (discards the typed value) and ✓ (applies it). The glyphs are line segments in `ui/piece/MorphingGlyph.kt` whose endpoints interpolate between the two shapes, and both end editing by clearing focus. A touch anywhere outside the field and those buttons also clears focus and applies the value. The touch is caught in the initial pointer pass, so it ends editing before −/+ or the wheel handle it. `bpmFromInput` clamps the typed number to the valid range, and an empty field keeps the current tempo.
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
 
+**Edit click track screen.**
+- The top of the list shows the track summary (total length, cue count, Loop, tempo offset ±20) and a tempo map: one bar per cue, width = duration, height = tempo on the 40–200 BPM scale with a 16% minimum, the expanded cue red. Tapping a bar expands that cue and scrolls to it.
+- Only one cue is expanded at a time. The screen holds the expanded cue's id; a cue that appears in the list (added or duplicated) is expanded and scrolled to.
+- `NON_CUE_ITEM_COUNT` is the number of list items before the cues (name header, summary, tempo map). The reorder callback subtracts it, so keep it in sync when adding items above the cues.
+- The tempo map, section labels and BPM stepper are private to `EditClickTrackScreenView` for now. They mirror `TempoStaircase` (#324), `SectionLabel` (#329) and `BpmEditor` (#323); replace them with those shared pieces once the PRs are merged.
+- `EditCueState.durationAsTime` and `EditClickTrackState.totalDuration` apply the tempo offset like playback does.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

@@ -8,11 +8,14 @@
     <string name="about_version">version %1$s</string>
     <string name="bpm_input_suffix"> bpm</string>
     <string name="click_track_list_screen_title">Click Tracks</string>
+    <string name="cue_duplicate">Duplicate</string>
     <string name="cue_duration_beats">Beats</string>
     <string name="cue_duration_measures">Measures</string>
     <string name="cue_duration_time">Time</string>
+    <string name="cue_length">Length</string>
     <string name="cue_name_hint">Enter cue name (optional)</string>
-    <string name="cue_position">%1$s</string>
+    <string name="cue_tempo">Tempo</string>
+    <string name="cue_unnamed">Cue %1$s</string>
     <string name="drawer_about">About</string>
     <string name="drawer_metronome">Metronome</string>
     <string name="drawer_polyrhythms">Polyrhythms</string>
@@ -23,12 +26,17 @@
     <string name="duration_picker_hours">h</string>
     <string name="duration_picker_minutes">m</string>
     <string name="duration_picker_seconds">s</string>
+    <string name="edit_click_track_add_cue">Add cue</string>
+    <string name="edit_click_track_decrease_tempo_offset">Decrease tempo offset</string>
+    <string name="edit_click_track_increase_tempo_offset">Increase tempo offset</string>
     <string name="edit_click_track_loop">Loop</string>
-    <string name="edit_click_track_options">Options</string>
     <string name="edit_click_track_screen_title">Edit</string>
     <string name="edit_click_track_tempo_diff">%1$s%2$d bpm</string>
+    <string name="edit_click_track_tempo_map">Tempo map</string>
+    <string name="edit_click_track_tempo_map_hint">Tap a bar to open its cue</string>
     <string name="edit_click_track_title_hint">Name your click track</string>
     <string name="general_cancel">Cancel</string>
+    <string name="general_delete">Delete</string>
     <string name="general_metronome_click_track_title">Metronome</string>
     <string name="general_ok">OK</string>
     <string name="general_done">Done</string>
@@ -80,6 +88,18 @@
     <string name="sound_library_drum_kit">Drum kit</string>
     <string name="sound_library_screen_title">Sound Library</string>
     <string name="time_signature_edit_dialog_title">Choose time signature</string>
+    <plurals name="cue_summary_beats">
+        <item quantity="one">%1$d beat</item>
+        <item quantity="other">%1$d beats</item>
+    </plurals>
+    <plurals name="cue_summary_measures">
+        <item quantity="one">%1$d bar</item>
+        <item quantity="other">%1$d bars</item>
+    </plurals>
+    <plurals name="edit_click_track_cue_count">
+        <item quantity="one">%1$d cue</item>
+        <item quantity="other">%1$d cues</item>
+    </plurals>
     <plurals name="time_signature_description_eighth">
         <item quantity="one">%1$d eighth note per bar</item>
         <item quantity="other">%1$d eighth notes per bar</item>

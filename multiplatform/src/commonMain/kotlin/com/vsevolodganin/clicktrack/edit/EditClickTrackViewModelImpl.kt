@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.edit
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.pop
 import com.arkivanov.decompose.router.stack.replaceCurrent
+import com.benasher44.uuid.uuid4
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ClickTrackValidator
@@ -89,6 +90,12 @@ class EditClickTrackViewModelImpl(
 
     override fun onCueRemove(index: Int) = reduceState {
         copy(cues = cues.remove(index))
+    }
+
+    override fun onCueDuplicate(index: Int) = reduceState {
+        val source = cues.getOrNull(index) ?: return@reduceState this
+        val duplicated = cues.toMutableList().apply { add(index + 1, source.copy(id = uuid4().toString())) }
+        copy(cues = duplicated.mapIndexed { position, cue -> cue.copy(displayPosition = (position + 1).toString()) })
     }
 
     override fun onCueNameChange(index: Int, name: String) = reduceState {

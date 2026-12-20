@@ -9,11 +9,14 @@
     <string name="about_version">версия %1$s</string>
     <string name="bpm_input_suffix"> уд/мин</string>
     <string name="click_track_list_screen_title">Клик-треки</string>
+    <string name="cue_duplicate">Дублировать</string>
     <string name="cue_duration_beats">Доли</string>
     <string name="cue_duration_measures">Такты</string>
     <string name="cue_duration_time">Время</string>
+    <string name="cue_length">Длительность</string>
     <string name="cue_name_hint">Введите название (необязательно)</string>
-    <string name="cue_position">%1$s</string>
+    <string name="cue_tempo">Темп</string>
+    <string name="cue_unnamed">Часть %1$s</string>
     <string name="drawer_about">О приложении</string>
     <string name="drawer_metronome">Метроном</string>
     <string name="drawer_polyrhythms">Полиритмы</string>
@@ -24,12 +27,17 @@
     <string name="duration_picker_hours">ч</string>
     <string name="duration_picker_minutes">м</string>
     <string name="duration_picker_seconds">с</string>
+    <string name="edit_click_track_add_cue">Добавить часть</string>
+    <string name="edit_click_track_decrease_tempo_offset">Уменьшить сдвиг темпа</string>
+    <string name="edit_click_track_increase_tempo_offset">Увеличить сдвиг темпа</string>
     <string name="edit_click_track_loop">Зациклить</string>
-    <string name="edit_click_track_options">Параметры</string>
     <string name="edit_click_track_screen_title">Редактировать</string>
     <string name="edit_click_track_tempo_diff">%1$s%2$d уд/мин</string>
+    <string name="edit_click_track_tempo_map">Карта темпа</string>
+    <string name="edit_click_track_tempo_map_hint">Нажмите на столбец, чтобы открыть часть</string>
     <string name="edit_click_track_title_hint">Назовите клик-трек</string>
     <string name="general_cancel">Отмена</string>
+    <string name="general_delete">Удалить</string>
     <string name="general_metronome_click_track_title">Метроном</string>
     <string name="general_ok">ОК</string>
     <string name="general_done">Готово</string>
@@ -81,6 +89,24 @@
     <string name="sound_library_drum_kit">Ударная установка</string>
     <string name="sound_library_screen_title">Библиотека звуков</string>
     <string name="time_signature_edit_dialog_title">Выберите размер</string>
+    <plurals name="cue_summary_beats">
+        <item quantity="one">%1$d доля</item>
+        <item quantity="few">%1$d доли</item>
+        <item quantity="many">%1$d долей</item>
+        <item quantity="other">%1$d доли</item>
+    </plurals>
+    <plurals name="cue_summary_measures">
+        <item quantity="one">%1$d такт</item>
+        <item quantity="few">%1$d такта</item>
+        <item quantity="many">%1$d тактов</item>
+        <item quantity="other">%1$d такта</item>
+    </plurals>
+    <plurals name="edit_click_track_cue_count">
+        <item quantity="one">%1$d часть</item>
+        <item quantity="few">%1$d части</item>
+        <item quantity="many">%1$d частей</item>
+        <item quantity="other">%1$d части</item>
+    </plurals>
     <plurals name="time_signature_description_eighth">
         <item quantity="one">%1$d восьмая нота в такте</item>
         <item quantity="few">%1$d восьмые ноты в такте</item>

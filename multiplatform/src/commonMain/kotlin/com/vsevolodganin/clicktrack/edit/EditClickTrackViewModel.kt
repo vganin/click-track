@@ -22,6 +22,8 @@ interface EditClickTrackViewModel {
 
     fun onCueRemove(index: Int)
 
+    fun onCueDuplicate(index: Int)
+
     fun onCueNameChange(index: Int, name: String)
 
     fun onCueBpmChange(index: Int, bpm: Int)
