@@ -32,11 +32,7 @@ interface SettingsViewModel {
 
     fun onCountInBarsChange(countInBars: Int)
 
-    fun onRateClick()
-
-    fun onFeedbackClick()
-
-    fun onSourceCodeClick()
+    fun onAboutClick()
 
     fun onKotlinExceptionClick()
 

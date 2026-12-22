@@ -7,9 +7,6 @@ import com.arkivanov.essenty.lifecycle.doOnPause
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
-import com.vsevolodganin.clicktrack.common.LinkOpener
-import com.vsevolodganin.clicktrack.common.ProjectLinks
-import com.vsevolodganin.clicktrack.common.storeReviewUrl
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
 import com.vsevolodganin.clicktrack.metronome.TempoStep
@@ -38,7 +35,6 @@ class SettingsViewModelImpl(
     private val userPreferences: UserPreferencesRepository,
     private val languageStore: LanguageStore,
     private val playerServiceAccess: PlayerServiceAccess,
-    private val linkOpenerProvider: () -> LinkOpener,
     private val kotlinCrashProvider: () -> KotlinCrash,
     private val logger: Logger,
     private val applicationBuildConfig: ApplicationBuildConfig,
@@ -156,11 +152,7 @@ class SettingsViewModelImpl(
         userPreferences.countInBars.value = countInBars.coerceIn(0, MAX_COUNT_IN_BARS)
     }
 
-    override fun onRateClick() = linkOpenerProvider().url(storeReviewUrl)
-
-    override fun onFeedbackClick() = linkOpenerProvider().email(ProjectLinks.EMAIL)
-
-    override fun onSourceCodeClick() = linkOpenerProvider().url(ProjectLinks.GITHUB_PROJECT)
+    override fun onAboutClick() = navigation.pushNew(ScreenConfiguration.About)
 
     override fun onKotlinExceptionClick() {
         kotlinCrashProvider()()
@@ -175,7 +167,6 @@ class SettingsViewModelImpl(
         language = appearance.language,
         ignoreAudioFocus = userPreferences.ignoreAudioFocus.value,
         showCrashSimulationButtons = applicationBuildConfig.isDebug,
-        versionName = applicationBuildConfig.versionName,
         maxCountInBars = MAX_COUNT_IN_BARS,
     )
 

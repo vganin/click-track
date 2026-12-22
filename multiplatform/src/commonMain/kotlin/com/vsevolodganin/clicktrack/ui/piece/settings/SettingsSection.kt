@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,18 +35,22 @@ import androidx.compose.ui.unit.sp
 import com.vsevolodganin.clicktrack.ui.theme.accentTextColor
 
 @Composable
-fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SettingsSection(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier = modifier) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-            color = accentTextColor(),
-            modifier = Modifier
-                .padding(start = 16.dp, top = 24.dp, bottom = 8.dp)
-                .semantics { heading() },
-        )
+        if (title == null) {
+            Spacer(modifier = Modifier.height(24.dp))
+        } else {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
+                color = accentTextColor(),
+                modifier = Modifier
+                    .padding(start = 16.dp, top = 24.dp, bottom = 8.dp)
+                    .semantics { heading() },
+            )
+        }
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

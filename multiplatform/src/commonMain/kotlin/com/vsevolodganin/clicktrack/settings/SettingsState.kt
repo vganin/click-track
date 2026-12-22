@@ -11,7 +11,6 @@ data class SettingsState(
     val language: AppLanguage,
     val ignoreAudioFocus: Boolean,
     val showCrashSimulationButtons: Boolean,
-    val versionName: String = "",
     val selectedSounds: ClickSoundsId? = null,
     val isSoundPreviewPlaying: Boolean = false,
     val flashOnBeat: Boolean = false,

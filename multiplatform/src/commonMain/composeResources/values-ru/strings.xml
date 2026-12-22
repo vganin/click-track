@@ -129,7 +129,6 @@
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_section_playback">Воспроизведение</string>
     <string name="settings_section_practice">Практика</string>
-    <string name="settings_section_about">О приложении</string>
     <string name="settings_theme_light_description">Всегда использовать светлую тему.</string>
     <string name="settings_theme_dark_description">Всегда использовать темную тему.</string>
     <string name="settings_language_sheet_note">Обозначения темпа вроде Allegro остаются на итальянском во всех языках.</string>
@@ -152,12 +151,8 @@
     <string name="settings_count_in_off">Нет</string>
     <string name="settings_count_in_decrease">Меньше тактов</string>
     <string name="settings_count_in_increase">Больше тактов</string>
-    <string name="settings_rate">Оценить Click Track</string>
-    <string name="settings_feedback">Написать отзыв</string>
-    <string name="settings_source_code">Исходный код на GitHub</string>
-    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_about">О приложении Click Track</string>
     <string name="settings_developer">Для разработчиков</string>
-    <string name="settings_logo_description">Логотип Click Track</string>
     <string name="general_milliseconds">%1$s мс</string>
     <string name="calibration_screen_title">Задержка звука</string>
     <string name="calibration_instruction_idle">Наденьте наушники, с которыми играете, и нажмите «Старт».</string>

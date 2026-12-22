@@ -116,7 +116,6 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_playback">Playback</string>
     <string name="settings_section_practice">Practice</string>
-    <string name="settings_section_about">About</string>
     <string name="settings_theme_light_description">Always use a light theme.</string>
     <string name="settings_theme_dark_description">Always use a dark theme.</string>
     <string name="settings_language_sheet_note">Tempo terms like Allegro stay in Italian in every language.</string>
@@ -139,12 +138,8 @@
     <string name="settings_count_in_off">Off</string>
     <string name="settings_count_in_decrease">Fewer bars</string>
     <string name="settings_count_in_increase">More bars</string>
-    <string name="settings_rate">Rate Click Track</string>
-    <string name="settings_feedback">Send feedback</string>
-    <string name="settings_source_code">Source code on GitHub</string>
-    <string name="settings_version">Version %1$s</string>
+    <string name="settings_about">About Click Track</string>
     <string name="settings_developer">Developer</string>
-    <string name="settings_logo_description">Click Track logo</string>
     <string name="general_milliseconds">%1$s ms</string>
     <string name="calibration_screen_title">Audio offset</string>
     <string name="calibration_instruction_idle">Put on the headphones you play with and press Start.</string>

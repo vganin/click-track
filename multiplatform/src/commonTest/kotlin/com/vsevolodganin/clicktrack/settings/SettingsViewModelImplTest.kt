@@ -54,7 +54,6 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
         userPreferences = preferences,
         languageStore = languageStore,
         playerServiceAccess = player,
-        linkOpenerProvider = { error("Links are not opened in tests") },
         kotlinCrashProvider = { KotlinCrash() },
         logger = logger,
         applicationBuildConfig = buildConfig,
@@ -72,7 +71,6 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
                 ignoreAudioFocus = false,
                 language = AppLanguage.SYSTEM,
                 showCrashSimulationButtons = buildConfig.isDebug,
-                versionName = buildConfig.versionName,
                 selectedSounds = ClickSoundsId.Builtin(BuiltinClickSounds.BEEP),
             ),
             value,
@@ -232,5 +230,14 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
         settings.onVisualOffsetClick()
 
         assertEquals(ScreenConfiguration.AudioOffsetCalibration, navigation.stack.last())
+    }
+
+    @Test
+    fun `given settings when about is clicked then about is pushed`() {
+        val settings = viewModel
+
+        settings.onAboutClick()
+
+        assertEquals(ScreenConfiguration.About, navigation.stack.last())
     }
 }

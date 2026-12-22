@@ -14,23 +14,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,12 +49,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.settings_about
 import clicktrack.multiplatform.generated.resources.settings_click_sound
 import clicktrack.multiplatform.generated.resources.settings_click_sound_custom
 import clicktrack.multiplatform.generated.resources.settings_click_sound_preview
@@ -69,7 +66,6 @@ import clicktrack.multiplatform.generated.resources.settings_count_in_descriptio
 import clicktrack.multiplatform.generated.resources.settings_count_in_increase
 import clicktrack.multiplatform.generated.resources.settings_count_in_off
 import clicktrack.multiplatform.generated.resources.settings_developer
-import clicktrack.multiplatform.generated.resources.settings_feedback
 import clicktrack.multiplatform.generated.resources.settings_flash_on_beat
 import clicktrack.multiplatform.generated.resources.settings_flash_on_beat_description
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus
@@ -81,13 +77,10 @@ import clicktrack.multiplatform.generated.resources.settings_language_sheet_note
 import clicktrack.multiplatform.generated.resources.settings_language_system
 import clicktrack.multiplatform.generated.resources.settings_language_system_english
 import clicktrack.multiplatform.generated.resources.settings_language_system_russian
-import clicktrack.multiplatform.generated.resources.settings_rate
 import clicktrack.multiplatform.generated.resources.settings_screen_title
-import clicktrack.multiplatform.generated.resources.settings_section_about
 import clicktrack.multiplatform.generated.resources.settings_section_appearance
 import clicktrack.multiplatform.generated.resources.settings_section_playback
 import clicktrack.multiplatform.generated.resources.settings_section_practice
-import clicktrack.multiplatform.generated.resources.settings_source_code
 import clicktrack.multiplatform.generated.resources.settings_tempo_step
 import clicktrack.multiplatform.generated.resources.settings_tempo_step_description
 import clicktrack.multiplatform.generated.resources.settings_theme
@@ -98,7 +91,6 @@ import clicktrack.multiplatform.generated.resources.settings_theme_light
 import clicktrack.multiplatform.generated.resources.settings_theme_light_description
 import clicktrack.multiplatform.generated.resources.settings_theme_system
 import clicktrack.multiplatform.generated.resources.settings_theme_system_description
-import clicktrack.multiplatform.generated.resources.settings_version
 import clicktrack.multiplatform.generated.resources.settings_vibrate_on_beat
 import clicktrack.multiplatform.generated.resources.settings_vibrate_on_beat_description
 import clicktrack.multiplatform.generated.resources.settings_visual_offset
@@ -116,7 +108,6 @@ import com.vsevolodganin.clicktrack.ui.piece.ExpandableChevron
 import com.vsevolodganin.clicktrack.ui.piece.settings.LanguageSheet
 import com.vsevolodganin.clicktrack.ui.piece.settings.LanguageSheetItem
 import com.vsevolodganin.clicktrack.ui.piece.settings.SettingsDivider
-import com.vsevolodganin.clicktrack.ui.piece.settings.SettingsHeader
 import com.vsevolodganin.clicktrack.ui.piece.settings.SettingsRow
 import com.vsevolodganin.clicktrack.ui.piece.settings.SettingsSection
 import com.vsevolodganin.clicktrack.ui.piece.settings.SettingsSwitchRow
@@ -152,14 +143,13 @@ fun SettingsScreenView(viewModel: SettingsViewModel, modifier: Modifier = Modifi
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 SettingsColumn(modifier = Modifier.weight(1f)) {
-                    Header(state)
                     AppearanceSection(state, viewModel, onLanguageClick = { showLanguageSheet = true })
                     PracticeSection(state, viewModel)
                 }
                 SettingsColumn(modifier = Modifier.weight(1f)) {
                     PlaybackSection(state, viewModel)
-                    AboutSection(viewModel)
                     DeveloperSection(state, viewModel)
+                    AboutSection(viewModel)
                 }
             }
         } else {
@@ -168,12 +158,11 @@ fun SettingsScreenView(viewModel: SettingsViewModel, modifier: Modifier = Modifi
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp),
             ) {
-                Header(state)
                 AppearanceSection(state, viewModel, onLanguageClick = { showLanguageSheet = true })
                 PlaybackSection(state, viewModel)
                 PracticeSection(state, viewModel)
-                AboutSection(viewModel)
                 DeveloperSection(state, viewModel)
+                AboutSection(viewModel)
             }
         }
 
@@ -203,15 +192,6 @@ private fun SettingsColumn(modifier: Modifier = Modifier, content: @Composable (
         content()
         Spacer(modifier = Modifier.height(24.dp))
     }
-}
-
-@Composable
-private fun Header(state: SettingsState) {
-    SettingsHeader(
-        title = APP_NAME,
-        subtitle = stringResource(Res.string.settings_version, state.versionName),
-        modifier = Modifier.padding(top = 8.dp),
-    )
 }
 
 @Composable
@@ -373,12 +353,14 @@ private fun PracticeSection(state: SettingsState, viewModel: SettingsViewModel) 
 
 @Composable
 private fun AboutSection(viewModel: SettingsViewModel) {
-    SettingsSection(title = stringResource(Res.string.settings_section_about)) {
-        LinkRow(Icons.Outlined.StarOutline, stringResource(Res.string.settings_rate), viewModel::onRateClick)
-        SettingsDivider()
-        LinkRow(Icons.Outlined.Email, stringResource(Res.string.settings_feedback), viewModel::onFeedbackClick)
-        SettingsDivider()
-        LinkRow(Icons.Outlined.Code, stringResource(Res.string.settings_source_code), viewModel::onSourceCodeClick)
+    SettingsSection(title = null) {
+        SettingsRow(
+            icon = Icons.Outlined.Info,
+            title = stringResource(Res.string.settings_about),
+            modifier = Modifier.clickable(role = Role.Button, onClick = viewModel::onAboutClick),
+        ) {
+            Chevron()
+        }
     }
 }
 
@@ -409,22 +391,6 @@ private fun DeveloperSection(state: SettingsState, viewModel: SettingsViewModel)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LinkRow(icon: ImageVector, title: String, onClick: () -> Unit) {
-    SettingsRow(
-        icon = icon,
-        title = title,
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
     }
 }
 
@@ -472,8 +438,6 @@ private fun ClickSoundsId.displayValue(): String = when (this) {
     is ClickSoundsId.Database -> stringResource(Res.string.settings_click_sound_custom)
 }
 
-private const val APP_NAME = "Click Track"
-
 @Preview
 @Composable
 fun SettingsScreenPreview() = ClickTrackTheme {
@@ -487,7 +451,6 @@ private class PreviewSettingsViewModel : SettingsViewModel {
             ignoreAudioFocus = true,
             language = AppLanguage.SYSTEM,
             showCrashSimulationButtons = false,
-            versionName = "2.0.0",
             selectedSounds = ClickSoundsId.Builtin(BuiltinClickSounds.CLAVES),
             vibrateOnBeat = true,
             keepScreenOn = true,
@@ -519,11 +482,7 @@ private class PreviewSettingsViewModel : SettingsViewModel {
 
     override fun onCountInBarsChange(countInBars: Int) = Unit
 
-    override fun onRateClick() = Unit
-
-    override fun onFeedbackClick() = Unit
-
-    override fun onSourceCodeClick() = Unit
+    override fun onAboutClick() = Unit
 
     override fun onKotlinExceptionClick() = Unit
 
