@@ -191,6 +191,7 @@
     <string name="training_end_at_tempo">По темпу</string>
     <string name="training_every">Каждые</string>
     <string name="training_longer">Дольше</string>
+    <string name="training_reset">Сбросить тренировку</string>
     <string name="training_screen_title">Тренировка</string>
     <string name="training_shorter">Короче</string>
     <string name="training_slow_down_by">Замедлять на</string>

@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.seconds
 data class TrainingState(
     val settings: TrainingSettings,
     val clickTrack: ClickTrack,
+    val canReset: Boolean,
 )
 
 data class TrainingSettings(
