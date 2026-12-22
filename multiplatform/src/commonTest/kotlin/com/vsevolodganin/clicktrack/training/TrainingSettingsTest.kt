@@ -4,6 +4,7 @@ import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.bpm
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -59,6 +60,17 @@ class TrainingSettingsTest {
         val changed = slowingDown.withEndingKind(TrainingEndingKind.BY_TEMPO)
 
         assertEquals(TrainingMode.INCREASE_TEMPO, changed.mode)
+    }
+
+    @Test
+    fun `given stored ending times outside the range when reading them then they are brought into it`() {
+        val times = listOf(0.seconds, 12.hours)
+
+        val read = times.map {
+            settings.copy(endingKind = TrainingEndingKind.BY_TIME, endingTime = it).toValidState().toSettings().endingTime
+        }
+
+        assertEquals(listOf(1.seconds, 10.hours), read)
     }
 
     @Test
