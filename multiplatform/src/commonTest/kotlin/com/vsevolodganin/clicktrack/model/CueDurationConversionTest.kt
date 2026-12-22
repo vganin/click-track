@@ -2,6 +2,8 @@ package com.vsevolodganin.clicktrack.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class CueDurationConversionTest {
@@ -77,5 +79,41 @@ class CueDurationConversionTest {
         val counted = durations.map { it.withCount(0) }
 
         assertEquals(listOf(CueDuration.Beats(1), CueDuration.Measures(1), CueDuration.Time(1.seconds)), counted)
+    }
+
+    @Test
+    fun `given times near the longest one when stepping up then they stop at ten hours`() {
+        val times = listOf(10.hours - 2.seconds, 10.hours - 500.milliseconds, 10.hours)
+
+        val stepped = times.map { it.steppedBySeconds(1) }
+
+        assertEquals(listOf(10.hours - 1.seconds, 10.hours, 10.hours), stepped)
+    }
+
+    @Test
+    fun `given time over the longest one when stepping then up keeps it and down brings it into range`() {
+        val time = 12.hours
+
+        val stepped = listOf(time.steppedBySeconds(1), time.steppedBySeconds(-1))
+
+        assertEquals(listOf(12.hours, 10.hours), stepped)
+    }
+
+    @Test
+    fun `given very long cue when converting to time then it is ten hours`() {
+        val duration = CueDuration.Measures(999)
+
+        val converted = duration.convertedTo(CueDuration.Type.TIME, tempo = 1.bpm, timeSignature = timeSignature)
+
+        assertEquals(CueDuration.Time(10.hours), converted)
+    }
+
+    @Test
+    fun `given time when setting count over ten hours then it is ten hours`() {
+        val duration = CueDuration.Time(4.seconds)
+
+        val counted = duration.withCount(99 * 3600)
+
+        assertEquals(CueDuration.Time(10.hours), counted)
     }
 }

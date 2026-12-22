@@ -44,11 +44,11 @@ class NumberInputFormatTest {
 
     @Test
     fun `given digits when sanitizing clock then they fill it from the right`() {
-        val typed = listOf("1", "0:013", "0:130", "1:305", "13:050")
+        val typed = listOf("1", "0:013", "0:130", "1:305", "13:050", "1:30:500", "10:00:000")
 
         val sanitized = typed.map { NumberInputFormat.CLOCK.sanitize(it, previousText = "") }
 
-        assertEquals(listOf("0:01", "0:13", "1:30", "13:05", "1:30:50"), sanitized)
+        assertEquals(listOf("0:01", "0:13", "1:30", "13:05", "1:30:50", "13:05:00", "10:00:00"), sanitized)
     }
 
     @Test
@@ -71,11 +71,11 @@ class NumberInputFormatTest {
 
     @Test
     fun `given clock when parsing then it is the number of seconds`() {
-        val texts = listOf("0:05", "1:30", "1:90", "1:02:03")
+        val texts = listOf("0:05", "1:30", "1:90", "1:02:03", "10:00:00")
 
         val numbers = texts.map(NumberInputFormat.CLOCK::parse)
 
-        assertEquals(listOf(5, 90, 150, 3723), numbers)
+        assertEquals(listOf(5, 90, 150, 3723, 36_000), numbers)
     }
 
     @Test

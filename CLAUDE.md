@@ -115,6 +115,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `SubdivisionSheet` is the only bottom sheet for choosing a subdivision. It has the title and animates closing, so every screen that changes a subdivision looks and behaves the same.
 - − and + always change the value by 1, or by 1 second for times, and holding them repeats the step.
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
+- Times can be set from 1 second to 10 hours (`EDITABLE_TIME_RANGE`). Older versions allowed from 0 to 99:59:59, so a stored cue can be outside the range. It keeps its length until the user changes it.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
 **Click track list.**
