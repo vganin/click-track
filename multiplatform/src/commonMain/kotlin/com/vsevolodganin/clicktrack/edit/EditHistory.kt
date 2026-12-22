@@ -12,9 +12,13 @@ class EditHistory(private val timeSource: TimeSource.WithComparableMarks = TimeS
 
     private val previousStates = ArrayDeque<EditClickTrackState>()
     private var lastChange: LastChange? = null
+    private var checkpoint = 0
 
     private val _canUndo = MutableStateFlow(false)
     val canUndo: StateFlow<Boolean> = _canUndo
+
+    private val _canUndoToCheckpoint = MutableStateFlow(false)
+    val canUndoToCheckpoint: StateFlow<Boolean> = _canUndoToCheckpoint
 
     fun record(previousState: EditClickTrackState, change: EditChange) {
         val now = timeSource.markNow()
@@ -23,8 +27,11 @@ class EditHistory(private val timeSource: TimeSource.WithComparableMarks = TimeS
         if (isContinued) return
 
         previousStates.addLast(previousState)
-        if (previousStates.size > MAX_SIZE) previousStates.removeFirst()
-        _canUndo.value = true
+        if (previousStates.size > MAX_SIZE) {
+            previousStates.removeFirst()
+            checkpoint = (checkpoint - 1).coerceAtLeast(0)
+        }
+        updateAvailability()
     }
 
     fun finishMove() {
@@ -33,7 +40,18 @@ class EditHistory(private val timeSource: TimeSource.WithComparableMarks = TimeS
 
     fun undo(): EditClickTrackState? {
         lastChange = null
-        return previousStates.removeLastOrNull().also { _canUndo.value = previousStates.isNotEmpty() }
+        return previousStates.removeLastOrNull().also { updateAvailability() }
+    }
+
+    fun setCheckpoint() {
+        lastChange = null
+        checkpoint = previousStates.size
+        updateAvailability()
+    }
+
+    private fun updateAvailability() {
+        _canUndo.value = previousStates.isNotEmpty()
+        _canUndoToCheckpoint.value = previousStates.size > checkpoint
     }
 
     private companion object {

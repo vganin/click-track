@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface EditClickTrackViewModel {
     val state: StateFlow<EditClickTrackState?>
     val canUndo: StateFlow<Boolean>
+    val canUndoInCueSheet: StateFlow<Boolean>
     val removedCue: StateFlow<RemovedCue?>
     val isLeaveConfirmationShown: StateFlow<Boolean>
 
@@ -24,6 +25,10 @@ interface EditClickTrackViewModel {
     fun onLeaveCancel()
 
     fun onUndoClick()
+
+    fun onCueSheetOpened()
+
+    fun onCueSheetUndoClick()
 
     fun onRemovedMessageDismiss()
 
