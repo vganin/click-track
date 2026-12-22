@@ -76,6 +76,7 @@ import org.jetbrains.compose.resources.stringResource
 
 enum class TempoControlSize(internal val buttonSize: Dp, internal val spacing: Dp) {
     SMALL(buttonSize = 44.dp, spacing = 4.dp),
+    MEDIUM(buttonSize = 56.dp, spacing = 4.dp),
     LARGE(buttonSize = 56.dp, spacing = 16.dp),
 }
 
@@ -126,13 +127,19 @@ fun TempoControl(
                 onBpmSet = { onBpmSet(it.value.coerceIn(range).bpm) },
                 textStyle = when (size) {
                     TempoControlSize.LARGE -> MaterialTheme.typography.displayLarge
+                    TempoControlSize.MEDIUM -> MaterialTheme.typography.headlineSmall
                     TempoControlSize.SMALL -> MaterialTheme.typography.titleLarge
                 },
                 editorState = editorState,
             )
-            if (size == TempoControlSize.LARGE) {
+            val label = when (size) {
+                TempoControlSize.LARGE -> "${stringResource(Res.string.metronome_bpm_label)} · ${bpm.tempoMarking.displayName}"
+                TempoControlSize.MEDIUM -> stringResource(Res.string.metronome_bpm_label)
+                TempoControlSize.SMALL -> null
+            }
+            if (label != null) {
                 Text(
-                    text = "${stringResource(Res.string.metronome_bpm_label)} · ${bpm.tempoMarking.displayName}",
+                    text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

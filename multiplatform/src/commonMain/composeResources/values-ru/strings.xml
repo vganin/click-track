@@ -123,6 +123,12 @@
     <string name="player_service_notification_polyrhythm_title">Полиритм %1$d против %2$d</string>
     <string name="player_service_notification_resume">ПРОДОЛЖИТЬ</string>
     <string name="player_service_notification_stop">ОСТАНОВИТЬ</string>
+    <string name="polyrhythms_against">против</string>
+    <string name="polyrhythms_description">%1$d против %2$d</string>
+    <string name="polyrhythms_fewer_inner_beats">Меньше долей на внутреннем кольце</string>
+    <string name="polyrhythms_fewer_outer_beats">Меньше долей на внешнем кольце</string>
+    <string name="polyrhythms_more_inner_beats">Больше долей на внутреннем кольце</string>
+    <string name="polyrhythms_more_outer_beats">Больше долей на внешнем кольце</string>
     <string name="polyrhythms_screen_title">Полиритмы</string>
     <string name="settings_ignore_audio_focus">Воспроизводить вместе с другим аудио</string>
     <string name="settings_ignore_audio_focus_description">Отключите, чтобы автоматически останавливать воспроизведение клик-трека при запуске другого аудио.</string>

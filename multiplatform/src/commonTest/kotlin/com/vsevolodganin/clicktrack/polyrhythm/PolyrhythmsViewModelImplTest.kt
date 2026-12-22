@@ -82,6 +82,15 @@ class PolyrhythmsViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given polyrhythm when changing tempo then it is stored and layers stay`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onBpmChange(95.bpm)
+
+        viewModel.state.awaitValue { it?.twoLayerPolyrhythm == TwoLayerPolyrhythm(95.bpm, 3, 2) }
+    }
+
+    @Test
     fun `given polyrhythm when changing first layer then value is coerced into valid range`() = runTest {
         val viewModel = viewModel()
 

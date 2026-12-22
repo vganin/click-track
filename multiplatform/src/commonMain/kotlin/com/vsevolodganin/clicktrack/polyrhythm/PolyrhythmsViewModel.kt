@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.polyrhythm
 
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import kotlinx.coroutines.flow.StateFlow
 
 interface PolyrhythmsViewModel {
@@ -8,6 +9,8 @@ interface PolyrhythmsViewModel {
     fun onBackClick()
 
     fun onTogglePlay()
+
+    fun onBpmChange(bpm: BeatsPerMinute)
 
     fun onLayer1Change(value: Int)
 
