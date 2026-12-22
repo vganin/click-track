@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -383,20 +384,31 @@ private fun Options(
     tempoOffsetEditorState: NumberEditorState,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        LoopChip(isLooped = state.loop, onToggle = viewModel::onToggleLoop, modifier = Modifier.padding(end = 8.dp))
+        TempoOffset(viewModel, state.tempoOffset.value, tempoOffsetEditorState)
+    }
+}
+
+@Composable
+private fun TempoOffset(viewModel: EditClickTrackViewModel, offset: Int, editorState: NumberEditorState) {
+    Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LoopChip(isLooped = state.loop, onToggle = viewModel::onToggleLoop)
-        Text(
-            text = stringResource(Res.string.edit_click_track_all_tempos),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
-        )
-        val offset = state.tempoOffset.value
+        if (!editorState.isEditing) {
+            Text(
+                text = stringResource(Res.string.edit_click_track_all_tempos),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Stepper(
             value = signedNumber(offset),
             onValueSet = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(it.coerceIn(TEMPO_OFFSET_RANGE))) },
@@ -404,7 +416,7 @@ private fun Options(
             onIncrease = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(offset + 1)) },
             decreaseDescription = stringResource(Res.string.edit_click_track_decrease_all_tempos),
             increaseDescription = stringResource(Res.string.edit_click_track_increase_all_tempos),
-            editorState = tempoOffsetEditorState,
+            editorState = editorState,
             format = NumberInputFormat.SIGNED,
             canDecrease = offset > TEMPO_OFFSET_RANGE.first,
             canIncrease = offset < TEMPO_OFFSET_RANGE.last,
@@ -420,12 +432,13 @@ private fun signedNumber(value: Int): String = when {
 }
 
 @Composable
-private fun LoopChip(isLooped: Boolean, onToggle: () -> Unit) {
+private fun LoopChip(isLooped: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
         checked = isLooped,
         onCheckedChange = { onToggle() },
+        modifier = modifier,
         shape = CircleShape,
         color = if (isLooped) colors.inverseSurface else colors.controlContainer,
         contentColor = if (isLooped) colors.inverseOnSurface else colors.onSurface,
