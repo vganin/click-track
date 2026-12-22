@@ -217,7 +217,9 @@
     <string name="training_reset">Reset training</string>
     <string name="training_screen_title">Training</string>
     <string name="training_shorter">Shorter</string>
+    <string name="training_slow_down">Slow down</string>
     <string name="training_slow_down_by">Slow down by</string>
+    <string name="training_speed_up">Speed up</string>
     <string name="training_speed_up_by">Speed up by</string>
     <string name="training_starting_tempo">Start at</string>
     <plurals name="training_steps">

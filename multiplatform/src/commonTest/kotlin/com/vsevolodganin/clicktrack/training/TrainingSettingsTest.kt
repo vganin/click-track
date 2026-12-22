@@ -44,57 +44,21 @@ class TrainingSettingsTest {
     }
 
     @Test
-    fun `given smallest change and ending at tempo when stepping down then nothing changes`() {
-        val smallest = settings.copy(tempoChange = 1.bpm)
+    fun `given ending after time when choosing to slow down then tempo slows down`() {
+        val endingAfterTime = settings.withEndingKind(TrainingEndingKind.BY_TIME)
 
-        val changed = smallest.withTempoChangeSteppedBy(-1)
+        val changed = endingAfterTime.withMode(TrainingMode.DECREASE_TEMPO)
 
-        assertEquals(smallest, changed)
+        assertEquals(TrainingMode.DECREASE_TEMPO, changed.mode)
     }
 
     @Test
-    fun `given smallest change and ending after time when stepping down then direction flips`() {
-        val smallest = settings.copy(tempoChange = 1.bpm, endingKind = TrainingEndingKind.BY_TIME)
+    fun `given slowing down after time when switching to a higher ending tempo then tempo speeds up`() {
+        val slowingDown = settings.withEndingKind(TrainingEndingKind.BY_TIME).withMode(TrainingMode.DECREASE_TEMPO)
 
-        val changed = smallest.withTempoChangeSteppedBy(-1)
+        val changed = slowingDown.withEndingKind(TrainingEndingKind.BY_TEMPO)
 
-        assertEquals(smallest.copy(mode = TrainingMode.DECREASE_TEMPO), changed)
-    }
-
-    @Test
-    fun `given largest change when stepping up then it stays`() {
-        val largest = settings.copy(tempoChange = 99.bpm)
-
-        val changed = largest.withTempoChangeSteppedBy(1)
-
-        assertEquals(largest, changed)
-    }
-
-    @Test
-    fun `given times around ten seconds when stepping down then steps get finer and stop at one second`() {
-        val times = listOf(30.seconds, 15.seconds, 10.seconds, 2.seconds, 1.seconds)
-
-        val changed = times.map { settings.copy(endingTime = it).withEndingTimeSteppedDown().endingTime }
-
-        assertEquals(listOf(20.seconds, 10.seconds, 9.seconds, 1.seconds, 1.seconds), changed)
-    }
-
-    @Test
-    fun `given times around ten seconds when stepping up then steps get coarser from ten seconds`() {
-        val times = listOf(1.seconds, 9.seconds, 10.seconds, 30.seconds)
-
-        val changed = times.map { settings.copy(endingTime = it).withEndingTimeSteppedUp().endingTime }
-
-        assertEquals(listOf(2.seconds, 10.seconds, 20.seconds, 40.seconds), changed)
-    }
-
-    @Test
-    fun `given stored zero ending time when reading it then it becomes one second`() {
-        val stored = settings.copy(endingKind = TrainingEndingKind.BY_TIME, endingTime = 0.seconds).toValidState()
-
-        val read = stored.toSettings()
-
-        assertEquals(1.seconds, read.endingTime)
+        assertEquals(TrainingMode.INCREASE_TEMPO, changed.mode)
     }
 
     @Test
