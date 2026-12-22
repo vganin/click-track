@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ fun Stepper(
     canDecrease: Boolean = true,
     canIncrease: Boolean = true,
     minValueWidth: Dp = 56.dp,
+    valueStyle: TextStyle = MaterialTheme.typography.titleMedium,
 ) {
     Row(
         modifier = modifier,
@@ -38,7 +40,7 @@ fun Stepper(
         }
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            style = valueStyle.copy(fontFeatureSettings = "tnum"),
             textAlign = TextAlign.Center,
             maxLines = 1,
             modifier = Modifier.widthIn(min = minValueWidth),

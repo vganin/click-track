@@ -6,7 +6,6 @@ import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.asTimeGiven
-import com.vsevolodganin.clicktrack.training.TrainingEditState.TrainingMode
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
 

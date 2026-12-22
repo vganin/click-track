@@ -2,6 +2,9 @@ package com.vsevolodganin.clicktrack.ui.piece
 
 import androidx.compose.runtime.Composable
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.cue_duration_beats
+import clicktrack.multiplatform.generated.resources.cue_duration_measures
+import clicktrack.multiplatform.generated.resources.cue_duration_time
 import clicktrack.multiplatform.generated.resources.cue_length_beats
 import clicktrack.multiplatform.generated.resources.cue_length_measures
 import clicktrack.multiplatform.generated.resources.cue_subdivision_displaced
@@ -30,6 +33,23 @@ fun CueDuration.description(): String = when (this) {
     is CueDuration.Measures -> pluralStringResource(Res.plurals.cue_length_measures, value, value)
     is CueDuration.Time -> value.toClockString()
 }
+
+fun CueDuration.displayValue(): String = when (this) {
+    is CueDuration.Beats -> value.toString()
+    is CueDuration.Measures -> value.toString()
+    is CueDuration.Time -> value.toClockString()
+}
+
+val CUE_DURATION_TYPES = listOf(CueDuration.Type.MEASURES, CueDuration.Type.BEATS, CueDuration.Type.TIME)
+
+@Composable
+fun CueDuration.Type.displayName(): String = stringResource(
+    when (this) {
+        CueDuration.Type.MEASURES -> Res.string.cue_duration_measures
+        CueDuration.Type.BEATS -> Res.string.cue_duration_beats
+        CueDuration.Type.TIME -> Res.string.cue_duration_time
+    },
+)
 
 @Composable
 private fun NotePattern.subdivisionName(): String? = when (group) {

@@ -23,9 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
-import clicktrack.multiplatform.generated.resources.cue_duration_beats
-import clicktrack.multiplatform.generated.resources.cue_duration_measures
-import clicktrack.multiplatform.generated.resources.cue_duration_time
 import clicktrack.multiplatform.generated.resources.edit_click_track_cue_name
 import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_length
 import clicktrack.multiplatform.generated.resources.edit_click_track_increase_length
@@ -36,7 +33,6 @@ import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.steppedBy
-import com.vsevolodganin.clicktrack.utils.time.toClockString
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -104,20 +100,16 @@ private fun LengthEditor(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SegmentedChoice(
-            options = listOf(CueDuration.Type.MEASURES, CueDuration.Type.BEATS, CueDuration.Type.TIME),
+            options = CUE_DURATION_TYPES,
             selected = duration.type,
             onSelect = onDurationTypeChange,
-            label = { stringResource(it.label) },
+            label = { it.displayName() },
             modifier = Modifier
                 .weight(1f, fill = false)
                 .widthIn(max = 204.dp),
         )
         Stepper(
-            value = when (duration) {
-                is CueDuration.Beats -> duration.value.toString()
-                is CueDuration.Measures -> duration.value.toString()
-                is CueDuration.Time -> duration.value.toClockString()
-            },
+            value = duration.displayValue(),
             onDecrease = { onDurationChange(duration.steppedBy(-1)) },
             onIncrease = { onDurationChange(duration.steppedBy(1)) },
             decreaseDescription = stringResource(Res.string.edit_click_track_decrease_length),
@@ -126,13 +118,6 @@ private fun LengthEditor(
         )
     }
 }
-
-private val CueDuration.Type.label
-    get() = when (this) {
-        CueDuration.Type.MEASURES -> Res.string.cue_duration_measures
-        CueDuration.Type.BEATS -> Res.string.cue_duration_beats
-        CueDuration.Type.TIME -> Res.string.cue_duration_time
-    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
