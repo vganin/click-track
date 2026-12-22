@@ -20,7 +20,7 @@ enum class NumberInputFormat(internal val widthSample: String) {
         override fun parse(text: String): Int? = text.drop(1).toIntOrNull()?.let { if (text.startsWith(MINUS)) -it else it }
     },
 
-    CLOCK(widthSample = "00:00") {
+    CLOCK(widthSample = "0:00:00") {
         override fun sanitize(text: String, previousText: String): String {
             val digits = text.filter { it in '0'..'9' }.trimStart('0').take(MAX_CLOCK_DIGITS)
             if (digits.isEmpty()) return ""

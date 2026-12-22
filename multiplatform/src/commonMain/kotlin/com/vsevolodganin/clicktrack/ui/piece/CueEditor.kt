@@ -2,11 +2,9 @@ package com.vsevolodganin.clicktrack.ui.piece
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.edit_click_track_cue_name
@@ -106,19 +105,12 @@ private fun LengthEditor(
     onDurationTypeChange: (CueDuration.Type) -> Unit,
     editorState: NumberEditorState,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ChoiceWithControl(modifier = Modifier.fillMaxWidth()) {
         SegmentedChoice(
             options = CUE_DURATION_TYPES,
             selected = duration.type,
             onSelect = onDurationTypeChange,
             label = { it.displayName() },
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .widthIn(max = 204.dp),
         )
         Stepper(
             value = duration.displayValue(),
@@ -131,6 +123,33 @@ private fun LengthEditor(
             format = duration.inputFormat,
             canDecrease = duration.steppedBy(-1) != duration,
         )
+    }
+}
+
+@Composable
+private fun ChoiceWithControl(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { (choice, control), constraints ->
+        val spacing = 12.dp.roundToPx()
+        val controlPlaceable = control.measure(constraints.copy(minWidth = 0))
+        val availableWidth = constraints.maxWidth - spacing - controlPlaceable.width
+        val isInOneRow = choice.maxIntrinsicWidth(constraints.maxHeight) <= availableWidth
+        val choicePlaceable = choice.measure(
+            constraints.copy(minWidth = 0, maxWidth = if (isInOneRow) minOf(204.dp.roundToPx(), availableWidth) else constraints.maxWidth),
+        )
+
+        if (isInOneRow) {
+            val height = maxOf(choicePlaceable.height, controlPlaceable.height)
+            val start = (availableWidth - choicePlaceable.width) / 2
+            layout(constraints.maxWidth, height) {
+                choicePlaceable.placeRelative(start, (height - choicePlaceable.height) / 2)
+                controlPlaceable.placeRelative(start + choicePlaceable.width + spacing, (height - controlPlaceable.height) / 2)
+            }
+        } else {
+            layout(constraints.maxWidth, choicePlaceable.height + spacing + controlPlaceable.height) {
+                choicePlaceable.placeRelative((constraints.maxWidth - choicePlaceable.width) / 2, 0)
+                controlPlaceable.placeRelative((constraints.maxWidth - controlPlaceable.width) / 2, choicePlaceable.height + spacing)
+            }
+        }
     }
 }
 
