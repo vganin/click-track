@@ -207,7 +207,9 @@
     <string name="training_reset">Сбросить тренировку</string>
     <string name="training_screen_title">Тренировка</string>
     <string name="training_shorter">Короче</string>
+    <string name="training_slow_down">Замедлять</string>
     <string name="training_slow_down_by">Замедлять на</string>
+    <string name="training_speed_up">Ускорять</string>
     <string name="training_speed_up_by">Ускорять на</string>
     <string name="training_starting_tempo">Начать с</string>
     <plurals name="training_steps">

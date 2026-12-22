@@ -108,6 +108,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `ui/piece/TempoControl.kt` is the tempo editor for every screen that changes a tempo. The screen owns a `TempoEditorState` and puts `finishTempoEditingOnOutsideTouch` on its root, which is what makes a touch elsewhere apply the typed value.
 - `ui/piece/CueStrip.kt` draws a click track as one segment per cue: width is the cue's share of the playing time, height its tempo. Heights are relative to the slowest and fastest cue, but a spread under 30 BPM isn't stretched to the full range, so nearly equal tempos look nearly equal.
 - `SubdivisionSheet` is the only bottom sheet for choosing a subdivision. It has the title and animates closing, so every screen that changes a subdivision looks and behaves the same.
+- − and + always change the value by 1, or by 1 second for times, and holding them repeats the step.
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
@@ -134,7 +135,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 
 **Training screen.**
 - `TrainingSettings` holds the form, `TrainingValidState` is what's stored in preferences. The generated click track is part of the screen state, and the same cues are saved by "Create click track".
-- There's no control for speeding up or slowing down. When the training ends at a tempo, the direction follows from the start and end tempos. When it ends after a time, stepping the tempo change below 1 flips the direction. The end time steps by 10 seconds, and by 1 second below 0:10, down to 1 second.
+- When the training ends at a tempo, the direction follows from the start and end tempos, so there's nothing to choose. When it ends after a time, the tempo change card shows a choice between speeding up and slowing down.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
