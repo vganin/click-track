@@ -94,6 +94,16 @@ class UserPreferencesRepository(
         toInternal = { json.encodeToString(it) },
     )
 
+    val isMetronomeAccentHintDismissed: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("metronome_accent_hint_dismissed"),
+        defaultValue = false,
+    )
+
+    val isMetronomeWheelHintShown: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("metronome_wheel_hint_shown"),
+        defaultValue = false,
+    )
+
     val theme: UserPropertyAccess<Theme> = UserPropertyAccessWithMapping(
         key = PreferenceKey.String("theme"),
         defaultValue = Theme.SYSTEM,

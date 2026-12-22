@@ -1,11 +1,13 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,6 +109,7 @@ import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_done
+import clicktrack.multiplatform.generated.resources.metronome_accent_hint
 import clicktrack.multiplatform.generated.resources.metronome_bpm_edit
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import clicktrack.multiplatform.generated.resources.metronome_bpm_meter_tap
@@ -234,7 +237,12 @@ private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState
                 .height(112.dp),
         )
 
-        Spacer(modifier = Modifier.weight(1f))
+        Box(modifier = Modifier.weight(1f)) {
+            AccentHint(
+                isVisible = state.isAccentHintVisible,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
 
         TempoControl(
             bpm = state.bpm,
@@ -279,13 +287,19 @@ private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeStat
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                MetronomeBeatIndicator(
-                    viewModel = viewModel,
-                    state = state,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(72.dp),
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    MetronomeBeatIndicator(
+                        viewModel = viewModel,
+                        state = state,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(72.dp),
+                    )
+                    AccentHint(
+                        isVisible = state.isAccentHintVisible,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 TempoControl(
                     bpm = state.bpm,
                     onBpmChange = viewModel::onBpmChange,
@@ -325,6 +339,19 @@ private fun MetronomeBeatIndicator(viewModel: MetronomeViewModel, state: Metrono
         onBeatClick = viewModel::onBeatAccentToggle,
         modifier = modifier,
     )
+}
+
+@Composable
+private fun AccentHint(isVisible: Boolean, modifier: Modifier = Modifier) {
+    AnimatedVisibility(visible = isVisible, enter = fadeIn(), exit = fadeOut() + shrinkVertically()) {
+        Text(
+            text = stringResource(Res.string.metronome_accent_hint),
+            modifier = modifier,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable
@@ -681,6 +708,8 @@ private fun PlaybackControls(state: MetronomeState, viewModel: MetronomeViewMode
                 BpmWheel(
                     value = state.bpm,
                     onValueChange = viewModel::onBpmChange,
+                    isTurnHintNeeded = state.isWheelHintNeeded,
+                    onTurnHintShow = viewModel::onWheelHintShow,
                     modifier = Modifier
                         .size(208.dp)
                         .semantics { contentDescription = tempoWheelDescription },
@@ -832,6 +861,7 @@ fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
                     areOptionsExpanded = expanded,
                     accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.MUTED, BeatAccent.WEAK),
                     canReset = true,
+                    isAccentHintVisible = true,
                 ),
             )
 
@@ -850,6 +880,8 @@ fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
             override fun onBpmSet(bpm: BeatsPerMinute) = Unit
 
             override fun onBeatAccentToggle(beatIndex: Int) = Unit
+
+            override fun onWheelHintShow() = Unit
 
             override fun onReset() = Unit
 

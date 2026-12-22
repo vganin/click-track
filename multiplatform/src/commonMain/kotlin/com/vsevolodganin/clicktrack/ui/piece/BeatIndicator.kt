@@ -21,9 +21,18 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -115,12 +124,12 @@ private fun BeatCell(
 ) {
     val fillLevel by animateFloatAsState(
         targetValue = when (accent) {
-            BeatAccent.STRONG -> 1f
-            BeatAccent.WEAK -> 0.5f
+            BeatAccent.STRONG -> 2f
+            BeatAccent.WEAK -> 1f
             BeatAccent.MUTED -> 0f
         },
     )
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val outlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
     val idleFillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
     val activeFillColor = MaterialTheme.colorScheme.primary
     val markColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (accent == BeatAccent.MUTED) 0.15f else 0.4f)
@@ -138,13 +147,17 @@ private fun BeatCell(
         ),
     )
     val clickLabel = stringResource(Res.string.metronome_beat_accent_change)
+    val hapticFeedback = LocalHapticFeedback.current
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(CELL_CORNER_RADIUS))
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+                    Modifier.clickable(onClickLabel = clickLabel, role = Role.Button) {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    }
                 } else {
                     Modifier
                 },
@@ -156,14 +169,9 @@ private fun BeatCell(
                 val phase = if (isCurrent) (position - floor(position)).toFloat() else 0f
                 val isSounding = isCurrent && accent != BeatAccent.MUTED
 
-                drawRect(color = trackColor)
-
-                val fillHeight = size.height * fillLevel
-                drawRect(
-                    color = if (isSounding) lerp(activeFillColor, idleFillColor, phase * FLASH_DECAY) else idleFillColor,
-                    topLeft = Offset(0f, size.height - fillHeight),
-                    size = Size(size.width, fillHeight),
-                )
+                val fillColor = if (isSounding) lerp(activeFillColor, idleFillColor, phase * FLASH_DECAY) else idleFillColor
+                drawSegment(isTop = true, fill = (fillLevel - 1f).coerceIn(0f, 1f), fillColor = fillColor, outlineColor = outlineColor)
+                drawSegment(isTop = false, fill = fillLevel.coerceIn(0f, 1f), fillColor = fillColor, outlineColor = outlineColor)
 
                 val markInset = min(10.dp.toPx(), size.width / 4)
                 val markRadius = min(3.dp.toPx(), size.width / 12)
@@ -180,6 +188,38 @@ private fun BeatCell(
                 }
             },
     )
+}
+
+private fun DrawScope.drawSegment(isTop: Boolean, fill: Float, fillColor: Color, outlineColor: Color) {
+    val gap = SEGMENT_GAP.toPx()
+    val segmentSize = Size(size.width, (size.height - gap) / 2)
+    val topLeft = Offset(0f, if (isTop) 0f else segmentSize.height + gap)
+    val outer = min(CELL_CORNER_RADIUS.toPx(), size.width / 4)
+    val inner = min(SEGMENT_INNER_CORNER_RADIUS.toPx(), outer)
+
+    fun shape(inset: Float): Path {
+        val outerRadius = CornerRadius((outer - inset).coerceAtLeast(0f))
+        val innerRadius = CornerRadius((inner - inset).coerceAtLeast(0f))
+        return Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = Rect(topLeft, segmentSize).deflate(inset),
+                    topLeft = if (isTop) outerRadius else innerRadius,
+                    topRight = if (isTop) outerRadius else innerRadius,
+                    bottomRight = if (isTop) innerRadius else outerRadius,
+                    bottomLeft = if (isTop) innerRadius else outerRadius,
+                ),
+            )
+        }
+    }
+
+    if (fill > 0f) {
+        drawPath(path = shape(inset = 0f), color = fillColor, alpha = fill)
+    }
+    if (fill < 1f) {
+        val strokeWidth = SEGMENT_OUTLINE_WIDTH.toPx()
+        drawPath(path = shape(inset = strokeWidth / 2), color = outlineColor, alpha = 1f - fill, style = Stroke(strokeWidth))
+    }
 }
 
 private class SubdivisionMark(val onset: Double, val span: Double) {
@@ -221,6 +261,10 @@ private fun noteOnsetsInBeats(pattern: NotePattern, beatCount: Int): List<Double
     }
 }
 
+private val CELL_CORNER_RADIUS = 12.dp
+private val SEGMENT_INNER_CORNER_RADIUS = 4.dp
+private val SEGMENT_GAP = 3.dp
+private val SEGMENT_OUTLINE_WIDTH = 1.5.dp
 private const val MAX_ONSETS = 1024
 private const val FLASH_DECAY = 0.6f
 private const val HIT_MARK_SCALE = 1.6f

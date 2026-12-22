@@ -65,7 +65,9 @@ class MetronomeViewModelImpl(
             areOptionsExpanded,
             settings,
             playerServiceAccess.playbackState(),
-        ) { areOptionsExpanded, settings, playbackState ->
+            userPreferences.isMetronomeAccentHintDismissed.flow,
+            userPreferences.isMetronomeWheelHintShown.flow,
+        ) { areOptionsExpanded, settings, playbackState, isAccentHintDismissed, isWheelHintShown ->
             val isPlaying = playbackState?.id is ClickTrackId.Builtin.Metronome
             MetronomeState(
                 bpm = settings.bpm,
@@ -76,6 +78,8 @@ class MetronomeViewModelImpl(
                 areOptionsExpanded = areOptionsExpanded,
                 accents = settings.accents.fittedTo(settings.timeSignature.noteCount),
                 canReset = !settings.isDefault(),
+                isAccentHintVisible = !isAccentHintDismissed,
+                isWheelHintNeeded = !isWheelHintShown,
             )
         }.stateIn(scope, SharingStarted.Eagerly, initialState)
 
@@ -112,9 +116,14 @@ class MetronomeViewModelImpl(
     override fun onBeatAccentToggle(beatIndex: Int) {
         val beatCount = userPreferences.metronomeTimeSignature.value.noteCount
         if (beatIndex !in 0 until beatCount) return
+        userPreferences.isMetronomeAccentHintDismissed.value = true
         userPreferences.metronomeBeatAccents.edit { accents ->
             accents.fittedTo(beatCount).toMutableList().apply { this[beatIndex] = this[beatIndex].next() }
         }
+    }
+
+    override fun onWheelHintShow() {
+        userPreferences.isMetronomeWheelHintShown.value = true
     }
 
     override fun onReset() {
