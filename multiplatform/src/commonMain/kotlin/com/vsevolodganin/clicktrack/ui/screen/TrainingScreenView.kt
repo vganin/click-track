@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,8 +50,10 @@ import clicktrack.multiplatform.generated.resources.training_stop_at
 import clicktrack.multiplatform.generated.resources.training_tempo_range
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.EDITABLE_TIME_RANGE
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.steppedBy
+import com.vsevolodganin.clicktrack.model.steppedBySeconds
 import com.vsevolodganin.clicktrack.training.TrainingClickTrackGenerator
 import com.vsevolodganin.clicktrack.training.TrainingEndingKind
 import com.vsevolodganin.clicktrack.training.TrainingMode
@@ -258,6 +261,7 @@ private fun Form(
                 decreaseDescription = stringResource(Res.string.training_shorter),
                 increaseDescription = stringResource(Res.string.training_longer),
                 canDecrease = settings.segmentLength.steppedBy(-1) != settings.segmentLength,
+                canIncrease = settings.segmentLength.steppedBy(1) != settings.segmentLength,
                 minValueWidth = STEPPER_VALUE_WIDTH,
                 valueStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
             )
@@ -334,11 +338,12 @@ private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, 
             )
             TrainingEndingKind.BY_TIME -> Stepper(
                 value = settings.endingTime.toClockString(),
-                onDecrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedBy(-1).endingTime) },
-                onIncrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedBy(1).endingTime) },
+                onDecrease = { viewModel.onEndingTimeChange(settings.endingTime.steppedBySeconds(-1)) },
+                onIncrease = { viewModel.onEndingTimeChange(settings.endingTime.steppedBySeconds(1)) },
                 decreaseDescription = stringResource(Res.string.training_shorter),
                 increaseDescription = stringResource(Res.string.training_longer),
-                canDecrease = settings.endingTime > TrainingSettings.MIN_ENDING_TIME,
+                canDecrease = settings.endingTime > EDITABLE_TIME_RANGE.start,
+                canIncrease = settings.endingTime < EDITABLE_TIME_RANGE.endInclusive,
                 minValueWidth = STEPPER_VALUE_WIDTH,
                 valueStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
             )
@@ -360,11 +365,17 @@ private fun FormRow(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 12.dp)) {
-            Row(
-                modifier = Modifier.heightIn(min = 64.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = label,
+                    modifier = Modifier.padding(top = 4.dp, end = 8.dp, bottom = 4.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
                 control()
             }
             choice?.let {
