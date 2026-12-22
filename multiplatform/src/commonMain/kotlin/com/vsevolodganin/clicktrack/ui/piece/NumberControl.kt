@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.ui.piece
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -44,6 +47,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
@@ -54,6 +58,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,7 +74,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_change_sign
@@ -411,5 +418,20 @@ fun Modifier.finishNumberEditingOnOutsideTouch(vararg editorStates: NumberEditor
         }
 }
 
+fun Modifier.keepInViewWhileEditing(editorState: NumberEditorState, scrollState: ScrollState): Modifier = composed {
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val margin = with(LocalDensity.current) { EDITED_ROW_MARGIN.toPx() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+
+    LaunchedEffect(editorState.isEditing, scrollState.viewportSize, size) {
+        if (editorState.isEditing) {
+            bringIntoViewRequester.bringIntoView(size.toSize().toRect().inflate(margin))
+        }
+    }
+
+    bringIntoViewRequester(bringIntoViewRequester).onSizeChanged { size = it }
+}
+
+private val EDITED_ROW_MARGIN = 12.dp
 private const val BUTTON_MORPH_MILLIS = 250
 private val MIN_NUMBER_PADDING = 3.dp

@@ -12,7 +12,7 @@ class CueSeekTest {
     )
 
     @Test
-    fun `given position close to cue start when dragging then it snaps from both sides`() {
+    fun `given position close to cue start when touched then it snaps from both sides`() {
         val clickTrack = clickTrack(40, 40)
 
         val starts = listOf(2, 20, 38, 40, 42, 44, 79).map { clickTrack.cueStartNear(it.seconds, maxDistance = 3.seconds) }
@@ -21,7 +21,7 @@ class CueSeekTest {
     }
 
     @Test
-    fun `given short cue when dragging through its middle then it does not snap`() {
+    fun `given short cue when its middle is touched then it does not snap`() {
         val clickTrack = clickTrack(40, 4, 40)
 
         val start = clickTrack.cueStartNear(position = 42.seconds, maxDistance = 10.seconds)
