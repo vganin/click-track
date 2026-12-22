@@ -20,3 +20,9 @@ fun CueDuration.steppedBy(steps: Int): CueDuration = when (this) {
     is CueDuration.Measures -> CueDuration.Measures((value + steps).coerceAtLeast(1))
     is CueDuration.Time -> CueDuration.Time((value + steps.seconds).coerceAtLeast(1.seconds))
 }
+
+fun CueDuration.withCount(count: Int): CueDuration = when (this) {
+    is CueDuration.Beats -> CueDuration.Beats(count.coerceAtLeast(1))
+    is CueDuration.Measures -> CueDuration.Measures(count.coerceAtLeast(1))
+    is CueDuration.Time -> CueDuration.Time(count.coerceAtLeast(1).seconds)
+}

@@ -53,13 +53,13 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.polyrhythm.PolyrhythmsState
 import com.vsevolodganin.clicktrack.polyrhythm.PolyrhythmsViewModel
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
 import com.vsevolodganin.clicktrack.ui.piece.PolyrhythmCircle
 import com.vsevolodganin.clicktrack.ui.piece.RepeatingIconButton
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
 import com.vsevolodganin.clicktrack.ui.piece.TempoControlSize
-import com.vsevolodganin.clicktrack.ui.piece.TempoEditorState
-import com.vsevolodganin.clicktrack.ui.piece.finishTempoEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import kotlin.time.Duration
@@ -71,7 +71,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PolyrhythmsScreenView(viewModel: PolyrhythmsViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
-    val tempoEditorState = remember { TempoEditorState() }
+    val tempoEditorState = remember { NumberEditorState() }
 
     Scaffold(
         topBar = {
@@ -80,7 +80,7 @@ fun PolyrhythmsScreenView(viewModel: PolyrhythmsViewModel, modifier: Modifier = 
                 title = { Text(stringResource(Res.string.polyrhythms_screen_title)) },
             )
         },
-        modifier = modifier.finishTempoEditingOnOutsideTouch(tempoEditorState),
+        modifier = modifier.finishNumberEditingOnOutsideTouch(tempoEditorState),
     ) { paddingValues ->
         val loadedState = state ?: return@Scaffold
         val contentModifier = Modifier.fillMaxSize().padding(paddingValues)
@@ -96,7 +96,7 @@ fun PolyrhythmsScreenView(viewModel: PolyrhythmsViewModel, modifier: Modifier = 
 private fun PortraitContent(
     viewModel: PolyrhythmsViewModel,
     state: PolyrhythmsState,
-    tempoEditorState: TempoEditorState,
+    tempoEditorState: NumberEditorState,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -121,7 +121,7 @@ private fun PortraitContent(
 private fun LandscapeContent(
     viewModel: PolyrhythmsViewModel,
     state: PolyrhythmsState,
-    tempoEditorState: TempoEditorState,
+    tempoEditorState: NumberEditorState,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -216,7 +216,7 @@ private fun LayerControl(
 }
 
 @Composable
-private fun Tempo(viewModel: PolyrhythmsViewModel, polyrhythm: TwoLayerPolyrhythm, editorState: TempoEditorState) {
+private fun Tempo(viewModel: PolyrhythmsViewModel, polyrhythm: TwoLayerPolyrhythm, editorState: NumberEditorState) {
     TempoControl(
         bpm = polyrhythm.bpm,
         onBpmChange = { viewModel.onBpmChange(polyrhythm.bpm + it) },

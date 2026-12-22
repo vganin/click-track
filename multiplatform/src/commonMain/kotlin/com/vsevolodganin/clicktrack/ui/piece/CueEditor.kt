@@ -33,7 +33,13 @@ import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.steppedBy
+import com.vsevolodganin.clicktrack.model.withCount
 import org.jetbrains.compose.resources.stringResource
+
+class CueEditorStates {
+    val tempo = NumberEditorState()
+    val length = NumberEditorState()
+}
 
 @Composable
 fun CueEditor(
@@ -44,7 +50,7 @@ fun CueEditor(
     onPatternChange: (NotePattern) -> Unit,
     onDurationChange: (CueDuration) -> Unit,
     onDurationTypeChange: (CueDuration.Type) -> Unit,
-    tempoEditorState: TempoEditorState,
+    editorStates: CueEditorStates,
     modifier: Modifier = Modifier,
 ) {
     var isSubdivisionSheetOpened by rememberSaveable { mutableStateOf(false) }
@@ -67,7 +73,7 @@ fun CueEditor(
             bpm = cue.bpm,
             onBpmChange = { onBpmChange(cue.bpm + it) },
             onBpmSet = onBpmChange,
-            editorState = tempoEditorState,
+            editorState = editorStates.tempo,
         )
         MeterSettings(
             timeSignature = cue.timeSignature,
@@ -75,7 +81,12 @@ fun CueEditor(
             onTimeSignatureChange = onTimeSignatureChange,
             onSubdivisionClick = { isSubdivisionSheetOpened = true },
         )
-        LengthEditor(duration = cue.duration, onDurationChange = onDurationChange, onDurationTypeChange = onDurationTypeChange)
+        LengthEditor(
+            duration = cue.duration,
+            onDurationChange = onDurationChange,
+            onDurationTypeChange = onDurationTypeChange,
+            editorState = editorStates.length,
+        )
     }
 
     if (isSubdivisionSheetOpened) {
@@ -93,6 +104,7 @@ private fun LengthEditor(
     duration: CueDuration,
     onDurationChange: (CueDuration) -> Unit,
     onDurationTypeChange: (CueDuration.Type) -> Unit,
+    editorState: NumberEditorState,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -110,10 +122,13 @@ private fun LengthEditor(
         )
         Stepper(
             value = duration.displayValue(),
+            onValueSet = { onDurationChange(duration.withCount(it)) },
             onDecrease = { onDurationChange(duration.steppedBy(-1)) },
             onIncrease = { onDurationChange(duration.steppedBy(1)) },
             decreaseDescription = stringResource(Res.string.edit_click_track_decrease_length),
             increaseDescription = stringResource(Res.string.edit_click_track_increase_length),
+            editorState = editorState,
+            format = duration.inputFormat,
             canDecrease = duration.steppedBy(-1) != duration,
         )
     }

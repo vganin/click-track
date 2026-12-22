@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -98,14 +99,16 @@ import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.ui.piece.CueEditor
+import com.vsevolodganin.clicktrack.ui.piece.CueEditorStates
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
+import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
+import com.vsevolodganin.clicktrack.ui.piece.NumberInputFormat
 import com.vsevolodganin.clicktrack.ui.piece.Stepper
-import com.vsevolodganin.clicktrack.ui.piece.TempoEditorState
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.description
-import com.vsevolodganin.clicktrack.ui.piece.finishTempoEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.piece.plainTextFieldColors
 import com.vsevolodganin.clicktrack.ui.piece.tempoFillLevel
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
@@ -123,22 +126,29 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 fun EditClickTrackScreenView(viewModel: EditClickTrackViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val tempoEditorState = remember { TempoEditorState() }
+    val editorStates = remember { EditClickTrackEditorStates() }
 
     Scaffold(
         topBar = { TopBar(viewModel) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = modifier.finishTempoEditingOnOutsideTouch(tempoEditorState),
+        modifier = modifier
+            .imePadding()
+            .finishNumberEditingOnOutsideTouch(editorStates.tempoOffset, editorStates.cue.tempo, editorStates.cue.length),
     ) { paddingValues ->
         val loadedState = state ?: return@Scaffold
         if (isSystemInLandscape()) {
-            LandscapeContent(viewModel, loadedState, tempoEditorState, Modifier.padding(paddingValues))
+            LandscapeContent(viewModel, loadedState, editorStates, Modifier.padding(paddingValues))
         } else {
-            PortraitContent(viewModel, loadedState, tempoEditorState, paddingValues)
+            PortraitContent(viewModel, loadedState, editorStates, paddingValues)
         }
     }
 
     RemovedMessage(viewModel, snackbarHostState)
+}
+
+private class EditClickTrackEditorStates {
+    val tempoOffset = NumberEditorState()
+    val cue = CueEditorStates()
 }
 
 @Composable
@@ -188,7 +198,7 @@ private fun RemovedMessage(viewModel: EditClickTrackViewModel, snackbarHostState
 private fun PortraitContent(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
-    tempoEditorState: TempoEditorState,
+    editorStates: EditClickTrackEditorStates,
     paddingValues: PaddingValues,
 ) {
     var isCueOpened by rememberSaveable { mutableStateOf(false) }
@@ -196,6 +206,7 @@ private fun PortraitContent(
     CueList(
         viewModel = viewModel,
         state = state,
+        tempoOffsetEditorState = editorStates.tempoOffset,
         activeCueIndex = state.selectedCueIndex.takeIf { isCueOpened },
         onCueOpen = { isCueOpened = true },
         contentPadding = paddingValues,
@@ -212,11 +223,11 @@ private fun PortraitContent(
             CuePanel(
                 viewModel = viewModel,
                 state = state,
-                tempoEditorState = tempoEditorState,
+                editorStates = editorStates.cue,
                 onRemoved = { isCueOpened = false },
                 hasUndo = true,
                 modifier = Modifier
-                    .finishTempoEditingOnOutsideTouch(tempoEditorState)
+                    .finishNumberEditingOnOutsideTouch(editorStates.cue.tempo, editorStates.cue.length)
                     .verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
                     .navigationBarsPadding(),
@@ -229,13 +240,14 @@ private fun PortraitContent(
 private fun LandscapeContent(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
-    tempoEditorState: TempoEditorState,
+    editorStates: EditClickTrackEditorStates,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxSize()) {
         CueList(
             viewModel = viewModel,
             state = state,
+            tempoOffsetEditorState = editorStates.tempoOffset,
             activeCueIndex = state.selectedCueIndex,
             onCueOpen = {},
             contentPadding = PaddingValues(),
@@ -250,7 +262,7 @@ private fun LandscapeContent(
             CuePanel(
                 viewModel = viewModel,
                 state = state,
-                tempoEditorState = tempoEditorState,
+                editorStates = editorStates.cue,
                 onRemoved = {},
                 hasUndo = false,
                 modifier = Modifier
@@ -265,6 +277,7 @@ private fun LandscapeContent(
 private fun CueList(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
+    tempoOffsetEditorState: NumberEditorState,
     activeCueIndex: Int?,
     onCueOpen: () -> Unit,
     contentPadding: PaddingValues,
@@ -319,6 +332,7 @@ private fun CueList(
             Options(
                 viewModel = viewModel,
                 state = state,
+                tempoOffsetEditorState = tempoOffsetEditorState,
                 modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 10.dp),
             )
         }
@@ -363,7 +377,12 @@ private fun CueList(
 }
 
 @Composable
-private fun Options(viewModel: EditClickTrackViewModel, state: EditClickTrackState, modifier: Modifier = Modifier) {
+private fun Options(
+    viewModel: EditClickTrackViewModel,
+    state: EditClickTrackState,
+    tempoOffsetEditorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -380,10 +399,13 @@ private fun Options(viewModel: EditClickTrackViewModel, state: EditClickTrackSta
         val offset = state.tempoOffset.value
         Stepper(
             value = signedNumber(offset),
+            onValueSet = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(it.coerceIn(TEMPO_OFFSET_RANGE))) },
             onDecrease = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(offset - 1)) },
             onIncrease = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(offset + 1)) },
             decreaseDescription = stringResource(Res.string.edit_click_track_decrease_all_tempos),
             increaseDescription = stringResource(Res.string.edit_click_track_increase_all_tempos),
+            editorState = tempoOffsetEditorState,
+            format = NumberInputFormat.SIGNED,
             canDecrease = offset > TEMPO_OFFSET_RANGE.first,
             canIncrease = offset < TEMPO_OFFSET_RANGE.last,
             minValueWidth = 44.dp,
@@ -508,7 +530,7 @@ private fun TempoCell(fillLevel: Float, isActive: Boolean, modifier: Modifier = 
 private fun CuePanel(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
-    tempoEditorState: TempoEditorState,
+    editorStates: CueEditorStates,
     onRemoved: () -> Unit,
     hasUndo: Boolean,
     modifier: Modifier = Modifier,
@@ -535,7 +557,7 @@ private fun CuePanel(
                 onPatternChange = { viewModel.onCuePatternChange(id, it) },
                 onDurationChange = { viewModel.onCueDurationChange(id, it) },
                 onDurationTypeChange = { viewModel.onCueDurationTypeChange(id, it) },
-                tempoEditorState = tempoEditorState,
+                editorStates = editorStates,
             )
         }
 
@@ -684,7 +706,7 @@ fun EditCuePreview() = ClickTrackTheme {
         CuePanel(
             viewModel = viewModel,
             state = checkNotNull(viewModel.state.value),
-            tempoEditorState = remember { TempoEditorState() },
+            editorStates = remember { CueEditorStates() },
             onRemoved = {},
             hasUndo = true,
             modifier = Modifier

@@ -60,4 +60,22 @@ class CueDurationConversionTest {
 
         assertEquals(listOf(CueDuration.Beats(2), CueDuration.Measures(2), CueDuration.Time(2.seconds)), stepped)
     }
+
+    @Test
+    fun `given durations when setting count then unit is kept`() {
+        val durations = listOf(CueDuration.Beats(1), CueDuration.Measures(1), CueDuration.Time(1.seconds))
+
+        val counted = durations.map { it.withCount(90) }
+
+        assertEquals(listOf(CueDuration.Beats(90), CueDuration.Measures(90), CueDuration.Time(90.seconds)), counted)
+    }
+
+    @Test
+    fun `given durations when setting count to zero then shortest durations are picked`() {
+        val durations = listOf(CueDuration.Beats(4), CueDuration.Measures(4), CueDuration.Time(4.seconds))
+
+        val counted = durations.map { it.withCount(0) }
+
+        assertEquals(listOf(CueDuration.Beats(1), CueDuration.Measures(1), CueDuration.Time(1.seconds)), counted)
+    }
 }

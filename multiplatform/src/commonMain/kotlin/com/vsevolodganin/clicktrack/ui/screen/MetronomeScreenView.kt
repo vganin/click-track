@@ -80,11 +80,11 @@ import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
 import com.vsevolodganin.clicktrack.ui.piece.BpmWheel
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.MeterSettings
+import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
 import com.vsevolodganin.clicktrack.ui.piece.SubdivisionsChooser
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
-import com.vsevolodganin.clicktrack.ui.piece.TempoEditorState
-import com.vsevolodganin.clicktrack.ui.piece.finishTempoEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
@@ -135,12 +135,12 @@ private fun Content(
     state: MetronomeState,
     modifier: Modifier = Modifier,
 ) {
-    val tempoEditorState = remember { TempoEditorState() }
+    val tempoEditorState = remember { NumberEditorState() }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .finishTempoEditingOnOutsideTouch(tempoEditorState),
+            .finishNumberEditingOnOutsideTouch(tempoEditorState),
     ) {
         if (maxWidth > maxHeight) {
             LandscapeContent(viewModel = viewModel, state = state, tempoEditorState = tempoEditorState)
@@ -162,7 +162,7 @@ private fun Content(
 }
 
 @Composable
-private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState, tempoEditorState: TempoEditorState) {
+private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState, tempoEditorState: NumberEditorState) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -210,7 +210,7 @@ private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState
 }
 
 @Composable
-private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeState, tempoEditorState: TempoEditorState) {
+private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeState, tempoEditorState: NumberEditorState) {
     Row(
         modifier = Modifier
             .fillMaxSize()
