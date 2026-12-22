@@ -79,6 +79,16 @@ fun SmallMetronomeScreen() = MetronomeScreenPreview()
 fun PlayClickTrackScreen() = PlayClickTrackScreenPreview()
 
 @PreviewTest
+@Preview(device = SHORT_DEVICE)
+@Composable
+fun ShortPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = SMALL_DEVICE)
+@Composable
+fun SmallPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
 @Preview(device = DEVICE)
 @Composable
 fun PlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
