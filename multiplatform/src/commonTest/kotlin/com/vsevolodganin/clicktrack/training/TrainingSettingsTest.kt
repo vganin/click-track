@@ -62,6 +62,33 @@ class TrainingSettingsTest {
     }
 
     @Test
+    fun `given ending times when stepping down then they shrink by one second and stop at one second`() {
+        val times = listOf(4.minutes, 10.seconds, 2.seconds, 1.seconds)
+
+        val changed = times.map { settings.copy(endingTime = it).withEndingTimeSteppedBy(-1).endingTime }
+
+        assertEquals(listOf(239.seconds, 9.seconds, 1.seconds, 1.seconds), changed)
+    }
+
+    @Test
+    fun `given ending time when stepping up then it grows by one second`() {
+        val fourMinutes = settings.copy(endingTime = 4.minutes)
+
+        val changed = fourMinutes.withEndingTimeSteppedBy(1)
+
+        assertEquals(241.seconds, changed.endingTime)
+    }
+
+    @Test
+    fun `given stored zero ending time when reading it then it becomes one second`() {
+        val stored = settings.copy(endingKind = TrainingEndingKind.BY_TIME, endingTime = 0.seconds).toValidState()
+
+        val read = stored.toSettings()
+
+        assertEquals(1.seconds, read.endingTime)
+    }
+
+    @Test
     fun `given bars when choosing other length types then typical lengths are used`() {
         val types = listOf(CueDuration.Type.BEATS, CueDuration.Type.TIME, CueDuration.Type.MEASURES)
 
