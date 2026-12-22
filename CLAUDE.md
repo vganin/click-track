@@ -102,6 +102,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Shared editing controls.**
 - `ui/piece/TempoControl.kt` is the tempo editor for every screen that changes a tempo. The screen owns a `TempoEditorState` and puts `finishTempoEditingOnOutsideTouch` on its root, which is what makes a touch elsewhere apply the typed value.
 - `ui/piece/CueStrip.kt` draws a click track as one segment per cue: width is the cue's share of the playing time, height its tempo. Heights are relative to the slowest and fastest cue, but a spread under 30 BPM isn't stretched to the full range, so nearly equal tempos look nearly equal.
+- Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
 **Storage.**

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -27,7 +28,7 @@ fun RepeatingIconButton(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     repeats: Boolean = true,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    containerColor: Color = MaterialTheme.colorScheme.controlContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     size: Dp = 56.dp,
     content: @Composable () -> Unit,

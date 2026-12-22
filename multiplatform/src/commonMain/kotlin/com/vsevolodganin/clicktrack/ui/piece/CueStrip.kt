@@ -26,7 +26,6 @@ import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.math.min
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -55,7 +54,7 @@ fun CueStrip(
 
     Canvas(modifier = modifier) {
         val gap = min(SEGMENT_GAP.toPx(), size.width / segments.size.coerceAtLeast(1) / 4)
-        val current = position.value?.let { clickTrack.cueAt(it.inLoopOf(clickTrack)) }
+        val current = position.value?.let(clickTrack::cueAt)
 
         segments.forEachIndexed { index, segment ->
             val left = segment.start * size.width
@@ -125,12 +124,6 @@ internal fun tempoFillLevel(tempo: Int, slowest: Int, fastest: Int): Float {
     val middle = (slowest + fastest) / 2f
     val span = (fastest - slowest).coerceAtLeast(MIN_TEMPO_SPAN)
     return MIDDLE_FILL_LEVEL + FILL_LEVEL_SPAN * (tempo - middle) / span
-}
-
-private fun Duration.inLoopOf(clickTrack: ClickTrack): Duration {
-    val total = clickTrack.durationInTime
-    if (!clickTrack.loop || total <= Duration.ZERO) return this
-    return (inWholeNanoseconds.mod(total.inWholeNanoseconds)).nanoseconds
 }
 
 private const val MIN_TEMPO_SPAN = 30

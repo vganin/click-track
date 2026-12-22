@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 
 @Composable
 fun <T> SegmentedChoice(
@@ -34,7 +35,7 @@ fun <T> SegmentedChoice(
 
     Row(
         modifier = modifier
-            .background(color = colors.surfaceContainerHighest, shape = MaterialTheme.shapes.large)
+            .background(color = colors.controlContainer, shape = MaterialTheme.shapes.large)
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

@@ -71,6 +71,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import org.jetbrains.compose.resources.stringResource
 
 enum class TempoControlSize(internal val buttonSize: Dp, internal val spacing: Dp) {
@@ -114,7 +115,7 @@ fun TempoControl(
             },
             stepDescription = stringResource(Res.string.metronome_decrease_bpm),
             editActionDescription = stringResource(Res.string.general_cancel),
-            editActionContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            editActionContainerColor = MaterialTheme.colorScheme.controlContainer,
             editActionContentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.onGloballyPositioned { editorState.actionBounds[TempoEditAction.CANCEL] = it.boundsInWindow() },
         )
@@ -174,7 +175,7 @@ private fun TempoButton(
         onClick = if (isEditing) onEditAction else onStep,
         enabled = isEditing || canStep,
         repeats = !isEditing,
-        containerColor = lerp(MaterialTheme.colorScheme.surfaceContainerHighest, editActionContainerColor, morphProgress),
+        containerColor = lerp(MaterialTheme.colorScheme.controlContainer, editActionContainerColor, morphProgress),
         contentColor = lerp(MaterialTheme.colorScheme.onSurface, editActionContentColor, morphProgress),
         size = buttonSize,
         modifier = modifier,
