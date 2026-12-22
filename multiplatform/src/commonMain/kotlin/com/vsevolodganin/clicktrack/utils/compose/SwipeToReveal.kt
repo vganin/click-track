@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
@@ -33,6 +34,7 @@ fun SwipeToReveal(
     state: RevealState,
     revealOffset: Dp,
     modifier: Modifier = Modifier,
+    isEnabled: Boolean = true,
     revealed: @Composable BoxScope.() -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -47,11 +49,16 @@ fun SwipeToReveal(
         )
     }
 
+    LaunchedEffect(isEnabled) {
+        if (!isEnabled) state.internalState.animateTo(RevealValue.Hidden)
+    }
+
     Box(
         modifier = modifier
             .anchoredDraggable(
                 state = state.internalState,
                 orientation = Orientation.Horizontal,
+                enabled = isEnabled,
             ),
     ) {
         revealed()
