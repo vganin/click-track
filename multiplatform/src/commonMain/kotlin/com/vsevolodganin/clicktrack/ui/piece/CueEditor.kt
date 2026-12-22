@@ -4,14 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -29,7 +23,6 @@ import clicktrack.multiplatform.generated.resources.cue_duration_time
 import clicktrack.multiplatform.generated.resources.edit_click_track_cue_name
 import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_length
 import clicktrack.multiplatform.generated.resources.edit_click_track_increase_length
-import clicktrack.multiplatform.generated.resources.metronome_subdivision
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
@@ -82,14 +75,13 @@ fun CueEditor(
         LengthEditor(duration = cue.duration, onDurationChange = onDurationChange, onDurationTypeChange = onDurationTypeChange)
     }
 
-    if (isSubdivisionSheetOpened) {
-        SubdivisionSheet(
-            pattern = cue.pattern,
-            timeSignature = cue.timeSignature,
-            onPatternChange = onPatternChange,
-            onDismiss = { isSubdivisionSheetOpened = false },
-        )
-    }
+    SubdivisionSheet(
+        isOpened = isSubdivisionSheetOpened,
+        pattern = cue.pattern,
+        timeSignature = cue.timeSignature,
+        onPatternChange = onPatternChange,
+        onDismiss = { isSubdivisionSheetOpened = false },
+    )
 }
 
 @Composable
@@ -133,33 +125,3 @@ private val CueDuration.Type.label
         CueDuration.Type.BEATS -> Res.string.cue_duration_beats
         CueDuration.Type.TIME -> Res.string.cue_duration_time
     }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SubdivisionSheet(
-    pattern: NotePattern,
-    timeSignature: TimeSignature,
-    onPatternChange: (NotePattern) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Text(text = stringResource(Res.string.metronome_subdivision), style = MaterialTheme.typography.titleLarge)
-            SubdivisionsChooser(
-                pattern = pattern,
-                timeSignature = timeSignature,
-                onSubdivisionChoose = {
-                    onPatternChange(it)
-                    onDismiss()
-                },
-                alwaysExpanded = true,
-            )
-        }
-    }
-}
