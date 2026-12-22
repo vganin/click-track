@@ -3,9 +3,12 @@ package com.vsevolodganin.clicktrack.ui.piece
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
@@ -45,13 +49,17 @@ fun MeterSettings(
     var isTimeSignatureDialogOpened by rememberSaveable { mutableStateOf(false) }
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingTile(
             label = stringResource(Res.string.metronome_time_signature),
             onClick = { isTimeSignatureDialogOpened = true },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         ) {
             Text(
                 text = "${timeSignature.noteCount}/${timeSignature.noteValue}",
@@ -62,7 +70,9 @@ fun MeterSettings(
         SettingTile(
             label = stringResource(Res.string.metronome_subdivision),
             onClick = onSubdivisionClick,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         ) {
             val icon = subdivisionIcon(pattern, timeSignature)
             if (icon != null) {
@@ -91,24 +101,26 @@ fun SettingTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(76.dp),
+        modifier = modifier.heightIn(min = 76.dp),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Box(
                 modifier = Modifier
                     .padding(top = 4.dp)
-                    .height(36.dp),
+                    .heightIn(min = 36.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 content()
