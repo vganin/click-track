@@ -17,5 +17,5 @@ interface SoundLibraryViewModel {
 
     fun onItemSoundSelect(id: ClickSoundsId.Database, type: ClickSoundType)
 
-    fun onItemSoundTestToggle(id: ClickSoundsId.Database)
+    fun onItemSoundTestToggle(id: ClickSoundsId)
 }

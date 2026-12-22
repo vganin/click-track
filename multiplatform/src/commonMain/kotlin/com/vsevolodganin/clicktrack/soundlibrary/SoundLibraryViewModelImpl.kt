@@ -53,11 +53,11 @@ class SoundLibraryViewModelImpl(
     override val state: StateFlow<SoundLibraryState?> = combine(
         userPreferences.selectedSoundsId.flow,
         clickSoundsRepository.getAll(),
-        playerServiceAccess.playbackState().map { it?.id }.distinctUntilChanged(),
+        playerServiceAccess.playbackState().map { it?.id?.testedSoundsId() }.distinctUntilChanged(),
     ) { selectedId, userItems, playingId ->
         SoundLibraryState(
             buildList {
-                this += BuiltinClickSounds.entries.map { it.toItem(selectedId) }
+                this += BuiltinClickSounds.entries.map { it.toItem(selectedId, playingId) }
                 this += userItems.map { it.toItem(selectedId, playingId) }
             },
         )
@@ -67,28 +67,29 @@ class SoundLibraryViewModelImpl(
         registerSaveStateFor(state)
     }
 
-    private fun BuiltinClickSounds.toItem(selectedId: ClickSoundsId): SelectableClickSoundsItem.Builtin {
+    private fun BuiltinClickSounds.toItem(selectedId: ClickSoundsId, playingId: ClickSoundsId?): SelectableClickSoundsItem.Builtin {
+        val id = ClickSoundsId.Builtin(this)
         return SelectableClickSoundsItem.Builtin(
             data = this,
-            selected = ClickSoundsId.Builtin(this) == selectedId,
+            isPlaying = id == playingId,
+            selected = id == selectedId,
         )
     }
 
-    private fun UserClickSounds.toItem(selectedId: ClickSoundsId, playingId: PlayableId?): SelectableClickSoundsItem.UserDefined {
+    private fun UserClickSounds.toItem(selectedId: ClickSoundsId, playingId: ClickSoundsId?): SelectableClickSoundsItem.UserDefined {
         return SelectableClickSoundsItem.UserDefined(
             id = id,
-            strongBeatValue = value.strongBeat.toText(),
-            weakBeatValue = value.weakBeat.toText(),
-            hasError = value.strongBeat.hasError() || value.weakBeat.hasError(),
-            isPlaying = playingId?.optionalCast<ClickTrackId.Builtin.ClickSoundsTest>()?.soundsId == id,
-            selected = selectedId == id,
+            strongBeat = value.strongBeat?.toFile(),
+            weakBeat = value.weakBeat?.toFile(),
+            isPlaying = id == playingId,
+            selected = id == selectedId,
         )
     }
 
     init {
         lifecycle.doOnPause {
             val state = state.value ?: return@doOnPause
-            if (state.items.any { it.optionalCast<SelectableClickSoundsItem.UserDefined>()?.isPlaying == true }) {
+            if (state.items.any { it.isPlaying }) {
                 playerServiceAccess.stop()
             }
         }
@@ -125,10 +126,8 @@ class SoundLibraryViewModelImpl(
         }
     }
 
-    override fun onItemSoundTestToggle(id: ClickSoundsId.Database) {
-        val testedItem = state.value?.items?.firstOrNull { it.id == id }
-            ?.optionalCast<SelectableClickSoundsItem.UserDefined>()
-            ?: return
+    override fun onItemSoundTestToggle(id: ClickSoundsId) {
+        val testedItem = state.value?.items?.firstOrNull { it.id == id } ?: return
 
         if (testedItem.isPlaying) {
             playerServiceAccess.stop()
@@ -137,17 +136,14 @@ class SoundLibraryViewModelImpl(
         }
     }
 
-    private fun ClickSoundSource?.toText(): String {
-        return when (this) {
-            is ClickSoundSource -> documentMetadataHelper.getDisplayName(uri) ?: uri
-            null -> ""
-        }
+    private fun PlayableId.testedSoundsId(): ClickSoundsId? {
+        return optionalCast<ClickTrackId.Builtin.ClickSoundsTest>()?.soundsId
     }
 
-    private fun ClickSoundSource?.hasError(): Boolean {
-        return when (this) {
-            is ClickSoundSource -> !documentMetadataHelper.hasReadPermission(uri) || !documentMetadataHelper.isAccessible(uri)
-            null -> false
-        }
+    private fun ClickSoundSource.toFile(): SoundFile {
+        return SoundFile(
+            name = documentMetadataHelper.getDisplayName(uri),
+            hasError = !documentMetadataHelper.hasReadPermission(uri) || !documentMetadataHelper.isAccessible(uri),
+        )
     }
 }

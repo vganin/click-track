@@ -105,6 +105,10 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
+**Sound Library.**
+- Listening to sounds plays `ClickTrackId.Builtin.ClickSoundsTest` with those sounds, for built-in and user sounds alike. It never changes the selection, and leaving the screen stops it.
+- A user sound can be played when at least one of its two files opens; the other beat is silent. `SoundFile.name` is `null` when the system can't name the file, which is usual for a file that no longer opens.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

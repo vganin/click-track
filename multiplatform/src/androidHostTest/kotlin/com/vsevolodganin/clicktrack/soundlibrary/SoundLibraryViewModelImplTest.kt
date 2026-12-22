@@ -67,7 +67,14 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
         val state = viewModel.state.awaitValue { it != null }!!
 
         assertEquals(
-            BuiltinClickSounds.entries.map { SelectableClickSoundsItem.Builtin(it, selected = it == BuiltinClickSounds.BEEP) },
+            BuiltinClickSounds.entries.map {
+                SelectableClickSoundsItem.Builtin(
+                    it,
+                    isPlaying = false,
+                    selected =
+                        it == BuiltinClickSounds.BEEP,
+                )
+            },
             state.items,
         )
     }
@@ -79,19 +86,27 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
         val item = viewModel().awaitUserItem()
 
         assertEquals(
-            SelectableClickSoundsItem.UserDefined(userId, "Named sound", "", hasError = false, isPlaying = false, selected = false),
+            SelectableClickSoundsItem.UserDefined(
+                id = userId,
+                strongBeat = SoundFile("Named sound", hasError = false),
+                weakBeat = null,
+                isPlaying = false,
+                selected = false,
+            ),
             item,
         )
     }
 
     @Test
-    fun `given user sounds with inaccessible source when creating view model then error and raw uri are shown`() = runTest {
-        repository.insert(ClickSounds(null, ClickSoundSource("broken")))
+    fun `given user sounds with inaccessible source when creating view model then only that source has an error and no name`() = runTest {
+        repository.insert(ClickSounds(ClickSoundSource("named"), ClickSoundSource("broken")))
 
         val item = viewModel().awaitUserItem()
 
+        assertEquals(SoundFile("Named sound", hasError = false), item.strongBeat)
+        assertEquals(SoundFile(null, hasError = true), item.weakBeat)
         assertEquals(true, item.hasError)
-        assertEquals("broken", item.weakBeatValue)
+        assertEquals(true, item.canPlay)
     }
 
     @Test
@@ -119,7 +134,9 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onAddNewClick()
 
-        assertEquals("", viewModel.awaitUserItem().strongBeatValue)
+        val item = viewModel.awaitUserItem()
+        assertEquals(listOf(null, null), listOf(item.strongBeat, item.weakBeat))
+        assertEquals(false, item.canPlay)
     }
 
     @Test
@@ -175,6 +192,29 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
         val start = assertIs<Call.Start>(player.calls.single())
         assertEquals(userId, assertIs<ClickTrackId.Builtin.ClickSoundsTest>(start.id).soundsId)
         assertEquals(userId, start.soundsId)
+    }
+
+    @Test
+    fun `given idle builtin sounds when toggling test then sound test starts`() = runTest {
+        val soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.COWBELL)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state != null } }
+
+        viewModel.onItemSoundTestToggle(soundsId)
+
+        val start = assertIs<Call.Start>(player.calls.single())
+        assertEquals(soundsId, assertIs<ClickTrackId.Builtin.ClickSoundsTest>(start.id).soundsId)
+        assertEquals(soundsId, start.soundsId)
+    }
+
+    @Test
+    fun `given builtin sounds being tested when screen pauses then playback stops`() = runTest {
+        val soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.COWBELL)
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.ClickSoundsTest(soundsId), PlayProgress(1.seconds))
+        viewModel().state.awaitValue { state -> state?.items?.singleOrNull { it.isPlaying }?.id == soundsId }
+
+        componentContext.lifecycle.pause()
+
+        assertEquals(listOf<Call>(Call.Stop), player.calls)
     }
 
     @Test
