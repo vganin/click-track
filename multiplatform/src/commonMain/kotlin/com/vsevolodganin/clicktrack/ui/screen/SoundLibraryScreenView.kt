@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -25,21 +26,34 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.click_track_removed
+import clicktrack.multiplatform.generated.resources.delete_confirmation
+import clicktrack.multiplatform.generated.resources.delete_sounds_confirmation
+import clicktrack.multiplatform.generated.resources.general_undo
 import clicktrack.multiplatform.generated.resources.sound_library_add
 import clicktrack.multiplatform.generated.resources.sound_library_choose_file
 import clicktrack.multiplatform.generated.resources.sound_library_file_error
@@ -49,6 +63,7 @@ import clicktrack.multiplatform.generated.resources.sound_library_stop
 import clicktrack.multiplatform.generated.resources.sound_library_strong_beat
 import clicktrack.multiplatform.generated.resources.sound_library_unknown_file
 import clicktrack.multiplatform.generated.resources.sound_library_weak_beat
+import clicktrack.multiplatform.generated.resources.sounds_removed
 import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundType
@@ -60,6 +75,9 @@ import com.vsevolodganin.clicktrack.soundlibrary.SoundLibraryViewModel
 import com.vsevolodganin.clicktrack.ui.piece.BeatAccentIcon
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
+import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
+import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
+import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
 import com.vsevolodganin.clicktrack.ui.piece.soundsName
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
@@ -68,25 +86,63 @@ import com.vsevolodganin.clicktrack.utils.compose.copy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SoundLibraryScreenView(viewModel: SoundLibraryViewModel, modifier: Modifier = Modifier) {
+    val state by viewModel.state.collectAsState()
+    val selectionIds by viewModel.selectionIds.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    RemovedMessage(viewModel, snackbarHostState)
+
     Scaffold(
         topBar = {
-            DarkTopAppBarWithBack(
-                onBackClick = viewModel::onBackClick,
-                title = { Text(stringResource(Res.string.sound_library_screen_title)) },
-            )
+            if (selectionIds.isEmpty()) {
+                DarkTopAppBarWithBack(
+                    onBackClick = viewModel::onBackClick,
+                    title = { Text(stringResource(Res.string.sound_library_screen_title)) },
+                )
+            } else {
+                SelectionTopBar(
+                    count = selectionIds.size,
+                    isEverythingSelected = selectionIds.size == state?.items.orEmpty().count {
+                        it is SelectableClickSoundsItem.UserDefined
+                    },
+                    onClose = viewModel::onSelectionClose,
+                    onToggleAll = viewModel::onSelectionToggleAll,
+                    deleteConfirmation = selectionIds.singleOrNull()?.let { stringResource(Res.string.delete_confirmation, soundsName(it)) }
+                        ?: pluralStringResource(Res.plurals.delete_sounds_confirmation, selectionIds.size, selectionIds.size),
+                    onDelete = viewModel::onSelectionRemove,
+                )
+            }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier,
     ) { paddingValues ->
-        val state by viewModel.state.collectAsState()
         Content(
             viewModel = viewModel,
             state = state ?: return@Scaffold,
+            selectionIds = selectionIds,
             paddingValues = paddingValues,
         )
+    }
+}
+
+@Composable
+private fun RemovedMessage(viewModel: SoundLibraryViewModel, snackbarHostState: SnackbarHostState) {
+    val removedIds = viewModel.removedIds.collectAsState().value.ifEmpty { return }
+    val message = removedIds.singleOrNull()?.let { stringResource(Res.string.click_track_removed, soundsName(it)) }
+        ?: pluralStringResource(Res.plurals.sounds_removed, removedIds.size, removedIds.size)
+    val undo = stringResource(Res.string.general_undo)
+
+    LaunchedEffect(removedIds, message, undo) {
+        val result = snackbarHostState.showSnackbar(message = message, actionLabel = undo, duration = SnackbarDuration.Long)
+        when (result) {
+            SnackbarResult.ActionPerformed -> viewModel.onUndoRemove()
+            SnackbarResult.Dismissed -> viewModel.onRemovedMessageDismiss()
+        }
     }
 }
 
@@ -94,6 +150,7 @@ fun SoundLibraryScreenView(viewModel: SoundLibraryViewModel, modifier: Modifier 
 private fun Content(
     viewModel: SoundLibraryViewModel,
     state: SoundLibraryState,
+    selectionIds: Set<ClickSoundsId.Database>,
     paddingValues: PaddingValues,
 ) {
     LazyColumn(
@@ -106,8 +163,19 @@ private fun Content(
     ) {
         items(items = state.items, key = { Json.encodeToString(it.id) }) { item ->
             when (item) {
-                is SelectableClickSoundsItem.Builtin -> BuiltinSoundsCard(viewModel, item, Modifier.animateItem())
-                is SelectableClickSoundsItem.UserDefined -> UserSoundsCard(viewModel, item, Modifier.animateItem())
+                is SelectableClickSoundsItem.Builtin -> BuiltinSoundsCard(
+                    viewModel = viewModel,
+                    item = item,
+                    isSelecting = selectionIds.isNotEmpty(),
+                    modifier = Modifier.animateItem(),
+                )
+                is SelectableClickSoundsItem.UserDefined -> UserSoundsCard(
+                    viewModel = viewModel,
+                    item = item,
+                    isSelecting = selectionIds.isNotEmpty(),
+                    isSelected = item.id in selectionIds,
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
         item(key = "add") {
@@ -136,27 +204,74 @@ private fun Content(
 }
 
 @Composable
-private fun BuiltinSoundsCard(viewModel: SoundLibraryViewModel, item: SelectableClickSoundsItem.Builtin, modifier: Modifier = Modifier) {
-    SoundsCard(
+private fun BuiltinSoundsCard(
+    viewModel: SoundLibraryViewModel,
+    item: SelectableClickSoundsItem.Builtin,
+    isSelecting: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
         modifier = modifier
             .widthIn(max = MAX_CONTENT_WIDTH)
-            .padding(horizontal = 12.dp, vertical = CARD_VERTICAL_PADDING),
+            .padding(horizontal = 12.dp, vertical = CARD_VERTICAL_PADDING)
+            .fillMaxWidth()
+            .alpha(if (isSelecting) 0.38f else 1f),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        SoundsHeader(viewModel = viewModel, item = item, canPlay = true)
+        SoundsHeader(
+            viewModel = viewModel,
+            item = item,
+            canPlay = true,
+            isSelecting = isSelecting,
+            modifier = Modifier.selectable(
+                selected = item.selected,
+                enabled = !isSelecting,
+                role = Role.RadioButton,
+                onClick = { viewModel.onItemClick(item.id) },
+            ),
+        )
     }
 }
 
 @Composable
-private fun UserSoundsCard(viewModel: SoundLibraryViewModel, item: SelectableClickSoundsItem.UserDefined, modifier: Modifier = Modifier) {
+private fun UserSoundsCard(
+    viewModel: SoundLibraryViewModel,
+    item: SelectableClickSoundsItem.UserDefined,
+    isSelecting: Boolean,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+) {
     SwipeToDelete(
         onDeleted = { viewModel.onItemRemove(item.id) },
         modifier = modifier
             .widthIn(max = MAX_CONTENT_WIDTH)
             .padding(horizontal = 12.dp),
         contentPadding = CARD_VERTICAL_PADDING,
+        isEnabled = !isSelecting,
     ) {
-        SoundsCard(modifier = Modifier.padding(vertical = CARD_VERTICAL_PADDING)) {
-            SoundsHeader(viewModel = viewModel, item = item, canPlay = item.canPlay)
+        SelectableCard(
+            isSelecting = isSelecting,
+            isSelected = isSelected,
+            onClick = { viewModel.onItemClick(item.id) },
+            onToggleSelection = { viewModel.onItemSelectionToggle(item.id) },
+            modifier = Modifier.padding(vertical = CARD_VERTICAL_PADDING),
+        ) {
+            SoundsHeader(
+                viewModel = viewModel,
+                item = item,
+                canPlay = item.canPlay,
+                isSelecting = isSelecting,
+                isMarked = isSelected,
+                modifier = if (isSelecting) {
+                    Modifier
+                } else {
+                    Modifier.semantics {
+                        role = Role.RadioButton
+                        selected = item.selected
+                    }
+                },
+            )
             Row(
                 modifier = Modifier.padding(start = 16.dp, end = 8.dp, bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -166,6 +281,7 @@ private fun UserSoundsCard(viewModel: SoundLibraryViewModel, item: SelectableCli
                     accent = BeatAccent.STRONG,
                     file = item.strongBeat,
                     onClick = { viewModel.onItemSoundSelect(item.id, ClickSoundType.STRONG) },
+                    isEnabled = !isSelecting,
                     modifier = Modifier.weight(1f),
                 )
                 FileSlot(
@@ -173,6 +289,7 @@ private fun UserSoundsCard(viewModel: SoundLibraryViewModel, item: SelectableCli
                     accent = BeatAccent.WEAK,
                     file = item.weakBeat,
                     onClick = { viewModel.onItemSoundSelect(item.id, ClickSoundType.WEAK) },
+                    isEnabled = !isSelecting,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -184,25 +301,18 @@ private fun UserSoundsCard(viewModel: SoundLibraryViewModel, item: SelectableCli
 }
 
 @Composable
-private fun SoundsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SoundsHeader(viewModel: SoundLibraryViewModel, item: SelectableClickSoundsItem, canPlay: Boolean) {
+private fun SoundsHeader(
+    viewModel: SoundLibraryViewModel,
+    item: SelectableClickSoundsItem,
+    canPlay: Boolean,
+    isSelecting: Boolean,
+    modifier: Modifier = Modifier,
+    isMarked: Boolean? = null,
+) {
     val name = soundsName(item.id)
 
     Row(
-        modifier = Modifier
-            .selectable(selected = item.selected, role = Role.RadioButton, onClick = { viewModel.onItemClick(item.id) })
+        modifier = modifier
             .padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -215,12 +325,16 @@ private fun SoundsHeader(viewModel: SoundLibraryViewModel, item: SelectableClick
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        ListenButton(
-            name = name,
-            isPlaying = item.isPlaying,
-            isEnabled = canPlay || item.isPlaying,
-            onClick = { viewModel.onItemSoundTestToggle(item.id) },
-        )
+        when {
+            !isSelecting -> ListenButton(
+                name = name,
+                isPlaying = item.isPlaying,
+                isEnabled = canPlay || item.isPlaying,
+                onClick = { viewModel.onItemSoundTestToggle(item.id) },
+            )
+            isMarked != null -> SelectionMark(isSelected = isMarked, modifier = Modifier.size(48.dp))
+            else -> Spacer(modifier = Modifier.size(48.dp))
+        }
     }
 }
 
@@ -245,12 +359,20 @@ private fun ListenButton(name: String, isPlaying: Boolean, isEnabled: Boolean, o
 }
 
 @Composable
-private fun FileSlot(label: String, accent: BeatAccent, file: SoundFile?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun FileSlot(
+    label: String,
+    accent: BeatAccent,
+    file: SoundFile?,
+    onClick: () -> Unit,
+    isEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val hasError = file?.hasError == true
 
     Surface(
         onClick = onClick,
         modifier = modifier,
+        enabled = isEnabled,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.controlContainer,
         border = if (hasError) BorderStroke(width = 2.dp, color = MaterialTheme.colorScheme.error) else null,
@@ -304,7 +426,11 @@ private val CARD_VERTICAL_PADDING = 4.dp
 
 @Preview
 @Composable
-fun SoundLibraryScreenPreview() = ClickTrackTheme {
+fun SelectingSoundLibraryScreenPreview() = SoundLibraryScreenPreview(isSelecting = true)
+
+@Preview
+@Composable
+fun SoundLibraryScreenPreview(isSelecting: Boolean = false) = ClickTrackTheme {
     SoundLibraryScreenView(
         viewModel = object : SoundLibraryViewModel {
             override val state: StateFlow<SoundLibraryState?> = MutableStateFlow(
@@ -334,6 +460,12 @@ fun SoundLibraryScreenPreview() = ClickTrackTheme {
                 ),
             )
 
+            override val selectionIds: StateFlow<Set<ClickSoundsId.Database>> = MutableStateFlow(
+                if (isSelecting) setOf(ClickSoundsId.Database(1L)) else emptySet(),
+            )
+
+            override val removedIds: StateFlow<List<ClickSoundsId.Database>> = MutableStateFlow(emptyList())
+
             override fun onBackClick() = Unit
 
             override fun onAddNewClick() = Unit
@@ -341,6 +473,18 @@ fun SoundLibraryScreenPreview() = ClickTrackTheme {
             override fun onItemClick(id: ClickSoundsId) = Unit
 
             override fun onItemRemove(id: ClickSoundsId.Database) = Unit
+
+            override fun onItemSelectionToggle(id: ClickSoundsId.Database) = Unit
+
+            override fun onSelectionToggleAll() = Unit
+
+            override fun onSelectionClose() = Unit
+
+            override fun onSelectionRemove() = Unit
+
+            override fun onUndoRemove() = Unit
+
+            override fun onRemovedMessageDismiss() = Unit
 
             override fun onItemSoundSelect(id: ClickSoundsId.Database, type: ClickSoundType) = Unit
 

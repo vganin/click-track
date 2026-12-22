@@ -95,11 +95,13 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - The metronome stores accents in `metronome_beat_accents` without trimming them on time signature changes. Readers call `fittedTo(noteCount)`, so accents for beats beyond the current count come back if the count grows again.
 - A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable.
 - The metronome shows two first-time hints, each stored in its own preference. The line under the cells (`metronome_accent_hint_dismissed`) stays until the first tap on a cell. The dial nudge (`metronome_wheel_hint_shown`) plays once, moves only the drawing and never the tempo, and stops as soon as the dial is touched. Reset doesn't bring them back.
+- The dial has no handle: the whole ring is ridged, and the ridges light up around the finger while it's held (`drawRingRidges`). Red is kept for the play button and the beat.
 - Tempo names (`TempoMarking`) are Italian terms used as is in every language, so they are Kotlin strings, not compose resources.
 - Tapping the BPM number edits it in place. Editing ends when the field loses focus. The iOS number pad has no Done key, so while editing, −/+ morph into ✕ (discards the typed value) and ✓ (applies it). The glyphs are line segments in `ui/piece/MorphingGlyph.kt` whose endpoints interpolate between the two shapes, and both end editing by clearing focus. A touch anywhere outside the field and those buttons also clears focus and applies the value. The touch is caught in the initial pointer pass, so it ends editing before −/+ or the wheel handle it. `bpmFromInput` clamps the typed number to the valid range, and an empty field keeps the current tempo.
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
 
 **Shared editing controls.**
+- `ResetButton` is the top bar button on the screens that can go back to their defaults. It ends number editing first, then restores the stored preferences to their defaults. The state's `canReset` disables it when there is nothing to reset.
 - `ui/piece/TempoControl.kt` is the tempo editor for every screen that changes a tempo. The screen owns a `TempoEditorState` and puts `finishTempoEditingOnOutsideTouch` on its root, which is what makes a touch elsewhere apply the typed value.
 - `ui/piece/CueStrip.kt` draws a click track as one segment per cue: width is the cue's share of the playing time, height its tempo. Heights are relative to the slowest and fastest cue, but a spread under 30 BPM isn't stretched to the full range, so nearly equal tempos look nearly equal.
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
@@ -108,6 +110,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Sound Library.**
 - Listening to sounds plays `ClickTrackId.Builtin.ClickSoundsTest` with those sounds, for built-in and user sounds alike. It never changes the selection, and leaving the screen stops it.
 - A user sound can be played when at least one of its two files opens; the other beat is silent. `SoundFile.name` is `null` when the system can't name the file, which is usual for a file that no longer opens.
+- The user's own sounds can be selected in bulk (`ItemSelection`, `SelectionTopBar`, `SelectableCard`, shared with the other lists); built-in sounds can't. Deleting a selection asks first with `DeleteConfirmationDialog`; the button that a swipe reveals deletes right away. The last removal is kept in the view model for Undo, together with the sounds that were in use. Restoring reuses the ids, because names are numbered by id. Adding a sound drops the removal, because SQLite may give the new row a freed id. Sound files stay on disk after a removal, so restored sounds still play.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.

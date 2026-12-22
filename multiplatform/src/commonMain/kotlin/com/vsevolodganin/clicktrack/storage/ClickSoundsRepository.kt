@@ -57,8 +57,26 @@ class ClickSoundsRepository(
 
     fun update(data: UserClickSounds) = update(data.id, data.value)
 
-    fun remove(id: ClickSoundsId.Database) {
-        database.sqlClickSoundsQueries.removeById(id.value)
+    fun remove(ids: Collection<ClickSoundsId.Database>): List<UserClickSounds> {
+        return database.sqlClickSoundsQueries.run {
+            transactionWithResult {
+                ids.mapNotNull { id ->
+                    val clickSounds = getById(id.value).executeAsOneOrNull()
+                    removeById(id.value)
+                    clickSounds?.toCommon()
+                }
+            }
+        }
+    }
+
+    fun restore(clickSounds: List<UserClickSounds>) {
+        database.sqlClickSoundsQueries.run {
+            transaction {
+                for (sounds in clickSounds) {
+                    restore(id = sounds.id.value, serializedValue = sounds.value.serializeToString())
+                }
+            }
+        }
     }
 
     private fun StorageClickSounds.toCommon() = UserClickSounds(
