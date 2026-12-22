@@ -68,6 +68,7 @@ class EditClickTrackViewModelImpl(
 
     override val state: StateFlow<EditClickTrackState?> = _state
     override val canUndo: StateFlow<Boolean> = history.canUndo
+    override val canUndoInCueSheet: StateFlow<Boolean> = history.canUndoToCheckpoint
     override val removedCue: StateFlow<RemovedCue?> = _removedCue
     override val isLeaveConfirmationShown: StateFlow<Boolean> = _isLeaveConfirmationShown
 
@@ -120,16 +121,23 @@ class EditClickTrackViewModelImpl(
     override fun onUndoClick() {
         val current = _state.value ?: return
         val previous = history.undo() ?: return
+        val changedCue = previous.cues.firstOrNull { it !in current.cues }
         val isSelectedCueKept = previous.cues.any { it.id == current.selectedCueId }
         update(
             previous.copy(
-                selectedCueId = if (isSelectedCueKept) {
-                    current.selectedCueId
-                } else {
-                    previous.cues.getOrNull(current.selectedCueIndex.coerceAtMost(previous.cues.lastIndex))?.id
+                selectedCueId = when {
+                    changedCue != null -> changedCue.id
+                    isSelectedCueKept -> current.selectedCueId
+                    else -> previous.cues.getOrNull(current.selectedCueIndex.coerceAtMost(previous.cues.lastIndex))?.id
                 },
             ),
         )
+    }
+
+    override fun onCueSheetOpened() = history.setCheckpoint()
+
+    override fun onCueSheetUndoClick() {
+        if (canUndoInCueSheet.value) onUndoClick()
     }
 
     override fun onRemovedMessageDismiss() {
