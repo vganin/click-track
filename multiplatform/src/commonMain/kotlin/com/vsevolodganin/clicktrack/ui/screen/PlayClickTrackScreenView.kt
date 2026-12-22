@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
@@ -175,12 +176,20 @@ private fun Content(viewModel: PlayClickTrackViewModel, state: PlayClickTrackSta
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         when {
-            isSystemInLandscape() -> LandscapeContent(viewModel, state, playback)
-            maxHeight < 620.dp -> PortraitContent(viewModel, state, playback, beatsHeight = 64.dp, ringSize = 160.dp)
-            maxHeight < 680.dp -> PortraitContent(viewModel, state, playback, beatsHeight = 72.dp, ringSize = 208.dp)
-            else -> PortraitContent(viewModel, state, playback, beatsHeight = 112.dp, ringSize = 208.dp)
+            isSystemInLandscape() -> LandscapeContent(viewModel, state, playback, isShort = maxHeight < 330.dp)
+            maxHeight < 560.dp -> PortraitContent(viewModel, state, playback, PortraitSizes.TINY, minHeight = maxHeight)
+            maxHeight < 620.dp -> PortraitContent(viewModel, state, playback, PortraitSizes.SMALL, minHeight = maxHeight)
+            maxHeight < 680.dp -> PortraitContent(viewModel, state, playback, PortraitSizes.MEDIUM, minHeight = maxHeight)
+            else -> PortraitContent(viewModel, state, playback, PortraitSizes.LARGE, minHeight = maxHeight)
         }
     }
+}
+
+private enum class PortraitSizes(val beatsHeight: Dp, val tempoSize: TextUnit, val stripHeight: Dp, val ringSize: Dp) {
+    TINY(beatsHeight = 48.dp, tempoSize = 48.sp, stripHeight = 32.dp, ringSize = 144.dp),
+    SMALL(beatsHeight = 56.dp, tempoSize = 64.sp, stripHeight = 40.dp, ringSize = 160.dp),
+    MEDIUM(beatsHeight = 64.dp, tempoSize = 72.sp, stripHeight = 48.dp, ringSize = 184.dp),
+    LARGE(beatsHeight = 112.dp, tempoSize = 88.sp, stripHeight = 56.dp, ringSize = 208.dp),
 }
 
 @Composable
@@ -188,30 +197,35 @@ private fun PortraitContent(
     viewModel: PlayClickTrackViewModel,
     state: PlayClickTrackState,
     playback: Playback,
-    beatsHeight: Dp,
-    ringSize: Dp,
+    sizes: PortraitSizes,
+    minHeight: Dp,
 ) {
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
+            .fillMaxWidth()
+            .heightIn(min = minHeight)
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Beats(playback = playback, modifier = Modifier.height(beatsHeight))
-        Spacer(modifier = Modifier.weight(1f))
-        CurrentCue(playback)
-        Spacer(modifier = Modifier.weight(1f))
-        NextCue(playback)
-        Spacer(modifier = Modifier.height(16.dp))
-        PositionStrip(playback = playback, onSeek = viewModel::onSeek, stripHeight = 56.dp)
-        Spacer(modifier = Modifier.weight(1f))
-        Controls(viewModel = viewModel, state = state, playback = playback, ringSize = ringSize)
-        BarPosition(playback = playback, modifier = Modifier.padding(top = 8.dp))
+        Beats(playback = playback, modifier = Modifier.height(sizes.beatsHeight))
+        CurrentCue(playback = playback, tempoSize = sizes.tempoSize, modifier = Modifier.padding(vertical = 8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            NextCue(playback)
+            PositionStrip(playback = playback, onSeek = viewModel::onSeek, stripHeight = sizes.stripHeight)
+        }
+        Column(modifier = Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Controls(viewModel = viewModel, state = state, playback = playback, ringSize = sizes.ringSize)
+            BarPosition(playback = playback, modifier = Modifier.padding(top = 8.dp))
+        }
     }
 }
 
 @Composable
-private fun LandscapeContent(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, playback: Playback) {
+private fun LandscapeContent(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, playback: Playback, isShort: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -225,7 +239,7 @@ private fun LandscapeContent(viewModel: PlayClickTrackViewModel, state: PlayClic
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Beats(playback = playback, modifier = Modifier.height(64.dp))
-            CurrentCue(playback)
+            CurrentCue(playback = playback, tempoSize = if (isShort) 56.sp else 88.sp)
             NextCue(playback)
         }
         Column(
@@ -233,7 +247,7 @@ private fun LandscapeContent(viewModel: PlayClickTrackViewModel, state: PlayClic
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Controls(viewModel = viewModel, state = state, playback = playback, ringSize = 208.dp)
+            Controls(viewModel = viewModel, state = state, playback = playback, ringSize = if (isShort) 160.dp else 208.dp)
             PositionStrip(playback = playback, onSeek = viewModel::onSeek, stripHeight = 40.dp)
         }
     }
@@ -256,12 +270,12 @@ private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CurrentCue(playback: Playback) {
+private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifier = Modifier) {
     val clickTrack = playback.clickTrack
     val cueIndex = playback.cueIndex.value
     val bpm = clickTrack.cues[cueIndex].bpm + clickTrack.tempoOffset
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = clickTrack.cueDisplayName(cueIndex),
             style = MaterialTheme.typography.titleLarge,
@@ -272,8 +286,8 @@ private fun CurrentCue(playback: Playback) {
         Text(
             text = bpm.value.toString(),
             style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = 88.sp,
-                lineHeight = 88.sp,
+                fontSize = tempoSize,
+                lineHeight = tempoSize,
                 fontWeight = FontWeight.Medium,
                 fontFeatureSettings = "tnum",
             ),

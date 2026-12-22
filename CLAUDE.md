@@ -120,6 +120,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 
 **Play screen.**
 - `Player` can't be paused at a position it hasn't played, so seeking while nothing sounds only changes `seekPosition` in `PlayClickTrackViewModelImpl`. The screen shows it as paused there, and Play starts from it. It's dropped as soon as the click track sounds again.
+- In portrait, `PortraitSizes` picks smaller parts for short screens, and what still doesn't fit scrolls. The Short and Small screenshots cover an iPhone SE and a small Android phone.
 - `Playback` in `PlayClickTrackScreenView` updates one position state per frame and derives everything else (cue, bar, bars left) from it, so texts recompose only when they change.
 - The strip picks a position in the whole click track and the ring picks a bar inside the current cue. Touching the strip within 16 dp of a cue's start snaps to it with a haptic tick, for a tap and a drag alike; anywhere else goes to the exact spot. The snap never takes more than a quarter of a cue from each end, so the middle of a short cue stays reachable. The ring always lands on the start of a bar and never leaves the cue. In a cue whose length isn't a whole number of bars, the last bar is short but takes a full segment.
 - Up to 48 bars, dragging the ring follows the finger. In longer cues one turn is 48 bars, so a bar always takes a noticeable movement, and going through the whole cue takes several turns (`BarSelector`).
