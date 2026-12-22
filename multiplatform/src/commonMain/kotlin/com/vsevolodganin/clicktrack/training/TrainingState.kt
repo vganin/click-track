@@ -50,6 +50,18 @@ data class TrainingSettings(
         )
     }
 
+    fun withEndingTimeSteppedUp() = copy(
+        endingTime = endingTime + if (endingTime < COARSE_ENDING_TIME_STEP) FINE_ENDING_TIME_STEP else COARSE_ENDING_TIME_STEP,
+    )
+
+    fun withEndingTimeSteppedDown() = copy(
+        endingTime = if (endingTime > COARSE_ENDING_TIME_STEP) {
+            (endingTime - COARSE_ENDING_TIME_STEP).coerceAtLeast(COARSE_ENDING_TIME_STEP)
+        } else {
+            (endingTime - FINE_ENDING_TIME_STEP).coerceAtLeast(MIN_ENDING_TIME)
+        },
+    )
+
     private fun withModeFollowingTempos() = when {
         endingKind == TrainingEndingKind.BY_TIME -> this
         endingTempo < startingTempo -> copy(mode = TrainingMode.DECREASE_TEMPO)
@@ -58,7 +70,9 @@ data class TrainingSettings(
 
     companion object {
         val TEMPO_CHANGE_RANGE = 1..99
-        val MIN_ENDING_TIME = 10.seconds
+        val MIN_ENDING_TIME = 1.seconds
+        private val FINE_ENDING_TIME_STEP = 1.seconds
+        private val COARSE_ENDING_TIME_STEP = 10.seconds
     }
 }
 
@@ -78,7 +92,7 @@ fun TrainingValidState.toSettings(): TrainingSettings {
     )
     return when (ending) {
         is TrainingValidState.Ending.ByTempo -> settings.withEndingTempo(ending.endingTempo)
-        is TrainingValidState.Ending.ByTime -> settings.copy(endingTime = ending.duration)
+        is TrainingValidState.Ending.ByTime -> settings.copy(endingTime = ending.duration.coerceAtLeast(TrainingSettings.MIN_ENDING_TIME))
     }
 }
 
