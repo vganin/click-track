@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.model
 
 import kotlin.math.ceil
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 data class CuePosition(
     val index: Int,
@@ -37,6 +38,8 @@ fun ClickTrack.nextCueIndex(index: Int): Int? = when {
     else -> null
 }
 
+fun CuePosition.previousCueIndex(): Int = if (elapsed <= PREVIOUS_CUE_THRESHOLD && index > 0) index - 1 else index
+
 data class CueBars(val position: Double, val count: Int) {
     val current: Int get() = (position + ROUNDING_TOLERANCE).toInt().coerceIn(0, count - 1) + 1
     val left: Int get() = count - current + 1
@@ -51,4 +54,5 @@ fun ClickTrack.barsAt(position: CuePosition): CueBars {
     )
 }
 
+private val PREVIOUS_CUE_THRESHOLD = 1.5.seconds
 private const val ROUNDING_TOLERANCE = 1e-6
