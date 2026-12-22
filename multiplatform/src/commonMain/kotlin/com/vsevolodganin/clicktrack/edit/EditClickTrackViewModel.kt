@@ -11,10 +11,17 @@ interface EditClickTrackViewModel {
     val state: StateFlow<EditClickTrackState?>
     val canUndo: StateFlow<Boolean>
     val removedCue: StateFlow<RemovedCue?>
+    val isLeaveConfirmationShown: StateFlow<Boolean>
 
     fun onBackClick()
 
     fun onDoneClick()
+
+    fun onLeaveSave()
+
+    fun onLeaveDiscard()
+
+    fun onLeaveCancel()
 
     fun onUndoClick()
 

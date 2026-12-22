@@ -66,6 +66,9 @@
     <string name="edit_click_track_duplicate_cue">Дублировать</string>
     <string name="edit_click_track_increase_all_tempos">Увеличить все темпы</string>
     <string name="edit_click_track_increase_length">Удлинить часть</string>
+    <string name="edit_click_track_leave_description">Если не сохранить, изменения в этом клик-треке пропадут.</string>
+    <string name="edit_click_track_leave_discard">Не сохранять</string>
+    <string name="edit_click_track_leave_title">Сохранить изменения?</string>
     <string name="edit_click_track_loop">Зациклить</string>
     <string name="edit_click_track_screen_title">Редактировать</string>
     <string name="edit_click_track_title_hint">Назовите клик-трек</string>
@@ -77,6 +80,7 @@
     <string name="general_done">Готово</string>
     <string name="general_pause">Пауза</string>
     <string name="general_play">Играть</string>
+    <string name="general_save">Сохранить</string>
     <string name="general_stop">Остановить</string>
     <string name="general_undo">Отменить</string>
     <string name="general_unnamed_click_track_template">Безымянный клик-трек</string>
