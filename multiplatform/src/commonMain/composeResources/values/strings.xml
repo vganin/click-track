@@ -1,11 +1,16 @@
 <resources>
     <string name="about_developed_by">Developed by</string>
     <string name="about_developer_name">Vsevolod Ganin</string>
-    <string name="about_logo_by">Logo by</string>
-    <string name="about_logo_developer_name">Varvara Furu</string>
-    <string name="about_open_source_note">The app is [open-source](stub_link) now</string>
+    <string name="about_email">Email</string>
+    <string name="about_logo_by">Logo by Varvara Furu</string>
+    <string name="about_logo_link">See more work on ArtStation</string>
+    <string name="about_photo">Vsevolod Ganin playing the drums</string>
     <string name="about_screen_title">About</string>
-    <string name="about_version">version %1$s</string>
+    <string name="about_source_code">Source code</string>
+    <string name="about_source_code_link">The app is open source on GitHub</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_website">Website</string>
+    <string name="about_x">X</string>
     <string name="app_name">Click Track</string>
     <string name="bpm_input_suffix"> bpm</string>
     <string name="click_track_list_screen_title">Click Tracks</string>

@@ -55,7 +55,6 @@ multiplatformSettings-test = { module = "com.russhwolf:multiplatform-settings-te
 reorderable = "sh.calvin.reorderable:reorderable:3.1.0"
 robolectric = "org.robolectric:robolectric:4.18.1"
 screenshotTest-validationApi = { module = "com.android.tools.screenshot:screenshot-validation-api", version.ref = "screenshotTest" }
-simpleIcons = "br.com.devsrsouza.compose.icons:simple-icons:1.1.1"
 sqldelight-androidDriver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 sqldelight-nativeDriver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }

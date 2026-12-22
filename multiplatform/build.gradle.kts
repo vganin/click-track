@@ -37,7 +37,6 @@ kotlin {
                 implementation(libs.jetbrains.compose.materialIconsExtended)
                 implementation(libs.jetbrains.compose.uiToolingPreview)
                 implementation(libs.jetbrains.compose.resources)
-                implementation(libs.simpleIcons)
                 implementation(libs.bundles.decompose)
                 implementation(libs.bundles.kotlinx.serialization)
                 implementation(libs.kotlinx.datetime)

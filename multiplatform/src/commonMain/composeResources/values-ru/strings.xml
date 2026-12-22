@@ -2,11 +2,16 @@
 <resources>
     <string name="about_developed_by">Разработчик</string>
     <string name="about_developer_name">Всеволод Ганин</string>
-    <string name="about_logo_by">Автор логотипа</string>
-    <string name="about_logo_developer_name">Варвара Фуру</string>
-    <string name="about_open_source_note">Приложение теперь [с открытым исходным кодом](stub_link)</string>
+    <string name="about_email">Почта</string>
+    <string name="about_logo_by">Логотип: Варвара Фуру</string>
+    <string name="about_logo_link">Другие работы на ArtStation</string>
+    <string name="about_photo">Всеволод Ганин играет на барабанах</string>
     <string name="about_screen_title">О приложении</string>
-    <string name="about_version">версия %1$s</string>
+    <string name="about_source_code">Исходный код</string>
+    <string name="about_source_code_link">Код приложения открыт на GitHub</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_website">Сайт</string>
+    <string name="about_x">X</string>
     <string name="app_name">Click Track</string>
     <string name="bpm_input_suffix"> уд/мин</string>
     <string name="click_track_list_screen_title">Клик-треки</string>
