@@ -72,6 +72,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Navigation and view models (Decompose).**
 - `ScreenConfiguration` is a `@Serializable` sealed interface with one entry per screen. A Decompose `childStack` turns each configuration into a `ScreenViewModel` (a sealed wrapper) through `ScreenViewModelFactory`.
 - `ui/RootView.kt` maps each `ScreenViewModel` variant to its `*ScreenView` composable in `ui/screen/`.
+- A screen that handles system back registers a `BackCallback` with the default priority. In `RootViewModelImpl`, popping the stack has the lowest priority and closing the drawer the highest.
 - To add a screen, touch all four places: `ScreenConfiguration`, `ScreenViewModel`, `ScreenViewModelFactory` and the `when` in `RootView`.
 - Each feature package (for example `metronome/`, `edit/`, `list/`) has a `XxxViewModel` interface that exposes `StateFlow<XxxState>`, plus an `XxxViewModelImpl`.
 - The Impl is `@AssistedInject` with an `@AssistedFactory fun interface Factory`. It takes a `ComponentContext` and implements `ComponentContext by componentContext`.
@@ -121,7 +122,10 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `ClickTrack.barsAt` rounds a partial last bar up. The next cue row turns inverted in the last bar before a change.
 
 **Edit screen.**
-- Changes are stored as they are made. `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges.
+- Nothing is stored until the check mark (or Save in the leave confirmation) is pressed. A new click track has `EditClickTrack(id = null)` and is inserted only then, so leaving it creates nothing. Going back with unsaved changes, by the arrow or by the system gesture, asks first.
+- Unsaved changes are kept in the saved state together with the click track as it was loaded, so they survive Android closing the app in the background, and the comparison still works afterwards.
+- `resetTo` (drawer, notification, shortcuts) keeps an open edit screen below the new one, so leaving that way doesn't lose unsaved changes. Decompose requires unique configurations, so `resetTo` and `pushIfUnique` move a configuration that is already in the stack to the top.
+- `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges.
 - The cue panel is a bottom sheet in portrait and the right half of the screen in landscape. The view model tracks which cue is selected; whether the sheet is open is UI state.
 - A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
 

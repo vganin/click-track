@@ -1,18 +1,13 @@
 package com.vsevolodganin.clicktrack.list
 
-import clicktrack.multiplatform.generated.resources.Res
-import clicktrack.multiplatform.generated.resources.general_unnamed_click_track_template
 import com.arkivanov.decompose.ComponentContext
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ClickTrackRemover
-import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
-import com.vsevolodganin.clicktrack.common.StringResolver
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigation
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
-import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.fittedTo
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
@@ -26,7 +21,6 @@ import com.vsevolodganin.clicktrack.utils.decompose.registerSaveStateFor
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +29,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @AssistedInject
 class ClickTrackListViewModelImpl(
@@ -43,8 +36,6 @@ class ClickTrackListViewModelImpl(
     private val navigation: ScreenStackNavigation,
     private val drawerNavigation: DrawerNavigation,
     private val clickTrackRepository: ClickTrackRepository,
-    private val newClickTrackNameSuggester: NewClickTrackNameSuggester,
-    private val stringResolver: StringResolver,
     private val clickTrackRemover: ClickTrackRemover,
     private val playerServiceAccess: PlayerServiceAccess,
     private val userPreferences: UserPreferencesRepository,
@@ -102,20 +93,7 @@ class ClickTrackListViewModelImpl(
         }
     }
 
-    override fun onAddClick() {
-        scope.launch {
-            val suggestedNewClickTrackName = newClickTrackNameSuggester.suggest(
-                withContext(Dispatchers.Main) {
-                    stringResolver.resolve(Res.string.general_unnamed_click_track_template)
-                },
-            )
-            val newClickTrack = defaultNewClickTrack(suggestedNewClickTrackName)
-            val newClickTrackId = clickTrackRepository.insert(newClickTrack)
-            withContext(Dispatchers.Main) {
-                navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(id = newClickTrackId))
-            }
-        }
-    }
+    override fun onAddClick() = navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(id = null))
 
     override fun onTrainingClick() = navigation.pushIfUnique(ScreenConfiguration.Training)
 
@@ -177,10 +155,4 @@ class ClickTrackListViewModelImpl(
     override fun onItemMoveFinished() {
         clickTrackRepository.updateOrdering(_state.value.items.map(ClickTrackWithDatabaseId::id))
     }
-
-    private fun defaultNewClickTrack(suggestedNewClickTrackName: String) = ClickTrack(
-        name = suggestedNewClickTrackName,
-        cues = listOf(DefaultCue),
-        loop = true,
-    )
 }

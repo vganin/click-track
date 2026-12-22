@@ -1,13 +1,20 @@
 package com.vsevolodganin.clicktrack.edit
 
+import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.general_unnamed_click_track_template
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.navigate
 import com.arkivanov.decompose.router.stack.pop
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
+import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
+import com.vsevolodganin.clicktrack.common.StringResolver
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.DefaultCue
@@ -24,10 +31,13 @@ import com.vsevolodganin.clicktrack.utils.decompose.registerSaveStateFor
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.serializer
 
 @AssistedInject
 class EditClickTrackViewModelImpl(
@@ -35,6 +45,8 @@ class EditClickTrackViewModelImpl(
     @Assisted private val config: ScreenConfiguration.EditClickTrack,
     private val navigation: ScreenStackNavigation,
     private val clickTrackRepository: ClickTrackRepository,
+    private val newClickTrackNameSuggester: NewClickTrackNameSuggester,
+    private val stringResolver: StringResolver,
 ) : EditClickTrackViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -48,25 +60,57 @@ class EditClickTrackViewModelImpl(
     private val history = instanceKeeper.getOrCreate(key = "history") { EditHistory() }
     private val _state: MutableStateFlow<EditClickTrackState?> = MutableStateFlow(consumeSavedState())
     private val _removedCue: MutableStateFlow<RemovedCue?> = MutableStateFlow(null)
+    private val _isLeaveConfirmationShown = MutableStateFlow(
+        stateKeeper.consume(LEAVE_CONFIRMATION_KEY, Boolean.serializer()) ?: false,
+    )
+    private var savedClickTrack: ClickTrack? = stateKeeper.consume(SAVED_CLICK_TRACK_KEY, ClickTrack.serializer())
+    private var isSaved = false
 
     override val state: StateFlow<EditClickTrackState?> = _state
     override val canUndo: StateFlow<Boolean> = history.canUndo
     override val removedCue: StateFlow<RemovedCue?> = _removedCue
+    override val isLeaveConfirmationShown: StateFlow<Boolean> = _isLeaveConfirmationShown
 
     init {
         registerSaveStateFor(state)
+        stateKeeper.register(SAVED_CLICK_TRACK_KEY, ClickTrack.serializer()) { savedClickTrack }
+        stateKeeper.register(LEAVE_CONFIRMATION_KEY, Boolean.serializer()) { _isLeaveConfirmationShown.value }
+        backHandler.register(BackCallback(onBack = ::onBackClick))
 
         if (_state.value == null) {
             coroutineScope().launch {
-                _state.value = clickTrackRepository.getById(config.id).firstOrNull()?.value?.toEditState()
+                val clickTrack = if (config.id == null) newClickTrack() else clickTrackRepository.getById(config.id).firstOrNull()?.value
+                val initialState = clickTrack?.toEditState() ?: return@launch
+                savedClickTrack = initialState.toClickTrack()
+                _state.value = initialState
             }
         }
     }
 
-    override fun onBackClick() = navigation.pop()
+    override fun onBackClick() {
+        if (hasUnsavedChanges()) {
+            _isLeaveConfirmationShown.value = true
+        } else {
+            navigation.pop()
+        }
+    }
+
+    override fun onLeaveSave() {
+        _isLeaveConfirmationShown.value = false
+        if (save() != null) navigation.pop()
+    }
+
+    override fun onLeaveDiscard() {
+        _isLeaveConfirmationShown.value = false
+        navigation.pop()
+    }
+
+    override fun onLeaveCancel() {
+        _isLeaveConfirmationShown.value = false
+    }
 
     override fun onDoneClick() {
-        val playScreen = ScreenConfiguration.PlayClickTrack(config.id)
+        val playScreen = ScreenConfiguration.PlayClickTrack(save() ?: return)
         navigation.navigate { stack ->
             val previousScreens = stack.dropLast(1)
             if (previousScreens.lastOrNull() == playScreen) previousScreens else previousScreens + playScreen
@@ -182,6 +226,28 @@ class EditClickTrackViewModelImpl(
     private fun update(newState: EditClickTrackState) {
         _state.value = newState
         _removedCue.value = null
-        clickTrackRepository.update(config.id, newState.toClickTrack())
+    }
+
+    private fun hasUnsavedChanges() = _state.value?.toClickTrack() != savedClickTrack
+
+    private fun save(): ClickTrackId.Database? {
+        val clickTrack = _state.value?.toClickTrack()
+        if (isSaved || clickTrack == null) return null
+        isSaved = true
+        return config.id?.also { clickTrackRepository.update(it, clickTrack) } ?: clickTrackRepository.insert(clickTrack)
+    }
+
+    private suspend fun newClickTrack(): ClickTrack {
+        val baseName = withContext(Dispatchers.Main) { stringResolver.resolve(Res.string.general_unnamed_click_track_template) }
+        return ClickTrack(
+            name = newClickTrackNameSuggester.suggest(baseName),
+            cues = listOf(DefaultCue),
+            loop = true,
+        )
+    }
+
+    private companion object {
+        const val SAVED_CLICK_TRACK_KEY = "saved_click_track"
+        const val LEAVE_CONFIRMATION_KEY = "leave_confirmation"
     }
 }
