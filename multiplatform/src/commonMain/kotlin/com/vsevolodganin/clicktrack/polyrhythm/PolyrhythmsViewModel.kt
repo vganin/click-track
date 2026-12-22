@@ -15,4 +15,6 @@ interface PolyrhythmsViewModel {
     fun onLayer1Change(value: Int)
 
     fun onLayer2Change(value: Int)
+
+    fun onReset()
 }
