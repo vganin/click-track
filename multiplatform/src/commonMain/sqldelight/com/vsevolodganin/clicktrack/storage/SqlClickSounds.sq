@@ -12,6 +12,9 @@ SELECT * FROM ClickSounds WHERE id = (?);
 insert:
 INSERT INTO ClickSounds (serializedValue) VALUES (?);
 
+restore:
+INSERT INTO ClickSounds (id, serializedValue) VALUES (?, ?);
+
 update:
 UPDATE ClickSounds SET serializedValue = ? WHERE id = ?;
 

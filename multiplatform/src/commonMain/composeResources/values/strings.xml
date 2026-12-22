@@ -14,6 +14,7 @@
     <string name="app_name">Click Track</string>
     <string name="bpm_input_suffix"> bpm</string>
     <string name="click_track_list_screen_title">Click Tracks</string>
+    <string name="click_track_removed">%1$s deleted</string>
     <string name="cue_duration_beats">Beats</string>
     <string name="cue_duration_measures">Measures</string>
     <string name="cue_duration_time">Time</string>
@@ -40,6 +41,7 @@
     <string name="general_metronome_click_track_title">Metronome</string>
     <string name="general_ok">OK</string>
     <string name="general_done">Done</string>
+    <string name="general_undo">Undo</string>
     <string name="general_unnamed_click_track_template">Unnamed click track</string>
     <string name="general_unnamed_training_click_track_template">Training</string>
     <string name="metronome_accent_hint">Tap a beat to change its accent</string>
@@ -68,6 +70,12 @@
     <string name="player_service_notification_resume">RESUME</string>
     <string name="player_service_notification_stop">STOP</string>
     <string name="polyrhythms_screen_title">Polyrhythms</string>
+    <string name="selection_all">Select all</string>
+    <string name="selection_close">Stop selecting</string>
+    <string name="selection_count">%1$d selected</string>
+    <string name="selection_delete">Delete selected</string>
+    <string name="selection_none">Select none</string>
+    <string name="selection_start">Select</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
     <string name="settings_language">Language</string>
@@ -97,6 +105,10 @@
     <string name="sound_library_unknown_file">Unknown file</string>
     <string name="sound_library_user_sounds">My sound %1$d</string>
     <string name="sound_library_weak_beat">Weak beat</string>
+    <plurals name="sounds_removed">
+        <item quantity="one">%1$d sound deleted</item>
+        <item quantity="other">%1$d sounds deleted</item>
+    </plurals>
     <string name="time_signature_edit_dialog_title">Choose time signature</string>
     <plurals name="time_signature_description_eighth">
         <item quantity="one">%1$d eighth note per bar</item>
