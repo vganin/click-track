@@ -120,9 +120,9 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Play screen.**
 - `Player` can't be paused at a position it hasn't played, so seeking while nothing sounds only changes `seekPosition` in `PlayClickTrackViewModelImpl`. The screen shows it as paused there, and Play starts from it. It's dropped as soon as the click track sounds again.
 - `Playback` in `PlayClickTrackScreenView` updates one position state per frame and derives everything else (cue, bar, bars left) from it, so texts recompose only when they change.
-- The strip picks a cue and the ring picks a bar inside the current cue. A tap on the strip goes to the start of the cue; dragging moves freely and snaps to cue starts. The ring always lands on the start of a bar and never leaves the cue. In a cue whose length isn't a whole number of bars, the last bar is short but takes a full segment.
+- The strip picks a position in the whole click track and the ring picks a bar inside the current cue. A tap on the strip goes to the exact spot; dragging also snaps to cue starts, with a haptic tick. The ring always lands on the start of a bar and never leaves the cue. In a cue whose length isn't a whole number of bars, the last bar is short but takes a full segment.
 - Up to 48 bars, dragging the ring follows the finger. In longer cues one turn is 48 bars, so a bar always takes a noticeable movement, and going through the whole cue takes several turns (`BarSelector`).
-- While the strip or the ring is held, `SeekPreview` replaces the playback position in everything on the screen except the beat cells, which keep following the sound. After release it stays until the player reports the new progress, otherwise the old cue would flash.
+- While the ring is held, `SeekPreview` replaces the playback position in everything on the screen except the beat cells, which keep following the sound. After release it stays until the player reports the new progress, otherwise the old cue would flash.
 - `ClickTrack.barsAt` rounds a partial last bar up. The next cue row turns inverted in the last bar before a change.
 
 **Edit screen.**
