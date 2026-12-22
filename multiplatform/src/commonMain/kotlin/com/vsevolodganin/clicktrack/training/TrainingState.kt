@@ -29,14 +29,7 @@ data class TrainingSettings(
 
     fun withEndingKind(kind: TrainingEndingKind) = copy(endingKind = kind).withModeFollowingTempos()
 
-    fun withTempoChangeSteppedBy(steps: Int): TrainingSettings {
-        val newChange = tempoChange.value + steps
-        return when {
-            newChange >= 1 -> copy(tempoChange = newChange.coerceAtMost(TEMPO_CHANGE_RANGE.last).bpm)
-            endingKind == TrainingEndingKind.BY_TIME -> copy(mode = mode.opposite)
-            else -> this
-        }
-    }
+    fun withMode(mode: TrainingMode) = copy(mode = mode).withModeFollowingTempos()
 
     fun withSegmentLengthType(type: CueDuration.Type): TrainingSettings = if (type == segmentLength.type) {
         this
@@ -50,17 +43,7 @@ data class TrainingSettings(
         )
     }
 
-    fun withEndingTimeSteppedUp() = copy(
-        endingTime = endingTime + if (endingTime < COARSE_ENDING_TIME_STEP) FINE_ENDING_TIME_STEP else COARSE_ENDING_TIME_STEP,
-    )
-
-    fun withEndingTimeSteppedDown() = copy(
-        endingTime = if (endingTime > COARSE_ENDING_TIME_STEP) {
-            (endingTime - COARSE_ENDING_TIME_STEP).coerceAtLeast(COARSE_ENDING_TIME_STEP)
-        } else {
-            (endingTime - FINE_ENDING_TIME_STEP).coerceAtLeast(MIN_ENDING_TIME)
-        },
-    )
+    fun withEndingTimeSteppedBy(steps: Int) = copy(endingTime = (endingTime + steps.seconds).coerceAtLeast(MIN_ENDING_TIME))
 
     private fun withModeFollowingTempos() = when {
         endingKind == TrainingEndingKind.BY_TIME -> this
@@ -71,16 +54,8 @@ data class TrainingSettings(
     companion object {
         val TEMPO_CHANGE_RANGE = 1..99
         val MIN_ENDING_TIME = 1.seconds
-        private val FINE_ENDING_TIME_STEP = 1.seconds
-        private val COARSE_ENDING_TIME_STEP = 10.seconds
     }
 }
-
-private val TrainingMode.opposite
-    get() = when (this) {
-        TrainingMode.INCREASE_TEMPO -> TrainingMode.DECREASE_TEMPO
-        TrainingMode.DECREASE_TEMPO -> TrainingMode.INCREASE_TEMPO
-    }
 
 fun TrainingValidState.toSettings(): TrainingSettings {
     val settings = TrainingSettings(
