@@ -1,0 +1,63 @@
+package com.vsevolodganin.clicktrack.model
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+
+class CueDurationConversionTest {
+    private val timeSignature = TimeSignature(3, 4)
+
+    @Test
+    fun `given bars when converting to beats then beats of all bars are counted`() {
+        val duration = CueDuration.Measures(4)
+
+        val converted = duration.convertedTo(CueDuration.Type.BEATS, tempo = 90.bpm, timeSignature = timeSignature)
+
+        assertEquals(CueDuration.Beats(12), converted)
+    }
+
+    @Test
+    fun `given bars when converting to time then playing time is rounded to seconds`() {
+        val duration = CueDuration.Measures(4)
+
+        val converted = duration.convertedTo(CueDuration.Type.TIME, tempo = 100.bpm, timeSignature = timeSignature)
+
+        assertEquals(CueDuration.Time(7.seconds), converted)
+    }
+
+    @Test
+    fun `given time when converting to bars then nearest bar count is used`() {
+        val duration = CueDuration.Time(9.seconds)
+
+        val converted = duration.convertedTo(CueDuration.Type.MEASURES, tempo = 60.bpm, timeSignature = timeSignature)
+
+        assertEquals(CueDuration.Measures(3), converted)
+    }
+
+    @Test
+    fun `given one beat when converting to bars then one bar is used`() {
+        val duration = CueDuration.Beats(1)
+
+        val converted = duration.convertedTo(CueDuration.Type.MEASURES, tempo = 60.bpm, timeSignature = timeSignature)
+
+        assertEquals(CueDuration.Measures(1), converted)
+    }
+
+    @Test
+    fun `given shortest durations when stepping down then they stay the same`() {
+        val durations = listOf(CueDuration.Beats(1), CueDuration.Measures(1), CueDuration.Time(1.seconds))
+
+        val stepped = durations.map { it.steppedBy(-1) }
+
+        assertEquals(durations, stepped)
+    }
+
+    @Test
+    fun `given durations when stepping up then they grow by one unit`() {
+        val durations = listOf(CueDuration.Beats(1), CueDuration.Measures(1), CueDuration.Time(1.seconds))
+
+        val stepped = durations.map { it.steppedBy(1) }
+
+        assertEquals(listOf(CueDuration.Beats(2), CueDuration.Measures(2), CueDuration.Time(2.seconds)), stepped)
+    }
+}

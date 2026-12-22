@@ -115,6 +115,11 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `Playback` in `PlayClickTrackScreenView` updates one position state per frame and derives everything else (cue, bar, bars left) from it, so texts recompose only when they change.
 - `ClickTrack.barsAt` rounds a partial last bar up. The next cue row turns inverted in the last bar before a change.
 
+**Edit screen.**
+- Changes are stored as they are made. `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges.
+- The cue panel is a bottom sheet in portrait and the right half of the screen in landscape. The view model tracks which cue is selected; whether the sheet is open is UI state.
+- A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

@@ -142,7 +142,7 @@ class PlayClickTrackViewModelImpl(
 
     private fun isPlayed(): Boolean = state.value?.playProgress != null
 
-    override fun onEditClick() = navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(config.id, isInitialEdit = false))
+    override fun onEditClick() = navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(config.id))
 
     override fun onRemoveClick() {
         if (isPlayed()) playerServiceAccess.stop()

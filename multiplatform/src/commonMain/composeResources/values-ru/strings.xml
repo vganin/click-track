@@ -30,8 +30,23 @@
     <string name="cue_duration_beats">Доли</string>
     <string name="cue_duration_measures">Такты</string>
     <string name="cue_duration_time">Время</string>
-    <string name="cue_name_hint">Введите название (необязательно)</string>
-    <string name="cue_position">%1$s</string>
+    <plurals name="cue_length_beats">
+        <item quantity="one">%1$d доля</item>
+        <item quantity="few">%1$d доли</item>
+        <item quantity="many">%1$d долей</item>
+        <item quantity="other">%1$d доли</item>
+    </plurals>
+    <plurals name="cue_length_measures">
+        <item quantity="one">%1$d такт</item>
+        <item quantity="few">%1$d такта</item>
+        <item quantity="many">%1$d тактов</item>
+        <item quantity="other">%1$d такта</item>
+    </plurals>
+    <string name="cue_subdivision_displaced">слабые доли</string>
+    <string name="cue_subdivision_quintuplets">квинтоли</string>
+    <string name="cue_subdivision_septuplets">септоли</string>
+    <string name="cue_subdivision_straight">%1$d на долю</string>
+    <string name="cue_subdivision_triplets">триоли</string>
     <string name="drawer_about">О приложении</string>
     <string name="drawer_metronome">Метроном</string>
     <string name="drawer_polyrhythms">Полиритмы</string>
@@ -42,11 +57,19 @@
     <string name="duration_picker_hours">ч</string>
     <string name="duration_picker_minutes">м</string>
     <string name="duration_picker_seconds">с</string>
+    <string name="edit_click_track_add_cue">Добавить часть</string>
+    <string name="edit_click_track_all_tempos">Все темпы</string>
+    <string name="edit_click_track_cue_name">Название части (необязательно)</string>
+    <string name="edit_click_track_decrease_all_tempos">Уменьшить все темпы</string>
+    <string name="edit_click_track_decrease_length">Укоротить часть</string>
+    <string name="edit_click_track_delete_cue">Удалить</string>
+    <string name="edit_click_track_duplicate_cue">Дублировать</string>
+    <string name="edit_click_track_increase_all_tempos">Увеличить все темпы</string>
+    <string name="edit_click_track_increase_length">Удлинить часть</string>
     <string name="edit_click_track_loop">Зациклить</string>
-    <string name="edit_click_track_options">Параметры</string>
     <string name="edit_click_track_screen_title">Редактировать</string>
-    <string name="edit_click_track_tempo_diff">%1$s%2$d уд/мин</string>
     <string name="edit_click_track_title_hint">Назовите клик-трек</string>
+    <string name="edit_click_track_undo">Отменить последнее изменение</string>
     <string name="general_cancel">Отмена</string>
     <string name="general_menu">Открыть меню</string>
     <string name="general_metronome_click_track_title">Метроном</string>

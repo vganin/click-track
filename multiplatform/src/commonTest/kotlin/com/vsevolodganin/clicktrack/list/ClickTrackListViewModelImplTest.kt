@@ -68,14 +68,13 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given list when adding click track then new looped click track is stored and opened for initial edit`() = runTest {
+    fun `given list when adding click track then new looped click track is stored and opened for editing`() = runTest {
         val viewModel = viewModel()
 
         viewModel.onAddClick()
 
         val stack = navigation.stackFlow.awaitValue { it.size == 2 }
         val edit = assertIs<ScreenConfiguration.EditClickTrack>(stack.last())
-        assertEquals(true, edit.isInitialEdit)
         val created = repository.getById(edit.id).first()!!.value
         assertEquals(true, created.loop)
         assertEquals(listOf(DefaultCue), created.cues)

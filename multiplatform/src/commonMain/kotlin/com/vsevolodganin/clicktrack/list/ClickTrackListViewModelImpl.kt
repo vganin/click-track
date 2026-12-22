@@ -112,7 +112,7 @@ class ClickTrackListViewModelImpl(
             val newClickTrack = defaultNewClickTrack(suggestedNewClickTrackName)
             val newClickTrackId = clickTrackRepository.insert(newClickTrack)
             withContext(Dispatchers.Main) {
-                navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(id = newClickTrackId, isInitialEdit = true))
+                navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(id = newClickTrackId))
             }
         }
     }
