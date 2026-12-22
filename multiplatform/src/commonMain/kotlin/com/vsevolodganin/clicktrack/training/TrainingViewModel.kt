@@ -18,7 +18,7 @@ interface TrainingViewModel {
 
     fun onTempoChangeSet(tempoChange: BeatsPerMinute)
 
-    fun onTempoChangeStep(steps: Int)
+    fun onModeChange(mode: TrainingMode)
 
     fun onSegmentLengthChange(segmentLength: CueDuration)
 

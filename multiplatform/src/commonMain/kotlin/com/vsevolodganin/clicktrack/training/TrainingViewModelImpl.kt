@@ -73,7 +73,7 @@ class TrainingViewModelImpl(
 
     override fun onTempoChangeSet(tempoChange: BeatsPerMinute) = update { copy(tempoChange = tempoChange) }
 
-    override fun onTempoChangeStep(steps: Int) = update { withTempoChangeSteppedBy(steps) }
+    override fun onModeChange(mode: TrainingMode) = update { withMode(mode) }
 
     override fun onSegmentLengthChange(segmentLength: CueDuration) = update { copy(segmentLength = segmentLength) }
 
