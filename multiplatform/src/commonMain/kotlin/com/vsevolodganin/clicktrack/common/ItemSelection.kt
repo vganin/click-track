@@ -5,6 +5,7 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.vsevolodganin.clicktrack.utils.collection.immutable.move
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.SetSerializer
 
@@ -24,13 +25,13 @@ class ItemSelection<T : Any>(componentContext: ComponentContext, serializer: KSe
         componentContext.backHandler.register(backCallback)
     }
 
-    fun toggle(item: T) = select(if (item in _selected.value) _selected.value - item else _selected.value + item)
+    fun toggle(item: T) = select { if (item in it) it - item else it + item }
 
-    fun toggleAll(items: Collection<T>) = select(if (_selected.value.containsAll(items)) emptySet() else items.toSet())
+    fun toggleAll(items: Collection<T>) = select { if (it.containsAll(items)) emptySet() else items.toSet() }
 
-    fun retain(items: Collection<T>) = select(_selected.value.intersect(items.toSet()))
+    fun retain(items: Collection<T>) = select { it.intersect(items.toSet()) }
 
-    fun clear() = select(emptySet())
+    fun clear() = select { emptySet() }
 
     fun startMove(item: T) {
         if (item in _selected.value && _selected.value.size > 1) _stackLead.value = item
@@ -48,9 +49,9 @@ class ItemSelection<T : Any>(componentContext: ComponentContext, serializer: KSe
         return others.take(stackIndex) + stack + others.drop(stackIndex)
     }
 
-    private fun select(items: Set<T>) {
-        _selected.value = items
-        backCallback.isEnabled = items.isNotEmpty()
+    private fun select(change: (Set<T>) -> Set<T>) {
+        _selected.update(change)
+        backCallback.isEnabled = _selected.value.isNotEmpty()
     }
 
     private companion object {
