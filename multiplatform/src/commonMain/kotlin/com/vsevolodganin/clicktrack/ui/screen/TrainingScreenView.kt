@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,7 @@ import com.vsevolodganin.clicktrack.ui.piece.displayName
 import com.vsevolodganin.clicktrack.ui.piece.displayValue
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.piece.inputFormat
+import com.vsevolodganin.clicktrack.ui.piece.keepInViewWhileEditing
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import com.vsevolodganin.clicktrack.utils.time.toClockString
@@ -124,11 +126,13 @@ private fun PortraitContent(
     editorStates: TrainingEditorStates,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
         ) {
             Summary(state = state, stripHeight = 112.dp)
@@ -136,6 +140,7 @@ private fun PortraitContent(
                 viewModel = viewModel,
                 settings = state.settings,
                 editorStates = editorStates,
+                scrollState = scrollState,
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
@@ -153,6 +158,8 @@ private fun LandscapeContent(
     editorStates: TrainingEditorStates,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+
     Row(
         modifier = modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -171,9 +178,10 @@ private fun LandscapeContent(
             viewModel = viewModel,
             settings = state.settings,
             editorStates = editorStates,
+            scrollState = scrollState,
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(vertical = 16.dp),
         )
     }
@@ -230,10 +238,14 @@ private fun Form(
     viewModel: TrainingViewModel,
     settings: TrainingSettings,
     editorStates: TrainingEditorStates,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FormRow(label = stringResource(Res.string.training_starting_tempo)) {
+        FormRow(
+            label = stringResource(Res.string.training_starting_tempo),
+            modifier = Modifier.keepInViewWhileEditing(editorStates.startingTempo, scrollState),
+        ) {
             TempoControl(
                 bpm = settings.startingTempo,
                 onBpmChange = { viewModel.onStartingTempoChange(settings.startingTempo + it) },
@@ -243,9 +255,15 @@ private fun Form(
                 step = TEMPO_STEP,
             )
         }
-        TempoChangeRow(viewModel, settings, editorStates.tempoChange)
+        TempoChangeRow(
+            viewModel = viewModel,
+            settings = settings,
+            editorState = editorStates.tempoChange,
+            modifier = Modifier.keepInViewWhileEditing(editorStates.tempoChange, scrollState),
+        )
         FormRow(
             label = stringResource(Res.string.training_every),
+            modifier = Modifier.keepInViewWhileEditing(editorStates.segmentLength, scrollState),
             choice = {
                 SegmentedChoice(
                     options = CUE_DURATION_TYPES,
@@ -269,19 +287,29 @@ private fun Form(
                 valueStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
             )
         }
-        EndingRow(viewModel, settings, editorStates.ending)
+        EndingRow(
+            viewModel = viewModel,
+            settings = settings,
+            editorState = editorStates.ending,
+            modifier = Modifier.keepInViewWhileEditing(editorStates.ending, scrollState),
+        )
     }
 }
 
 @Composable
-private fun TempoChangeRow(viewModel: TrainingViewModel, settings: TrainingSettings, editorState: NumberEditorState) {
+private fun TempoChangeRow(
+    viewModel: TrainingViewModel,
+    settings: TrainingSettings,
+    editorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
     val range = TrainingSettings.TEMPO_CHANGE_RANGE
     val label = when (settings.mode) {
         TrainingMode.INCREASE_TEMPO -> Res.string.training_speed_up_by
         TrainingMode.DECREASE_TEMPO -> Res.string.training_slow_down_by
     }
 
-    FormRow(label = stringResource(label)) {
+    FormRow(label = stringResource(label), modifier = modifier) {
         TempoControl(
             bpm = settings.tempoChange,
             onBpmChange = { viewModel.onTempoChangeStep(it.value) },
@@ -297,7 +325,12 @@ private fun TempoChangeRow(viewModel: TrainingViewModel, settings: TrainingSetti
 }
 
 @Composable
-private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, editorState: NumberEditorState) {
+private fun EndingRow(
+    viewModel: TrainingViewModel,
+    settings: TrainingSettings,
+    editorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
     val label = when (settings.endingKind) {
         TrainingEndingKind.BY_TEMPO -> Res.string.training_stop_at
         TrainingEndingKind.BY_TIME -> Res.string.training_stop_after
@@ -305,6 +338,7 @@ private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, 
 
     FormRow(
         label = stringResource(label),
+        modifier = modifier,
         choice = {
             SegmentedChoice(
                 options = TrainingEndingKind.entries,
