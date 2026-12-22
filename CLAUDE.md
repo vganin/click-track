@@ -96,7 +96,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.
 - The metronome stores accents in `metronome_beat_accents` without trimming them on time signature changes. Readers call `fittedTo(noteCount)`, so accents for beats beyond the current count come back if the count grows again.
-- A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable.
+- A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable. Cells that can't be tapped (Play screen, dock) are one solid block without the split and the outlines, so they don't look like buttons.
 - The metronome shows two first-time hints, each stored in its own preference. The line under the cells (`metronome_accent_hint_dismissed`) stays until the first tap on a cell. The dial nudge (`metronome_wheel_hint_shown`) plays once, moves only the drawing and never the tempo, and stops as soon as the dial is touched. Reset doesn't bring them back.
 - Tempo names (`TempoMarking`) are Italian terms used as is in every language, so they are Kotlin strings, not compose resources.
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
@@ -119,6 +119,9 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Play screen.**
 - `Player` can't be paused at a position it hasn't played, so seeking while nothing sounds only changes `seekPosition` in `PlayClickTrackViewModelImpl`. The screen shows it as paused there, and Play starts from it. It's dropped as soon as the click track sounds again.
 - `Playback` in `PlayClickTrackScreenView` updates one position state per frame and derives everything else (cue, bar, bars left) from it, so texts recompose only when they change.
+- The strip picks a cue and the ring picks a bar inside the current cue. A tap on the strip goes to the start of the cue; dragging moves freely and snaps to cue starts. The ring always lands on the start of a bar and never leaves the cue. In a cue whose length isn't a whole number of bars, the last bar is short but takes a full segment.
+- Up to 48 bars, dragging the ring follows the finger. In longer cues one turn is 48 bars, so a bar always takes a noticeable movement, and going through the whole cue takes several turns (`BarSelector`).
+- While the strip or the ring is held, `SeekPreview` replaces the playback position in everything on the screen except the beat cells, which keep following the sound. After release it stays until the player reports the new progress, otherwise the old cue would flash.
 - `ClickTrack.barsAt` rounds a partial last bar up. The next cue row turns inverted in the last bar before a change.
 
 **Edit screen.**

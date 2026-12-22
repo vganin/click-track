@@ -135,6 +135,7 @@ private fun BeatCell(
         },
     )
     val outlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     val idleFillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
     val activeFillColor = MaterialTheme.colorScheme.primary
     val markColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (accent == BeatAccent.MUTED) 0.15f else 0.4f)
@@ -175,8 +176,14 @@ private fun BeatCell(
                 val isSounding = isCurrent && accent != BeatAccent.MUTED
 
                 val fillColor = if (isSounding) lerp(activeFillColor, idleFillColor, phase * FLASH_DECAY) else idleFillColor
-                drawSegment(isTop = true, fill = (fillLevel - 1f).coerceIn(0f, 1f), fillColor = fillColor, outlineColor = outlineColor)
-                drawSegment(isTop = false, fill = fillLevel.coerceIn(0f, 1f), fillColor = fillColor, outlineColor = outlineColor)
+                if (onClick != null) {
+                    drawSegment(isTop = true, fill = (fillLevel - 1f).coerceIn(0f, 1f), fillColor = fillColor, outlineColor = outlineColor)
+                    drawSegment(isTop = false, fill = fillLevel.coerceIn(0f, 1f), fillColor = fillColor, outlineColor = outlineColor)
+                } else {
+                    val fillHeight = size.height * fillLevel / 2
+                    drawRect(color = trackColor)
+                    drawRect(color = fillColor, topLeft = Offset(0f, size.height - fillHeight), size = Size(size.width, fillHeight))
+                }
 
                 val markInset = min(10.dp.toPx(), size.width / 4)
                 val markRadius = min(3.dp.toPx(), size.width / 12)
