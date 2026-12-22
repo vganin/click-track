@@ -367,6 +367,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
     val currentOnSeek by rememberUpdatedState(onSeek)
     val hapticFeedback = LocalHapticFeedback.current
     var dragged by remember(clickTrack) { mutableStateOf<Duration?>(null) }
+    val heldPosition = dragged ?: playback.preview.position
     val shownPosition by remember(playback) { derivedStateOf { dragged ?: playback.position.value } }
     val shownSeconds by remember(playback) { derivedStateOf { shownPosition.inWholeSeconds } }
     val shownCueIndex by remember(playback) { derivedStateOf { clickTrack.cueAt(shownPosition)?.index ?: 0 } }
@@ -375,7 +376,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         CueStrip(
             clickTrack = clickTrack,
-            progress = (dragged ?: playback.preview.position)?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
+            progress = heldPosition?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
             isPlayheadVisible = true,
             modifier = Modifier
                 .fillMaxWidth()
