@@ -372,10 +372,8 @@ private fun EndingRow(
             TrainingEndingKind.BY_TIME -> Stepper(
                 value = settings.endingTime.toClockString(),
                 onValueSet = { viewModel.onEndingTimeChange(it.seconds.coerceAtLeast(TrainingSettings.MIN_ENDING_TIME)) },
-                onDecrease = {
-                    viewModel.onEndingTimeChange((settings.endingTime - ENDING_TIME_STEP).coerceAtLeast(TrainingSettings.MIN_ENDING_TIME))
-                },
-                onIncrease = { viewModel.onEndingTimeChange(settings.endingTime + ENDING_TIME_STEP) },
+                onDecrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedDown().endingTime) },
+                onIncrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedUp().endingTime) },
                 decreaseDescription = stringResource(Res.string.training_shorter),
                 increaseDescription = stringResource(Res.string.training_longer),
                 editorState = editorState,
@@ -427,7 +425,6 @@ private fun CreateButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-private val ENDING_TIME_STEP = 10.seconds
 private val STEPPER_VALUE_WIDTH = 54.dp
 
 @Preview
