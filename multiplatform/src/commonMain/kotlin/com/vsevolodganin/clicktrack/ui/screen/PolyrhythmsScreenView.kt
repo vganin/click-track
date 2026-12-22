@@ -45,6 +45,7 @@ import clicktrack.multiplatform.generated.resources.polyrhythms_fewer_inner_beat
 import clicktrack.multiplatform.generated.resources.polyrhythms_fewer_outer_beats
 import clicktrack.multiplatform.generated.resources.polyrhythms_more_inner_beats
 import clicktrack.multiplatform.generated.resources.polyrhythms_more_outer_beats
+import clicktrack.multiplatform.generated.resources.polyrhythms_reset
 import clicktrack.multiplatform.generated.resources.polyrhythms_screen_title
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.PlayProgress
@@ -56,6 +57,7 @@ import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
 import com.vsevolodganin.clicktrack.ui.piece.PolyrhythmCircle
 import com.vsevolodganin.clicktrack.ui.piece.RepeatingIconButton
+import com.vsevolodganin.clicktrack.ui.piece.ResetButton
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
 import com.vsevolodganin.clicktrack.ui.piece.TempoControlSize
 import com.vsevolodganin.clicktrack.ui.piece.TempoEditorState
@@ -78,6 +80,13 @@ fun PolyrhythmsScreenView(viewModel: PolyrhythmsViewModel, modifier: Modifier = 
             DarkTopAppBarWithBack(
                 onBackClick = viewModel::onBackClick,
                 title = { Text(stringResource(Res.string.polyrhythms_screen_title)) },
+                actions = {
+                    ResetButton(
+                        onClick = viewModel::onReset,
+                        enabled = state?.canReset == true,
+                        description = stringResource(Res.string.polyrhythms_reset),
+                    )
+                },
             )
         },
         modifier = modifier.finishTempoEditingOnOutsideTouch(tempoEditorState),
@@ -283,6 +292,7 @@ fun PolyrhythmsScreenPreview() = ClickTrackTheme {
                     ),
                     isPlaying = true,
                     playableProgress = PlayProgress(100.milliseconds, isPaused = true),
+                    canReset = true,
                 ),
             )
 
@@ -295,6 +305,8 @@ fun PolyrhythmsScreenPreview() = ClickTrackTheme {
             override fun onLayer1Change(value: Int) = Unit
 
             override fun onLayer2Change(value: Int) = Unit
+
+            override fun onReset() = Unit
         },
     )
 }

@@ -38,7 +38,7 @@ class PolyrhythmsViewModelImplTest : MainDispatcherTest() {
         val viewModel = viewModel()
 
         assertEquals(
-            PolyrhythmsState(TwoLayerPolyrhythm(90.bpm, 5, 4), isPlaying = false, playableProgress = null),
+            PolyrhythmsState(TwoLayerPolyrhythm(90.bpm, 5, 4), isPlaying = false, playableProgress = null, canReset = true),
             viewModel.state.awaitValue { it != null },
         )
     }
@@ -115,5 +115,16 @@ class PolyrhythmsViewModelImplTest : MainDispatcherTest() {
         val recreated = viewModel(componentContext.recreate())
 
         assertEquals(TwoLayerPolyrhythm(120.bpm, 3, 2), recreated.state.value?.twoLayerPolyrhythm)
+    }
+
+    @Test
+    fun `given changed polyrhythm when resetting then tempo and layers return to defaults`() = runTest {
+        preferences.polyrhythm.value = TwoLayerPolyrhythm(90.bpm, 5, 4)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.canReset == true } }
+
+        viewModel.onReset()
+
+        val state = viewModel.state.awaitValue { it?.canReset == false }!!
+        assertEquals(TwoLayerPolyrhythm(120.bpm, 3, 2), state.twoLayerPolyrhythm)
     }
 }
