@@ -105,4 +105,28 @@ class EditHistoryTest {
         assertEquals(100, undone.size)
         assertEquals("5", undone.last().name)
     }
+
+    @Test
+    fun `given checkpoint when undoing later changes then nothing is left to undo to it`() {
+        history.record(state("a"), EditChange.Single)
+        history.setCheckpoint()
+        history.record(state("b"), EditChange.Single)
+
+        val previous = history.undo()
+
+        assertEquals("b", previous?.name)
+        assertEquals(false, history.canUndoToCheckpoint.value)
+        assertEquals(true, history.canUndo.value)
+    }
+
+    @Test
+    fun `given checkpoint between quick changes of the same field when undoing then only the later one is undone`() {
+        history.record(state("a"), EditChange.Name)
+        history.setCheckpoint()
+        history.record(state("b"), EditChange.Name)
+
+        val previous = history.undo()
+
+        assertEquals("b", previous?.name)
+    }
 }
