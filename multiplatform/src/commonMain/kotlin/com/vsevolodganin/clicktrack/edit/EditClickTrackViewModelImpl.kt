@@ -20,7 +20,6 @@ import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
-import com.vsevolodganin.clicktrack.model.convertedTo
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.utils.collection.immutable.move
 import com.vsevolodganin.clicktrack.utils.collection.immutable.remove
@@ -65,6 +64,7 @@ class EditClickTrackViewModelImpl(
     )
     private var savedClickTrack: ClickTrack? = stateKeeper.consume(SAVED_CLICK_TRACK_KEY, ClickTrack.serializer())
     private var isSaved = false
+    private val lengthConverter = CueLengthConverter()
 
     override val state: StateFlow<EditClickTrackState?> = _state
     override val canUndo: StateFlow<Boolean> = history.canUndo
@@ -197,7 +197,7 @@ class EditClickTrackViewModelImpl(
     override fun onCueDurationTypeChange(id: String, durationType: CueDuration.Type) {
         val tempoOffset = _state.value?.tempoOffset ?: return
         editCue(id, EditChange.Single) {
-            copy(duration = duration.convertedTo(durationType, tempo = bpm + tempoOffset, timeSignature = timeSignature))
+            copy(duration = lengthConverter.convert(id, duration, durationType, bpm + tempoOffset, timeSignature))
         }
     }
 
