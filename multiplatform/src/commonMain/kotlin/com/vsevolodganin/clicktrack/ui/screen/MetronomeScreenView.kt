@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,13 +25,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -78,7 +73,7 @@ import com.vsevolodganin.clicktrack.ui.piece.MeterSettings
 import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
 import com.vsevolodganin.clicktrack.ui.piece.ResetButton
-import com.vsevolodganin.clicktrack.ui.piece.SubdivisionsChooser
+import com.vsevolodganin.clicktrack.ui.piece.SubdivisionSheet
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
@@ -119,7 +114,6 @@ fun MetronomeScreenView(viewModel: MetronomeViewModel, modifier: Modifier = Modi
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Content(
     viewModel: MetronomeViewModel,
@@ -140,16 +134,13 @@ private fun Content(
         }
     }
 
-    val bottomSheetState = bottomSheetState(viewModel)
-    // FIXME: Checking both states to give animation an opportunity to finish
-    if (state.areOptionsExpanded || bottomSheetState.isVisible) {
-        ModalBottomSheet(
-            onDismissRequest = { viewModel.onOptionsExpandedChange(false) },
-            sheetState = bottomSheetState,
-        ) {
-            Options(viewModel)
-        }
-    }
+    SubdivisionSheet(
+        isOpened = state.areOptionsExpanded,
+        pattern = state.pattern,
+        timeSignature = state.timeSignature,
+        onPatternChange = viewModel::onPatternChoose,
+        onDismiss = { viewModel.onOptionsExpandedChange(false) },
+    )
 }
 
 @Composable
@@ -387,46 +378,6 @@ private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 private val TAP_WINDOW = BPM_METER_TIME_WINDOW_MILLIS.milliseconds
-
-@Composable
-private fun Options(viewModel: MetronomeViewModel) {
-    val state = viewModel.state.collectAsState().value ?: return
-    SubdivisionsChooser(
-        pattern = state.pattern,
-        timeSignature = state.timeSignature,
-        onSubdivisionChoose = viewModel::onPatternChoose,
-        modifier = Modifier.padding(8.dp).navigationBarsPadding(),
-        alwaysExpanded = true,
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun bottomSheetState(viewModel: MetronomeViewModel): SheetState {
-    val externalAreOptionsExpanded = viewModel.state.collectAsState().value?.areOptionsExpanded ?: false
-    val localBottomSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-
-    // Sync the external state with the local state
-    LaunchedEffect(externalAreOptionsExpanded) {
-        when (externalAreOptionsExpanded) {
-            true -> localBottomSheetState.expand()
-            false -> localBottomSheetState.hide()
-        }
-    }
-    LaunchedEffect(localBottomSheetState.currentValue) {
-        when (localBottomSheetState.currentValue) {
-            SheetValue.PartiallyExpanded,
-            SheetValue.Hidden,
-            -> viewModel.onOptionsExpandedChange(false)
-            SheetValue.Expanded -> viewModel.onOptionsExpandedChange(true)
-        }
-    }
-
-    return localBottomSheetState
-}
 
 @Preview
 @Composable
