@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -145,49 +147,99 @@ private fun Content(
 
 @Composable
 private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState, tempoEditorState: TempoEditorState) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        MetronomeBeatIndicator(
-            viewModel = viewModel,
-            state = state,
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val scrollState = rememberScrollState()
+
+        PortraitLayout(
+            beats = {
+                MetronomeBeatIndicator(
+                    viewModel = viewModel,
+                    state = state,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            },
+            hint = {
+                AccentHint(
+                    isVisible = state.isAccentHintVisible,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            },
+            tempo = {
+                TempoControl(
+                    bpm = state.bpm,
+                    onBpmChange = viewModel::onBpmChange,
+                    onBpmSet = viewModel::onBpmSet,
+                    editorState = tempoEditorState,
+                )
+            },
+            meter = {
+                MeterSettings(
+                    timeSignature = state.timeSignature,
+                    pattern = state.pattern,
+                    onTimeSignatureChange = viewModel::onTimeSignatureChange,
+                    onSubdivisionClick = viewModel::onToggleOptions,
+                )
+            },
+            playback = {
+                PlaybackControls(
+                    state = state,
+                    viewModel = viewModel,
+                )
+            },
             modifier = Modifier
-                .fillMaxWidth()
-                .height(112.dp),
+                .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
+                .heightIn(min = maxHeight)
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
         )
+    }
+}
 
-        Box(modifier = Modifier.weight(1f)) {
-            AccentHint(
-                isVisible = state.isAccentHintVisible,
-                modifier = Modifier.padding(top = 12.dp),
-            )
+@Composable
+private fun PortraitLayout(
+    beats: @Composable () -> Unit,
+    hint: @Composable () -> Unit,
+    tempo: @Composable () -> Unit,
+    meter: @Composable () -> Unit,
+    playback: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        contents = listOf(beats, hint, tempo, meter, playback),
+        modifier = modifier.fillMaxWidth(),
+    ) { (beatsMeasurables, hintMeasurables, tempoMeasurables, meterMeasurables, playbackMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val contentConstraints = Constraints(maxWidth = width)
+        val hintPlaceable = hintMeasurables.firstOrNull()?.measure(contentConstraints)
+        val tempoPlaceable = tempoMeasurables.first().measure(contentConstraints)
+        val meterPlaceable = meterMeasurables.first().measure(contentConstraints)
+
+        val hintHeight = hintPlaceable?.height ?: 0
+        val minGap = PORTRAIT_MIN_GAP.roundToPx()
+        val tempoGap = PORTRAIT_TEMPO_GAP.roundToPx()
+        val fixedHeight = hintHeight + tempoPlaceable.height + tempoGap + meterPlaceable.height + minGap * 2
+        val maxBeatsHeight = PORTRAIT_MAX_BEATS_HEIGHT.roundToPx()
+        val minBeatsHeight = PORTRAIT_MIN_BEATS_HEIGHT.roundToPx()
+        val maxPlaybackHeight = MAX_WHEEL_SIZE.roundToPx()
+        val minPlaybackHeight = MIN_WHEEL_SIZE.roundToPx()
+
+        val lacking = (fixedHeight + maxBeatsHeight + maxPlaybackHeight - constraints.minHeight).coerceAtLeast(0)
+        val beatsHeight = (maxBeatsHeight - lacking / 2).coerceAtLeast(minBeatsHeight)
+        val playbackHeight = (maxPlaybackHeight - (lacking - (maxBeatsHeight - beatsHeight))).coerceAtLeast(minPlaybackHeight)
+
+        val beatsPlaceable = beatsMeasurables.first().measure(Constraints.fixed(width, beatsHeight))
+        val playbackPlaceable = playbackMeasurables.first().measure(Constraints(maxWidth = width, maxHeight = playbackHeight))
+
+        val height = maxOf(constraints.minHeight, fixedHeight + beatsHeight + playbackHeight)
+        val free = height - beatsHeight - tempoPlaceable.height - tempoGap - meterPlaceable.height - playbackPlaceable.height
+        val tempoY = beatsHeight + maxOf(free / 2, hintHeight + minGap)
+
+        layout(width, height) {
+            beatsPlaceable.place(0, 0)
+            hintPlaceable?.place((width - hintPlaceable.width) / 2, beatsHeight)
+            tempoPlaceable.place((width - tempoPlaceable.width) / 2, tempoY)
+            meterPlaceable.place(0, tempoY + tempoPlaceable.height + tempoGap)
+            playbackPlaceable.place(0, height - playbackPlaceable.height)
         }
-
-        TempoControl(
-            bpm = state.bpm,
-            onBpmChange = viewModel::onBpmChange,
-            onBpmSet = viewModel::onBpmSet,
-            editorState = tempoEditorState,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        MeterSettings(
-            timeSignature = state.timeSignature,
-            pattern = state.pattern,
-            onTimeSignatureChange = viewModel::onTimeSignatureChange,
-            onSubdivisionClick = viewModel::onToggleOptions,
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        PlaybackControls(
-            state = state,
-            viewModel = viewModel,
-        )
     }
 }
 
@@ -291,7 +343,7 @@ private fun PlaybackControls(state: MetronomeState, viewModel: MetronomeViewMode
                     isTurnHintNeeded = state.isWheelHintNeeded,
                     onTurnHintShow = viewModel::onWheelHintShow,
                     modifier = Modifier
-                        .size(208.dp)
+                        .size(MAX_WHEEL_SIZE)
                         .semantics { contentDescription = tempoWheelDescription },
                 )
                 LargeFloatingActionButton(
@@ -309,7 +361,7 @@ private fun PlaybackControls(state: MetronomeState, viewModel: MetronomeViewMode
         },
         modifier = modifier.fillMaxWidth(),
     ) { measurables, constraints ->
-        val wheel = measurables[0].measure(Constraints())
+        val wheel = measurables[0].measure(Constraints(maxWidth = constraints.maxHeight, maxHeight = constraints.maxHeight))
         val tap = measurables[1].measure(Constraints())
 
         val width = constraints.maxWidth
@@ -353,7 +405,10 @@ private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Text(
                 text = stringResource(Res.string.metronome_bpm_meter_tap),
+                maxLines = 1,
                 style = LocalTextStyle.current.copy(
+                    fontSize = with(LocalDensity.current) { TAP_TEXT_SIZE.toSp() },
+                    lineHeight = with(LocalDensity.current) { TAP_LINE_HEIGHT.toSp() },
                     fontWeight = FontWeight.Black,
                     letterSpacing = 4.sp,
                 ),
@@ -377,6 +432,14 @@ private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+private val PORTRAIT_MAX_BEATS_HEIGHT = 112.dp
+private val PORTRAIT_MIN_BEATS_HEIGHT = 72.dp
+private val PORTRAIT_MIN_GAP = 12.dp
+private val PORTRAIT_TEMPO_GAP = 24.dp
+private val MAX_WHEEL_SIZE = 208.dp
+private val MIN_WHEEL_SIZE = 168.dp
+private val TAP_TEXT_SIZE = 16.dp
+private val TAP_LINE_HEIGHT = 24.dp
 private val TAP_WINDOW = BPM_METER_TIME_WINDOW_MILLIS.milliseconds
 
 @Preview
