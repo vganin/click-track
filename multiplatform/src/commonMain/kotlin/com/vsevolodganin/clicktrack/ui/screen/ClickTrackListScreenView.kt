@@ -72,6 +72,8 @@ import clicktrack.multiplatform.generated.resources.click_track_removed
 import clicktrack.multiplatform.generated.resources.click_tracks_moved
 import clicktrack.multiplatform.generated.resources.click_tracks_removed
 import clicktrack.multiplatform.generated.resources.cue_count
+import clicktrack.multiplatform.generated.resources.delete_click_tracks_confirmation
+import clicktrack.multiplatform.generated.resources.delete_confirmation
 import clicktrack.multiplatform.generated.resources.general_menu
 import clicktrack.multiplatform.generated.resources.general_pause
 import clicktrack.multiplatform.generated.resources.general_play
@@ -133,6 +135,9 @@ fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modif
                     isEverythingSelected = selectedIds.size == state.items.size,
                     onClose = viewModel::onSelectionClose,
                     onToggleAll = viewModel::onSelectionToggleAll,
+                    deleteConfirmation = state.items.singleOrNull { selectedIds == setOf(it.id) }
+                        ?.let { stringResource(Res.string.delete_confirmation, it.value.name) }
+                        ?: pluralStringResource(Res.plurals.delete_click_tracks_confirmation, selectedIds.size, selectedIds.size),
                     onDelete = viewModel::onSelectionRemove,
                 )
             }

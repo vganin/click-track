@@ -65,6 +65,20 @@
         <item quantity="many">Удалено: %1$d частей</item>
         <item quantity="other">Удалено: %1$d части</item>
     </plurals>
+    <plurals name="delete_click_tracks_confirmation">
+        <item quantity="one">Удалить %1$d клик-трек?</item>
+        <item quantity="few">Удалить %1$d клик-трека?</item>
+        <item quantity="many">Удалить %1$d клик-треков?</item>
+        <item quantity="other">Удалить %1$d клик-трека?</item>
+    </plurals>
+    <string name="delete_confirmation">Удалить «%1$s»?</string>
+    <string name="delete_confirmation_action">Удалить</string>
+    <plurals name="delete_cues_confirmation">
+        <item quantity="one">Удалить %1$d часть?</item>
+        <item quantity="few">Удалить %1$d части?</item>
+        <item quantity="many">Удалить %1$d частей?</item>
+        <item quantity="other">Удалить %1$d части?</item>
+    </plurals>
     <string name="drawer_about">О приложении</string>
     <string name="drawer_metronome">Метроном</string>
     <string name="drawer_polyrhythms">Полиритмы</string>

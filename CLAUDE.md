@@ -119,6 +119,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Click tracks and cues are selected the same way: a long press starts, taps add and remove, and removing the last one ends it. `common/ItemSelection.kt` holds the selected ids and the back callback. Create it after the screen's own back callbacks, because the last registered one goes first. Call `retain` whenever the list changes.
 - `ui/piece/Selection.kt` has the shared look: `SelectionTopBar`, `SelectableCard` and `SelectionMark`. Swiping is off while selecting.
 - Dragging a selected item gathers the whole selection into one stack (`stackLead`). The other selected items leave the lazy list while it's dragged (`collapsed`), so move indices refer to the collapsed list, and `ItemSelection.move` translates them. The stack lands in one place in the original order. `KeepDraggedItemInPlace` scrolls the list, because removing rows above the finger would otherwise shift it.
+- A Delete button (also for a selection) asks first with `DeleteConfirmationDialog`, which names the item or the count. The button that a swipe reveals deletes right away. Undo is offered in both cases.
 - One Undo reverses a bulk deletion or a stack move. In the list it's in the message at the bottom, in Edit it's a normal history step.
 
 **Click track list.**
