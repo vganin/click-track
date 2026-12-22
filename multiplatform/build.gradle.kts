@@ -86,6 +86,8 @@ kotlin {
                 implementation(libs.sqldelight.sqliteDriver)
                 implementation(libs.robolectric)
                 implementation(libs.androidx.test.core)
+                implementation(libs.androidx.compose.uiTestJunit4)
+                implementation(libs.androidx.compose.uiTestManifest)
             }
         }
 

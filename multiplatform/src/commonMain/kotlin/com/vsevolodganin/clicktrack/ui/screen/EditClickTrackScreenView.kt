@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -221,15 +222,17 @@ private fun PortraitContent(
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             ),
         ) {
+            val scrollState = rememberScrollState()
             CuePanel(
                 viewModel = viewModel,
                 state = state,
                 editorStates = editorStates.cue,
                 onRemoved = { isCueOpened = false },
                 hasUndo = true,
+                scrollState = scrollState,
                 modifier = Modifier
                     .finishNumberEditingOnOutsideTouch(editorStates.cue.tempo, editorStates.cue.length)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
                     .navigationBarsPadding(),
             )
@@ -260,14 +263,16 @@ private fun LandscapeContent(
                 .fillMaxHeight(),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
+            val scrollState = rememberScrollState()
             CuePanel(
                 viewModel = viewModel,
                 state = state,
                 editorStates = editorStates.cue,
                 onRemoved = {},
                 hasUndo = false,
+                scrollState = scrollState,
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 16.dp),
             )
         }
@@ -546,6 +551,7 @@ private fun CuePanel(
     editorStates: CueEditorStates,
     onRemoved: () -> Unit,
     hasUndo: Boolean,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     val (id, cue) = state.selectedCue ?: return
@@ -571,6 +577,7 @@ private fun CuePanel(
                 onDurationChange = { viewModel.onCueDurationChange(id, it) },
                 onDurationTypeChange = { viewModel.onCueDurationTypeChange(id, it) },
                 editorStates = editorStates,
+                scrollState = scrollState,
             )
         }
 
@@ -714,6 +721,7 @@ fun EditClickTrackScreenPreview() = ClickTrackTheme {
 @Composable
 fun EditCuePreview() = ClickTrackTheme {
     val viewModel = remember { previewViewModel() }
+    val scrollState = rememberScrollState()
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         CuePanel(
@@ -722,8 +730,9 @@ fun EditCuePreview() = ClickTrackTheme {
             editorStates = remember { CueEditorStates() },
             onRemoved = {},
             hasUndo = true,
+            scrollState = scrollState,
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(20.dp),
         )
     }
