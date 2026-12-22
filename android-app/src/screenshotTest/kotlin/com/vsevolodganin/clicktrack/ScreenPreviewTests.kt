@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenEndingAfterTimePreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -106,6 +107,11 @@ fun TrainingScreen() = TrainingScreenPreview()
 @PreviewTest
 @Preview(device = DEVICE)
 @Composable
+fun TrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
 fun TimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
 
 @PreviewTest
@@ -152,6 +158,11 @@ fun LandscapeSoundLibraryScreen() = SoundLibraryScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE)
 @Composable
 fun LandscapeTrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeTrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
 
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE)
@@ -206,6 +217,11 @@ fun DarkTrainingScreen() = TrainingScreenPreview()
 @PreviewTest
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
+fun DarkTrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
 fun DarkTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
 
 @PreviewTest
@@ -252,6 +268,11 @@ fun DarkLandscapeSoundLibraryScreen() = SoundLibraryScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeTrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeTrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
 
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)

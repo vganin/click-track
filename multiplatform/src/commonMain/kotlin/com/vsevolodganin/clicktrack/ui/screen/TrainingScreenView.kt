@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,9 @@ import clicktrack.multiplatform.generated.resources.training_longer
 import clicktrack.multiplatform.generated.resources.training_reset
 import clicktrack.multiplatform.generated.resources.training_screen_title
 import clicktrack.multiplatform.generated.resources.training_shorter
+import clicktrack.multiplatform.generated.resources.training_slow_down
 import clicktrack.multiplatform.generated.resources.training_slow_down_by
+import clicktrack.multiplatform.generated.resources.training_speed_up
 import clicktrack.multiplatform.generated.resources.training_speed_up_by
 import clicktrack.multiplatform.generated.resources.training_starting_tempo
 import clicktrack.multiplatform.generated.resources.training_steps
@@ -265,23 +268,35 @@ private fun Form(
 
 @Composable
 private fun TempoChangeRow(viewModel: TrainingViewModel, settings: TrainingSettings, editorState: TempoEditorState) {
-    val range = TrainingSettings.TEMPO_CHANGE_RANGE
     val label = when (settings.mode) {
         TrainingMode.INCREASE_TEMPO -> Res.string.training_speed_up_by
         TrainingMode.DECREASE_TEMPO -> Res.string.training_slow_down_by
     }
 
-    FormRow(label = stringResource(label)) {
+    FormRow(
+        label = stringResource(label),
+        choice = {
+            SegmentedChoice(
+                options = TrainingMode.entries,
+                selected = settings.mode,
+                onSelect = viewModel::onModeChange,
+                label = {
+                    when (it) {
+                        TrainingMode.INCREASE_TEMPO -> stringResource(Res.string.training_speed_up)
+                        TrainingMode.DECREASE_TEMPO -> stringResource(Res.string.training_slow_down)
+                    }
+                },
+            )
+        },
+        isChoiceVisible = settings.endingKind == TrainingEndingKind.BY_TIME,
+    ) {
         TempoControl(
             bpm = settings.tempoChange,
-            onBpmChange = { viewModel.onTempoChangeStep(it.value) },
+            onBpmChange = { viewModel.onTempoChangeSet(settings.tempoChange + it) },
             onBpmSet = viewModel::onTempoChangeSet,
             editorState = editorState,
             size = TempoControlSize.SMALL,
-            range = when (settings.endingKind) {
-                TrainingEndingKind.BY_TEMPO -> range
-                TrainingEndingKind.BY_TIME -> 0..range.last
-            },
+            range = TrainingSettings.TEMPO_CHANGE_RANGE,
         )
     }
 }
@@ -319,8 +334,8 @@ private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, 
             )
             TrainingEndingKind.BY_TIME -> Stepper(
                 value = settings.endingTime.toClockString(),
-                onDecrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedDown().endingTime) },
-                onIncrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedUp().endingTime) },
+                onDecrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedBy(-1).endingTime) },
+                onIncrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedBy(1).endingTime) },
                 decreaseDescription = stringResource(Res.string.training_shorter),
                 increaseDescription = stringResource(Res.string.training_longer),
                 canDecrease = settings.endingTime > TrainingSettings.MIN_ENDING_TIME,
@@ -336,6 +351,7 @@ private fun FormRow(
     label: String,
     modifier: Modifier = Modifier,
     choice: (@Composable () -> Unit)? = null,
+    isChoiceVisible: Boolean = true,
     control: @Composable () -> Unit,
 ) {
     Surface(
@@ -352,7 +368,9 @@ private fun FormRow(
                 control()
             }
             choice?.let {
-                Box(modifier = Modifier.padding(bottom = 12.dp)) { it() }
+                AnimatedVisibility(visible = isChoiceVisible) {
+                    Box(modifier = Modifier.padding(bottom = 12.dp)) { it() }
+                }
             }
         }
     }
@@ -374,15 +392,22 @@ private val STEPPER_VALUE_WIDTH = 54.dp
 
 @Preview
 @Composable
-fun TrainingScreenPreview() = ClickTrackTheme {
+fun TrainingScreenPreview() = PreviewWith(endingKind = TrainingEndingKind.BY_TEMPO, mode = TrainingMode.INCREASE_TEMPO)
+
+@Preview
+@Composable
+fun TrainingScreenEndingAfterTimePreview() = PreviewWith(endingKind = TrainingEndingKind.BY_TIME, mode = TrainingMode.DECREASE_TEMPO)
+
+@Composable
+private fun PreviewWith(endingKind: TrainingEndingKind, mode: TrainingMode) = ClickTrackTheme {
     TrainingScreenView(
         viewModel = object : TrainingViewModel {
             private val settings = TrainingSettings(
                 startingTempo = 120.bpm,
-                mode = TrainingMode.INCREASE_TEMPO,
+                mode = mode,
                 tempoChange = 5.bpm,
                 segmentLength = CueDuration.Measures(4),
-                endingKind = TrainingEndingKind.BY_TEMPO,
+                endingKind = endingKind,
             )
 
             override val state: StateFlow<TrainingState> = MutableStateFlow(
@@ -403,7 +428,7 @@ fun TrainingScreenPreview() = ClickTrackTheme {
 
             override fun onTempoChangeSet(tempoChange: BeatsPerMinute) = Unit
 
-            override fun onTempoChangeStep(steps: Int) = Unit
+            override fun onModeChange(mode: TrainingMode) = Unit
 
             override fun onSegmentLengthChange(segmentLength: CueDuration) = Unit
 
