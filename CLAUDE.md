@@ -121,7 +121,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 
 **Click track list.**
 - The dock at the bottom shows whatever is playing, or the metronome when nothing is. `ClickTrackListViewModel.dock` decides which. Play means pause and resume for a click track, but start and stop for the metronome and a polyrhythm, which have no position worth keeping.
-- Remove click tracks through `ClickTrackRemover`, never straight through the repository. It keeps the rows of the last removal so that the list can offer Undo, and restoring reuses the ids and ordinals, so the click tracks return to their places. Stop playback yourself before removing: `Player` doesn't end when its click track disappears.
+- Remove click tracks through `ClickTrackRemover`, never straight through the repository. It keeps the rows of the last removal so that the list can offer Undo, and restoring reuses the ids and ordinals, so the click tracks return to their places. If a click track saved in the meantime took a freed id, the restored one gets a new id. Stop playback yourself before removing: `Player` doesn't end when its click track disappears.
 - `rememberCurrentCueIndex` recomposes only when the cue changes. Shift the progress with `PlayProgress.since(startOfCue(index))` before passing it to `BeatIndicator`, which counts beats from zero.
 
 **Play screen.**

@@ -106,12 +106,12 @@ class ClickTrackRepository(
             transaction {
                 for (clickTrack in clickTracks) {
                     val row = clickTrack.row
-                    restore(
-                        id = row.id,
-                        name = row.name,
-                        serializedValue = row.serializedValue,
-                        ordinal = row.ordinal,
-                    )
+                    val isIdTaken = getById(row.id).executeAsOneOrNull() != null
+                    if (isIdTaken) {
+                        insert(name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                    } else {
+                        restore(id = row.id, name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                    }
                 }
             }
         }
