@@ -115,6 +115,7 @@ private fun LengthEditor(
             decreaseDescription = stringResource(Res.string.edit_click_track_decrease_length),
             increaseDescription = stringResource(Res.string.edit_click_track_increase_length),
             canDecrease = duration.steppedBy(-1) != duration,
+            canIncrease = duration.steppedBy(1) != duration,
         )
     }
 }
