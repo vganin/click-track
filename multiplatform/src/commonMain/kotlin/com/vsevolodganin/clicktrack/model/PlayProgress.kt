@@ -16,6 +16,8 @@ data class PlayProgress(
     private val emissionTime: PlayableProgressTimeMark = PlayableProgressTimeSource.markNow(),
 ) {
     val realPosition: Duration get() = if (isPaused) position else position + emissionTime.elapsedNow()
+
+    fun since(start: Duration): PlayProgress = copy(position = position - start)
 }
 
 @Serializable

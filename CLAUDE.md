@@ -105,6 +105,11 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
+**Click track list.**
+- The dock at the bottom shows whatever is playing, or the metronome when nothing is. `ClickTrackListViewModel.dock` decides which. Play means pause and resume for a click track, but start and stop for the metronome and a polyrhythm, which have no position worth keeping.
+- Remove click tracks through `ClickTrackRemover`, never straight through the repository. It keeps the last removed row so that the list can offer Undo, and restoring reuses the id and ordinal, so the click track returns to its place. Stop playback yourself before removing: `Player` doesn't end when its click track disappears.
+- `rememberCurrentCueIndex` recomposes only when the cue changes. Shift the progress with `PlayProgress.since(startOfCue(index))` before passing it to `BeatIndicator`, which counts beats from zero.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

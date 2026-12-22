@@ -7,7 +7,22 @@
     <string name="about_screen_title">About</string>
     <string name="about_version">version %1$s</string>
     <string name="bpm_input_suffix"> bpm</string>
+    <string name="click_track_list_add">New click track</string>
+    <string name="click_track_list_add_empty">Empty</string>
+    <string name="click_track_list_add_empty_description">Add cues one by one</string>
+    <string name="click_track_list_add_training">Training</string>
+    <string name="click_track_list_add_training_description">Speeds up or slows down step by step</string>
+    <string name="click_track_list_empty_description">A click track is a list of cues. Each cue has its own tempo, time signature and length, so the click follows the song.</string>
+    <string name="click_track_list_empty_generate">Generate one for training</string>
+    <string name="click_track_list_empty_title">Build your first click track</string>
+    <string name="click_track_list_item_description">%1$s, %2$s BPM, %3$s</string>
     <string name="click_track_list_screen_title">Click Tracks</string>
+    <string name="click_track_removed">%1$s deleted</string>
+    <plurals name="cue_count">
+        <item quantity="one">%1$d cue</item>
+        <item quantity="other">%1$d cues</item>
+    </plurals>
+    <string name="cue_default_name">Cue %1$d</string>
     <string name="cue_duration_beats">Beats</string>
     <string name="cue_duration_measures">Measures</string>
     <string name="cue_duration_time">Time</string>
@@ -29,9 +44,14 @@
     <string name="edit_click_track_tempo_diff">%1$s%2$d bpm</string>
     <string name="edit_click_track_title_hint">Name your click track</string>
     <string name="general_cancel">Cancel</string>
+    <string name="general_menu">Open menu</string>
     <string name="general_metronome_click_track_title">Metronome</string>
     <string name="general_ok">OK</string>
     <string name="general_done">Done</string>
+    <string name="general_pause">Pause</string>
+    <string name="general_play">Play</string>
+    <string name="general_stop">Stop</string>
+    <string name="general_undo">Undo</string>
     <string name="general_unnamed_click_track_template">Unnamed click track</string>
     <string name="general_unnamed_training_click_track_template">Training</string>
     <string name="metronome_accent_hint">Tap a beat to change its accent</string>
@@ -50,6 +70,9 @@
     <string name="metronome_subdivision">Subdivision</string>
     <string name="metronome_tempo_wheel">Tempo</string>
     <string name="metronome_time_signature">Time signature</string>
+    <string name="now_playing_cue">%1$s, %2$d BPM</string>
+    <string name="now_playing_metronome">%1$d BPM, %2$d/%3$d</string>
+    <string name="now_playing_polyrhythm">%1$d against %2$d</string>
     <string name="play_click_track_delete_confirmation">Do you really want to delete this click track?</string>
     <string name="play_click_track_export_to_audio_file">Export as audio file</string>
     <string name="play_click_track_play_tracking_mode">Follow playback</string>

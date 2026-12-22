@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,6 +38,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.metronome_beat_accent_change
@@ -72,10 +75,18 @@ fun BeatIndicator(
     accents: List<BeatAccent>,
     progress: PlayProgress?,
     modifier: Modifier = Modifier,
+    spacing: Dp = when {
+        timeSignature.noteCount <= 8 -> 8.dp
+        timeSignature.noteCount <= 16 -> 4.dp
+        else -> 2.dp
+    },
+    areMarksVisible: Boolean = true,
     onBeatClick: ((beatIndex: Int) -> Unit)? = null,
 ) {
     val beatCount = timeSignature.noteCount
-    val marks = remember(pattern, beatCount) { subdivisionMarks(noteOnsetsInBeats(pattern, beatCount), beatCount) }
+    val marks = remember(pattern, beatCount, areMarksVisible) {
+        if (areMarksVisible) subdivisionMarks(noteOnsetsInBeats(pattern, beatCount), beatCount) else emptyList()
+    }
     val beatPosition = remember(progress, bpm, beatCount) { mutableStateOf(progress?.beatPosition(bpm, beatCount)) }
 
     LaunchedEffect(progress, bpm, beatCount) {
@@ -86,15 +97,9 @@ fun BeatIndicator(
         }
     }
 
-    val gap = when {
-        beatCount <= 8 -> 8.dp
-        beatCount <= 16 -> 4.dp
-        else -> 2.dp
-    }
-
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(gap),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
     ) {
         for (beatIndex in 0 until beatCount) {
             BeatCell(
@@ -151,7 +156,7 @@ private fun BeatCell(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(CELL_CORNER_RADIUS))
+            .clip(RoundedCornerShape(CellCornerSize))
             .then(
                 if (onClick != null) {
                     Modifier.clickable(onClickLabel = clickLabel, role = Role.Button) {
@@ -194,7 +199,7 @@ private fun DrawScope.drawSegment(isTop: Boolean, fill: Float, fillColor: Color,
     val gap = SEGMENT_GAP.toPx()
     val segmentSize = Size(size.width, (size.height - gap) / 2)
     val topLeft = Offset(0f, if (isTop) 0f else segmentSize.height + gap)
-    val outer = min(CELL_CORNER_RADIUS.toPx(), size.width / 4)
+    val outer = CellCornerSize.toPx(size, this)
     val inner = min(SEGMENT_INNER_CORNER_RADIUS.toPx(), outer)
 
     fun shape(inset: Float): Path {
@@ -261,7 +266,10 @@ private fun noteOnsetsInBeats(pattern: NotePattern, beatCount: Int): List<Double
     }
 }
 
-private val CELL_CORNER_RADIUS = 12.dp
+private object CellCornerSize : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float = min(with(density) { 12.dp.toPx() }, shapeSize.width / 4)
+}
+
 private val SEGMENT_INNER_CORNER_RADIUS = 4.dp
 private val SEGMENT_GAP = 3.dp
 private val SEGMENT_OUTLINE_WIDTH = 1.5.dp

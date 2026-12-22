@@ -1,83 +1,176 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.click_track_list_add
+import clicktrack.multiplatform.generated.resources.click_track_list_add_empty
+import clicktrack.multiplatform.generated.resources.click_track_list_add_empty_description
+import clicktrack.multiplatform.generated.resources.click_track_list_add_training
+import clicktrack.multiplatform.generated.resources.click_track_list_add_training_description
+import clicktrack.multiplatform.generated.resources.click_track_list_empty_description
+import clicktrack.multiplatform.generated.resources.click_track_list_empty_generate
+import clicktrack.multiplatform.generated.resources.click_track_list_empty_title
+import clicktrack.multiplatform.generated.resources.click_track_list_item_description
 import clicktrack.multiplatform.generated.resources.click_track_list_screen_title
+import clicktrack.multiplatform.generated.resources.click_track_removed
+import clicktrack.multiplatform.generated.resources.cue_count
+import clicktrack.multiplatform.generated.resources.general_menu
+import clicktrack.multiplatform.generated.resources.general_pause
+import clicktrack.multiplatform.generated.resources.general_play
+import clicktrack.multiplatform.generated.resources.general_undo
 import com.vsevolodganin.clicktrack.list.ClickTrackListState
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModel
+import com.vsevolodganin.clicktrack.list.DockState
+import com.vsevolodganin.clicktrack.list.progressOf
+import com.vsevolodganin.clicktrack.model.BeatAccent
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
-import com.vsevolodganin.clicktrack.ui.piece.ClickTrackView
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBar
+import com.vsevolodganin.clicktrack.ui.piece.Dock
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
+import com.vsevolodganin.clicktrack.ui.piece.OptionRow
+import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_2
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.compose.SwipeToDelete
-import com.vsevolodganin.clicktrack.utils.compose.withFabPadding
+import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
+import com.vsevolodganin.clicktrack.utils.time.toClockString
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modifier = Modifier) {
+    val state by viewModel.state.collectAsState()
+    val dock by viewModel.dock.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var isAddSheetOpened by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
-        topBar = { TopBar(viewModel) },
-        floatingActionButtonPosition = FabPosition.Center,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { viewModel.onAddClick() },
-                shape = CircleShape,
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null)
+        topBar = { TopBar(onMenuClick = viewModel::onMenuClick, onAddClick = { isAddSheetOpened = true }) },
+        bottomBar = {
+            dock?.let {
+                Dock(
+                    state = it,
+                    onClick = viewModel::onDockClick,
+                    onTogglePlay = viewModel::onDockTogglePlay,
+                    onStop = viewModel::onDockStop,
+                )
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier,
     ) { paddingValues ->
-        Content(
-            viewModel = viewModel,
-            paddingValues = paddingValues,
-        )
+        when {
+            state.items.isNotEmpty() -> Content(
+                viewModel = viewModel,
+                items = state.items,
+                dock = dock,
+                paddingValues = paddingValues,
+            )
+            !state.isLoading -> EmptyContent(viewModel = viewModel, modifier = Modifier.padding(paddingValues))
+        }
+    }
+
+    RemovedMessage(viewModel, snackbarHostState)
+
+    if (isAddSheetOpened) {
+        AddSheet(viewModel = viewModel, onDismiss = { isAddSheetOpened = false })
     }
 }
 
 @Composable
-private fun Content(viewModel: ClickTrackListViewModel, paddingValues: PaddingValues) {
-    val state by viewModel.state.collectAsState()
+private fun RemovedMessage(viewModel: ClickTrackListViewModel, snackbarHostState: SnackbarHostState) {
+    val removedName = viewModel.removedName.collectAsState().value ?: return
+    val message = stringResource(Res.string.click_track_removed, removedName)
+    val undo = stringResource(Res.string.general_undo)
 
+    LaunchedEffect(message, undo) {
+        val result = snackbarHostState.showSnackbar(message = message, actionLabel = undo, duration = SnackbarDuration.Long)
+        when (result) {
+            SnackbarResult.ActionPerformed -> viewModel.onUndoRemove()
+            SnackbarResult.Dismissed -> viewModel.onRemovedMessageDismiss()
+        }
+    }
+}
+
+@Composable
+private fun Content(
+    viewModel: ClickTrackListViewModel,
+    items: List<ClickTrackWithDatabaseId>,
+    dock: DockState?,
+    paddingValues: PaddingValues,
+) {
     val numberOfNonDraggableItems = 1
     val lazyListState = rememberLazyListState()
     val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -87,21 +180,230 @@ private fun Content(viewModel: ClickTrackListViewModel, paddingValues: PaddingVa
     LazyColumn(
         state = lazyListState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = paddingValues.withFabPadding(),
+        contentPadding = paddingValues,
     ) {
         item {
             // FIXME: Dummy item to workaround https://github.com/Calvin-LL/Reorderable/issues/4
-            Spacer(Modifier.height(1.dp))
+            Spacer(Modifier.height(6.dp))
         }
 
-        items(items = state.items, key = { Json.encodeToString(it.id) }) { clickTrack ->
+        items(items = items, key = { Json.encodeToString(it.id) }) { clickTrack ->
             ReorderableItem(state = reorderableLazyListState, key = Json.encodeToString(clickTrack.id)) { isDragging ->
-                ClickTrackListItem(
-                    viewModel = viewModel,
-                    clickTrack = clickTrack,
-                    dragHandleModifier = Modifier.draggableHandle(
-                        onDragStopped = { viewModel.onItemMoveFinished() },
-                    ),
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    ClickTrackListItem(
+                        clickTrack = clickTrack.value,
+                        progress = dock.progressOf(clickTrack.id),
+                        isDragging = isDragging,
+                        onClick = { viewModel.onItemClick(clickTrack.id) },
+                        onTogglePlay = { viewModel.onItemTogglePlay(clickTrack.id) },
+                        onRemove = { viewModel.onItemRemove(clickTrack.id) },
+                        dragHandleModifier = Modifier.draggableHandle(
+                            onDragStopped = { viewModel.onItemMoveFinished() },
+                        ),
+                    )
+                }
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(18.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TopBar(onMenuClick: () -> Unit, onAddClick: () -> Unit) {
+    DarkTopAppBar(
+        title = {
+            Text(text = stringResource(Res.string.click_track_list_screen_title))
+        },
+        navigationIcon = {
+            IconButton(onClick = onMenuClick) {
+                Icon(imageVector = Icons.Default.Menu, contentDescription = stringResource(Res.string.general_menu))
+            }
+        },
+        actions = {
+            IconButton(onClick = onAddClick) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(Res.string.click_track_list_add))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ClickTrackListItem(
+    clickTrack: ClickTrack,
+    progress: PlayProgress?,
+    isDragging: Boolean,
+    onClick: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onRemove: () -> Unit,
+    dragHandleModifier: Modifier,
+) {
+    val contentPadding = 6.dp
+
+    SwipeToDelete(
+        onDeleted = onRemove,
+        contentPadding = contentPadding,
+        modifier = Modifier
+            .widthIn(max = MAX_CONTENT_WIDTH)
+            .padding(horizontal = 6.dp),
+    ) {
+        Card(
+            onClick = onClick,
+            modifier = Modifier
+                .padding(contentPadding)
+                .fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (isDragging) 6.dp else 0.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 3.dp, top = 14.dp, end = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DragHandle(modifier = dragHandleModifier)
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = clickTrack.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = clickTrack.description(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                ItemPlayButton(
+                    isPlaying = progress?.isPaused == false,
+                    onClick = onTogglePlay,
+                    modifier = Modifier.padding(start = 9.dp),
+                )
+            }
+
+            CueStrip(
+                clickTrack = clickTrack,
+                progress = progress,
+                modifier = Modifier
+                    .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 14.dp)
+                    .fillMaxWidth()
+                    .height(44.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ItemPlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val description = stringResource(if (isPlaying) Res.string.general_pause else Res.string.general_play)
+
+    FilledIconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(48.dp)
+            .semantics { contentDescription = description },
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = if (isPlaying) colors.primary else colors.controlContainer,
+            contentColor = if (isPlaying) colors.onPrimary else colors.onSurface,
+        ),
+    ) {
+        PlayPauseIcon(isPlaying)
+    }
+}
+
+@Composable
+private fun ClickTrack.description(): String {
+    val tempos = cues.map { (it.bpm + tempoOffset).value }
+    val slowest = tempos.minOrNull() ?: 0
+    val fastest = tempos.maxOrNull() ?: 0
+    return stringResource(
+        Res.string.click_track_list_item_description,
+        durationInTime.toClockString(),
+        if (slowest == fastest) "$slowest" else "$slowest–$fastest",
+        pluralStringResource(Res.plurals.cue_count, cues.size, cues.size),
+    )
+}
+
+@Composable
+private fun EmptyContent(viewModel: ClickTrackListViewModel, modifier: Modifier = Modifier) {
+    val isLandscape = isSystemInLandscape()
+
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .widthIn(max = if (isLandscape) MAX_CONTENT_WIDTH else 480.dp)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (!isLandscape) {
+                EmptyIllustration(
+                    modifier = Modifier
+                        .padding(bottom = 12.dp)
+                        .fillMaxWidth()
+                        .height(112.dp),
+                )
+            }
+            Text(text = stringResource(Res.string.click_track_list_empty_title), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = stringResource(Res.string.click_track_list_empty_description),
+                modifier = Modifier.padding(bottom = 12.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (isLandscape) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EmptyActions(viewModel = viewModel, buttonModifier = Modifier.weight(1f))
+                }
+            } else {
+                EmptyActions(viewModel = viewModel, buttonModifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyActions(viewModel: ClickTrackListViewModel, buttonModifier: Modifier) {
+    Button(onClick = viewModel::onAddClick, modifier = buttonModifier.height(56.dp)) {
+        Text(text = stringResource(Res.string.click_track_list_add), style = MaterialTheme.typography.titleMedium)
+    }
+    Button(
+        onClick = viewModel::onTrainingClick,
+        modifier = buttonModifier.height(56.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.controlContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Text(text = stringResource(Res.string.click_track_list_empty_generate), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun EmptyIllustration(modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for ((weight, level) in EMPTY_ILLUSTRATION) {
+            Box(
+                modifier = Modifier
+                    .weight(weight)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.controlContainer),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(level)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                 )
             }
         }
@@ -110,81 +412,92 @@ private fun Content(viewModel: ClickTrackListViewModel, paddingValues: PaddingVa
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TopBar(viewModel: ClickTrackListViewModel) {
-    DarkTopAppBar(
-        title = {
-            Text(text = stringResource(Res.string.click_track_list_screen_title))
-        },
-        navigationIcon = {
-            IconButton(onClick = viewModel::onMenuClick) {
-                Icon(imageVector = Icons.Default.Menu, contentDescription = null)
-            }
-        },
-    )
-}
-
-@Composable
-private fun ClickTrackListItem(
-    viewModel: ClickTrackListViewModel,
-    clickTrack: ClickTrackWithDatabaseId,
-    dragHandleModifier: Modifier,
-) {
-    val contentPadding = 8.dp
-
-    SwipeToDelete(
-        onDeleted = { viewModel.onItemRemove(clickTrack.id) },
-        contentPadding = contentPadding,
-    ) {
-        Card(
+private fun AddSheet(viewModel: ClickTrackListViewModel, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
             modifier = Modifier
-                .padding(contentPadding)
-                .fillMaxWidth()
-                .height(100.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                ClickTrackView(
-                    clickTrack = clickTrack.value,
-                    drawTextMarks = false,
-                    modifier = Modifier
-                        .clickable(onClick = { viewModel.onItemClick(clickTrack.id) }),
-                )
-
-                Row(
-                    modifier = Modifier.align(Alignment.CenterStart),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DragHandle(
-                        modifier = dragHandleModifier,
-                    )
-
-                    Text(
-                        text = clickTrack.value.name,
-                    )
-                }
-            }
+            Text(
+                text = stringResource(Res.string.click_track_list_add),
+                modifier = Modifier.padding(bottom = 10.dp),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            OptionRow(
+                icon = Icons.Default.Edit,
+                title = stringResource(Res.string.click_track_list_add_empty),
+                description = stringResource(Res.string.click_track_list_add_empty_description),
+                onClick = {
+                    onDismiss()
+                    viewModel.onAddClick()
+                },
+            )
+            OptionRow(
+                icon = Icons.Default.SignalCellularAlt,
+                title = stringResource(Res.string.click_track_list_add_training),
+                description = stringResource(Res.string.click_track_list_add_training_description),
+                onClick = {
+                    onDismiss()
+                    viewModel.onTrainingClick()
+                },
+            )
         }
     }
 }
 
+private val MAX_CONTENT_WIDTH = 640.dp
+private val EMPTY_ILLUSTRATION = listOf(2f to 0.4f, 2f to 0.7f, 1f to 0.5f, 3f to 1f, 2f to 0.6f)
+
 @Preview
 @Composable
-fun ClickTrackListScreenPreview() = ClickTrackTheme {
+fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = true) = ClickTrackTheme {
+    val progress = PlayProgress(position = 3.seconds, isPaused = true)
+
     ClickTrackListScreenView(
         viewModel = object : ClickTrackListViewModel {
             override val state: StateFlow<ClickTrackListState> = MutableStateFlow(
                 ClickTrackListState(
-                    listOf(
-                        PREVIEW_CLICK_TRACK_1,
-                        PREVIEW_CLICK_TRACK_2,
-                    ),
+                    items = if (isEmpty) emptyList() else listOf(PREVIEW_CLICK_TRACK_1, PREVIEW_CLICK_TRACK_2),
                 ),
             )
 
+            override val dock: StateFlow<DockState?> = MutableStateFlow(
+                if (isPlaying && !isEmpty) {
+                    DockState.ClickTrack(PREVIEW_CLICK_TRACK_1, progress)
+                } else {
+                    DockState.Metronome(
+                        bpm = 90.bpm,
+                        timeSignature = TimeSignature(4, 4),
+                        accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.WEAK, BeatAccent.WEAK),
+                        progress = null,
+                    )
+                },
+            )
+
+            override val removedName: StateFlow<String?> = MutableStateFlow(null)
+
             override fun onAddClick() = Unit
+
+            override fun onTrainingClick() = Unit
 
             override fun onItemClick(id: ClickTrackId.Database) = Unit
 
+            override fun onItemTogglePlay(id: ClickTrackId.Database) = Unit
+
             override fun onItemRemove(id: ClickTrackId.Database) = Unit
+
+            override fun onUndoRemove() = Unit
+
+            override fun onRemovedMessageDismiss() = Unit
+
+            override fun onDockClick() = Unit
+
+            override fun onDockTogglePlay() = Unit
+
+            override fun onDockStop() = Unit
 
             override fun onMenuClick() = Unit
 
@@ -194,3 +507,7 @@ fun ClickTrackListScreenPreview() = ClickTrackTheme {
         },
     )
 }
+
+@Preview
+@Composable
+fun EmptyClickTrackListScreenPreview() = ClickTrackListScreenPreview(isEmpty = true)
