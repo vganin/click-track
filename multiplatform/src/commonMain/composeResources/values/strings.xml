@@ -153,6 +153,7 @@
     <string name="polyrhythms_fewer_outer_beats">Fewer beats on the outer ring</string>
     <string name="polyrhythms_more_inner_beats">More beats on the inner ring</string>
     <string name="polyrhythms_more_outer_beats">More beats on the outer ring</string>
+    <string name="polyrhythms_reset">Reset polyrhythm</string>
     <string name="polyrhythms_screen_title">Polyrhythms</string>
     <string name="selection_all">Select all</string>
     <string name="selection_close">Stop selecting</string>
@@ -213,6 +214,7 @@
     <string name="training_end_at_tempo">At a tempo</string>
     <string name="training_every">Every</string>
     <string name="training_longer">Longer</string>
+    <string name="training_reset">Reset training</string>
     <string name="training_screen_title">Training</string>
     <string name="training_shorter">Shorter</string>
     <string name="training_slow_down_by">Slow down by</string>

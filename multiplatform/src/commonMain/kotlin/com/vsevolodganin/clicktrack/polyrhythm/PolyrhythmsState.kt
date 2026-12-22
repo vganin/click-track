@@ -9,4 +9,5 @@ data class PolyrhythmsState(
     val twoLayerPolyrhythm: TwoLayerPolyrhythm,
     val isPlaying: Boolean,
     val playableProgress: PlayProgress?,
+    val canReset: Boolean,
 )

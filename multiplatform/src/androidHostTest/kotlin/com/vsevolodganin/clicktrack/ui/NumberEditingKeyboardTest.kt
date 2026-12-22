@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
+import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -56,6 +57,16 @@ class NumberEditingKeyboardTest {
 
         val createButtonTop = composeRule.onNodeWithText("Create click track").getUnclippedBoundsInRoot().top
         assertVisible("Bars", composeRule.onNodeWithText("Bars").getUnclippedBoundsInRoot().bottom, createButtonTop)
+    }
+
+    @Test
+    fun `given polyrhythm tempo is being typed when keyboard covers it then its buttons stay visible`() {
+        setContent { PolyrhythmsScreenPreview() }
+        startTypingLastNumber()
+
+        showKeyboard(leavingHeight = 400.dp)
+
+        assertVisible("Cancel", composeRule.onNodeWithContentDescription("Cancel").getUnclippedBoundsInRoot().bottom, 400.dp)
     }
 
     private fun setContent(content: @Composable () -> Unit) = composeRule.setContent {
