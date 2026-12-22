@@ -63,7 +63,7 @@ class ClickSoundsRepositoryTest {
         repository.getById(id).test {
             skipItems(1)
 
-            repository.remove(id)
+            repository.remove(listOf(id))
 
             assertNull(awaitItem())
         }
@@ -94,5 +94,16 @@ class ClickSoundsRepositoryTest {
         repository.update(missingId, ClickSoundType.WEAK, ClickSoundSource("weak"))
 
         assertEquals(emptyList(), repository.getAll().first())
+    }
+
+    @Test
+    fun `given removed sounds when restoring them then their ids are kept`() = runTest {
+        repeat(3) { repository.insert(sounds) }
+        val stored = repository.getAll().first()
+        val removed = repository.remove(listOf(ClickSoundsId.Database(1), ClickSoundsId.Database(3)))
+
+        repository.restore(removed)
+
+        assertEquals(stored, repository.getAll().first())
     }
 }

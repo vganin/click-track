@@ -12,6 +12,7 @@ import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SelectingSoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
@@ -235,6 +236,26 @@ fun DarkLandscapeTrainingScreen() = TrainingScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 

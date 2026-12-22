@@ -10,11 +10,20 @@
     <string name="app_name">Click Track</string>
     <string name="bpm_input_suffix"> уд/мин</string>
     <string name="click_track_list_screen_title">Клик-треки</string>
+    <string name="click_track_removed">Удалено: %1$s</string>
     <string name="cue_duration_beats">Доли</string>
     <string name="cue_duration_measures">Такты</string>
     <string name="cue_duration_time">Время</string>
     <string name="cue_name_hint">Введите название (необязательно)</string>
     <string name="cue_position">%1$s</string>
+    <string name="delete_confirmation">Удалить «%1$s»?</string>
+    <string name="delete_confirmation_action">Удалить</string>
+    <plurals name="delete_sounds_confirmation">
+        <item quantity="one">Удалить %1$d звук?</item>
+        <item quantity="few">Удалить %1$d звука?</item>
+        <item quantity="many">Удалить %1$d звуков?</item>
+        <item quantity="other">Удалить %1$d звука?</item>
+    </plurals>
     <string name="drawer_about">О приложении</string>
     <string name="drawer_metronome">Метроном</string>
     <string name="drawer_metronome_value">%1$d уд/мин</string>
@@ -36,6 +45,7 @@
     <string name="general_metronome_click_track_title">Метроном</string>
     <string name="general_ok">ОК</string>
     <string name="general_done">Готово</string>
+    <string name="general_undo">Отменить</string>
     <string name="general_unnamed_click_track_template">Безымянный клик-трек</string>
     <string name="general_unnamed_training_click_track_template">Тренировочный клик-трек</string>
     <string name="metronome_accent_hint">Нажмите на долю, чтобы сменить акцент</string>
@@ -64,6 +74,12 @@
     <string name="player_service_notification_resume">ПРОДОЛЖИТЬ</string>
     <string name="player_service_notification_stop">ОСТАНОВИТЬ</string>
     <string name="polyrhythms_screen_title">Полиритмы</string>
+    <string name="selection_all">Выбрать все</string>
+    <string name="selection_close">Отменить выбор</string>
+    <string name="selection_count">Выбрано: %1$d</string>
+    <string name="selection_delete">Удалить выбранное</string>
+    <string name="selection_none">Снять выбор</string>
+    <string name="selection_start">Выбрать</string>
     <string name="settings_ignore_audio_focus">Воспроизводить вместе с другим аудио</string>
     <string name="settings_ignore_audio_focus_description">Отключите, чтобы автоматически останавливать воспроизведение клик-трека при запуске другого аудио.</string>
     <string name="settings_language">Язык</string>
@@ -93,6 +109,12 @@
     <string name="sound_library_unknown_file">Неизвестный файл</string>
     <string name="sound_library_user_sounds">Мой звук %1$d</string>
     <string name="sound_library_weak_beat">Слабая доля</string>
+    <plurals name="sounds_removed">
+        <item quantity="one">Удалено: %1$d звук</item>
+        <item quantity="few">Удалено: %1$d звука</item>
+        <item quantity="many">Удалено: %1$d звуков</item>
+        <item quantity="other">Удалено: %1$d звука</item>
+    </plurals>
     <string name="time_signature_edit_dialog_title">Выберите размер</string>
     <plurals name="time_signature_description_eighth">
         <item quantity="one">%1$d восьмая нота в такте</item>

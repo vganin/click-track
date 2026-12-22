@@ -27,7 +27,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SwipeToDelete(onDeleted: () -> Unit, modifier: Modifier = Modifier, contentPadding: Dp = 0.dp, content: @Composable () -> Unit) {
+fun SwipeToDelete(
+    onDeleted: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: Dp = 0.dp,
+    isEnabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val revealState = rememberRevealState(RevealValue.Hidden)
     val visibleState = remember { MutableTransitionState(true) }
 
@@ -51,6 +57,7 @@ fun SwipeToDelete(onDeleted: () -> Unit, modifier: Modifier = Modifier, contentP
         SwipeToReveal(
             state = revealState,
             revealOffset = 96.dp,
+            isEnabled = isEnabled,
             revealed = {
                 DeleteLayout(revealState, contentPadding) {
                     visibleState.targetState = false

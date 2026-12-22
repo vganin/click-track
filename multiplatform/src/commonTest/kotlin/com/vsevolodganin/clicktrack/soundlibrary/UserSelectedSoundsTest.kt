@@ -44,7 +44,7 @@ class UserSelectedSoundsTest : PlatformTest() {
         val selected = UserSelectedSounds(preferences, clickSoundsRepository).get()
         selected.awaitValue { it == userSounds }
 
-        clickSoundsRepository.remove(ClickSoundsId.Database(1))
+        clickSoundsRepository.remove(listOf(ClickSoundsId.Database(1)))
 
         selected.awaitValue { it == null }
     }
