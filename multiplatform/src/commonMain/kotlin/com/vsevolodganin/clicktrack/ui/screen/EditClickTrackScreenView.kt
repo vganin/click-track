@@ -178,7 +178,7 @@ private fun TopBar(viewModel: EditClickTrackViewModel) {
         onBackClick = viewModel::onBackClick,
         title = { Text(stringResource(Res.string.edit_click_track_screen_title)) },
         actions = {
-            UndoButton(viewModel)
+            UndoButton(canUndo = viewModel.canUndo, onClick = viewModel::onUndoClick)
             IconButton(onClick = viewModel::onDoneClick) {
                 Icon(imageVector = Icons.Default.Check, contentDescription = stringResource(Res.string.general_save))
             }
@@ -187,14 +187,14 @@ private fun TopBar(viewModel: EditClickTrackViewModel) {
 }
 
 @Composable
-private fun UndoButton(viewModel: EditClickTrackViewModel) {
-    val canUndo by viewModel.canUndo.collectAsState()
+private fun UndoButton(canUndo: StateFlow<Boolean>, onClick: () -> Unit) {
+    val isEnabled by canUndo.collectAsState()
 
-    IconButton(onClick = viewModel::onUndoClick, enabled = canUndo) {
+    IconButton(onClick = onClick, enabled = isEnabled) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.Undo,
             contentDescription = stringResource(Res.string.edit_click_track_undo),
-            modifier = Modifier.alpha(if (canUndo) 1f else 0.38f),
+            modifier = Modifier.alpha(if (isEnabled) 1f else 0.38f),
         )
     }
 }
@@ -228,7 +228,10 @@ private fun PortraitContent(
         viewModel = viewModel,
         state = state,
         activeCueIndex = state.selectedCueIndex.takeIf { isCueOpened },
-        onCueOpen = { isCueOpened = true },
+        onCueOpen = {
+            viewModel.onCueSheetOpened()
+            isCueOpened = true
+        },
         contentPadding = paddingValues,
     )
 
@@ -572,7 +575,7 @@ private fun CuePanel(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (hasUndo) {
-                UndoButton(viewModel)
+                UndoButton(canUndo = viewModel.canUndoInCueSheet, onClick = viewModel::onCueSheetUndoClick)
             }
             WideButton(
                 icon = Icons.Default.ContentCopy,
@@ -659,6 +662,8 @@ private fun previewViewModel(): EditClickTrackViewModel = object : EditClickTrac
 
     override val canUndo: StateFlow<Boolean> = MutableStateFlow(true)
 
+    override val canUndoInCueSheet: StateFlow<Boolean> = MutableStateFlow(true)
+
     override val removedCue: StateFlow<RemovedCue?> = MutableStateFlow(null)
 
     override val isLeaveConfirmationShown: StateFlow<Boolean> = MutableStateFlow(false)
@@ -674,6 +679,10 @@ private fun previewViewModel(): EditClickTrackViewModel = object : EditClickTrac
     override fun onLeaveCancel() = Unit
 
     override fun onUndoClick() = Unit
+
+    override fun onCueSheetOpened() = Unit
+
+    override fun onCueSheetUndoClick() = Unit
 
     override fun onRemovedMessageDismiss() = Unit
 
