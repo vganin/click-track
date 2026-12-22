@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.click_track_removed
+import clicktrack.multiplatform.generated.resources.delete_confirmation
+import clicktrack.multiplatform.generated.resources.delete_sounds_confirmation
 import clicktrack.multiplatform.generated.resources.general_undo
 import clicktrack.multiplatform.generated.resources.sound_library_add
 import clicktrack.multiplatform.generated.resources.sound_library_choose_file
@@ -110,6 +112,8 @@ fun SoundLibraryScreenView(viewModel: SoundLibraryViewModel, modifier: Modifier 
                     },
                     onClose = viewModel::onSelectionClose,
                     onToggleAll = viewModel::onSelectionToggleAll,
+                    deleteConfirmation = selectionIds.singleOrNull()?.let { stringResource(Res.string.delete_confirmation, soundsName(it)) }
+                        ?: pluralStringResource(Res.plurals.delete_sounds_confirmation, selectionIds.size, selectionIds.size),
                     onDelete = viewModel::onSelectionRemove,
                 )
             }

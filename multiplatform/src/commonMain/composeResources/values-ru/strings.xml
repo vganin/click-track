@@ -21,6 +21,14 @@
     <string name="cue_duration_time">Время</string>
     <string name="cue_name_hint">Введите название (необязательно)</string>
     <string name="cue_position">%1$s</string>
+    <string name="delete_confirmation">Удалить «%1$s»?</string>
+    <string name="delete_confirmation_action">Удалить</string>
+    <plurals name="delete_sounds_confirmation">
+        <item quantity="one">Удалить %1$d звук?</item>
+        <item quantity="few">Удалить %1$d звука?</item>
+        <item quantity="many">Удалить %1$d звуков?</item>
+        <item quantity="other">Удалить %1$d звука?</item>
+    </plurals>
     <string name="drawer_about">О приложении</string>
     <string name="drawer_metronome">Метроном</string>
     <string name="drawer_metronome_value">%1$d уд/мин</string>
