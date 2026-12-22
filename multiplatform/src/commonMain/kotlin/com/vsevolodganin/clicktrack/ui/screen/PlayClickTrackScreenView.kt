@@ -401,20 +401,23 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                         down.consume()
                         var snappedCue: Int? = null
                         var isDragging = false
-                        dragged = positionAt(down.position.x)
+
+                        fun moveTo(x: Float) {
+                            val position = positionAt(x)
+                            val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
+                            if (cueStart != null && cueStart != snappedCue) {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            snappedCue = cueStart
+                            dragged = cueStart?.let(clickTrack::startOfCue) ?: position
+                        }
+
+                        moveTo(down.position.x)
                         try {
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                                 isDragging = isDragging || abs(change.position.x - down.position.x) > viewConfiguration.touchSlop
-                                if (isDragging) {
-                                    val position = positionAt(change.position.x)
-                                    val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
-                                    if (cueStart != null && cueStart != snappedCue) {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    snappedCue = cueStart
-                                    dragged = cueStart?.let(clickTrack::startOfCue) ?: position
-                                }
+                                if (isDragging) moveTo(change.position.x)
                                 change.consume()
                                 if (change.changedToUpIgnoreConsumed()) {
                                     dragged?.let(currentOnSeek)
@@ -724,7 +727,7 @@ private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?): P
 
 private val IDLE_PROGRESS = PlayProgress(position = Duration.ZERO, isPaused = true)
 private const val MAX_SEEK_FRACTION = 0.999
-private val CUE_SNAP_DISTANCE = 10.dp
+private val CUE_SNAP_DISTANCE = 16.dp
 private val SEEK_TIMEOUT = 500.milliseconds
 
 @Preview
