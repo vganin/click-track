@@ -12,33 +12,6 @@ class CueSeekTest {
     )
 
     @Test
-    fun `given long cues when touching inside one then it is that cue`() {
-        val clickTrack = clickTrack(40, 40)
-
-        val index = clickTrack.cueIndexNear(position = 41.seconds, minTouchDuration = 10.seconds)
-
-        assertEquals(1, index)
-    }
-
-    @Test
-    fun `given short cue between long ones when touching next to it then it is the short cue`() {
-        val clickTrack = clickTrack(40, 2, 40)
-
-        val indices = listOf(35, 37, 41, 45, 47).map { clickTrack.cueIndexNear(it.seconds, minTouchDuration = 10.seconds) }
-
-        assertEquals(listOf(0, 1, 1, 1, 2), indices)
-    }
-
-    @Test
-    fun `given adjacent short cues when touching between them then it is the closest one`() {
-        val clickTrack = clickTrack(40, 2, 2, 40)
-
-        val indices = listOf(41, 43).map { clickTrack.cueIndexNear(it.seconds, minTouchDuration = 10.seconds) }
-
-        assertEquals(listOf(1, 2), indices)
-    }
-
-    @Test
     fun `given position close to cue start when dragging then it snaps from both sides`() {
         val clickTrack = clickTrack(40, 40)
 

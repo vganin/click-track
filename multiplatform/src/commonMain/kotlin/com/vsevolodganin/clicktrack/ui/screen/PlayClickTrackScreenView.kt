@@ -108,7 +108,6 @@ import com.vsevolodganin.clicktrack.model.CueBars
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.barsAt
 import com.vsevolodganin.clicktrack.model.cueAt
-import com.vsevolodganin.clicktrack.model.cueIndexNear
 import com.vsevolodganin.clicktrack.model.cueStartNear
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.startOfBar
@@ -364,17 +363,20 @@ private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int
 @Composable
 private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripHeight: Dp) {
     val clickTrack = playback.clickTrack
-    val preview = playback.preview
     val duration = clickTrack.durationInTime
     val currentOnSeek by rememberUpdatedState(onSeek)
     val hapticFeedback = LocalHapticFeedback.current
-    val shownSeconds by remember(playback) { derivedStateOf { playback.position.value.inWholeSeconds } }
+    var dragged by remember(clickTrack) { mutableStateOf<Duration?>(null) }
+    val heldPosition = dragged ?: playback.preview.position
+    val shownPosition by remember(playback) { derivedStateOf { dragged ?: playback.position.value } }
+    val shownSeconds by remember(playback) { derivedStateOf { shownPosition.inWholeSeconds } }
+    val shownCueIndex by remember(playback) { derivedStateOf { clickTrack.cueAt(shownPosition)?.index ?: 0 } }
     val description = stringResource(Res.string.play_click_track_position)
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         CueStrip(
             clickTrack = clickTrack,
-            progress = preview.position?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
+            progress = heldPosition?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
             isPlayheadVisible = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -390,42 +392,37 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                         true
                     }
                 }
-                .pointerInput(clickTrack, preview) {
+                .pointerInput(clickTrack) {
                     fun positionAt(x: Float) = duration * (x / size.width).toDouble().coerceIn(0.0, MAX_SEEK_FRACTION)
                     fun durationOf(width: Dp) = duration * (width.toPx() / size.width).toDouble()
 
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         down.consume()
-                        val tappedCue = clickTrack.cueIndexNear(positionAt(down.position.x), durationOf(MIN_CUE_TOUCH_WIDTH))
-                        var target = clickTrack.startOfCue(tappedCue)
-                        var snappedCue: Int? = tappedCue
-                        var isDragged = false
-                        preview.hold(target)
+                        var snappedCue: Int? = null
+                        var isDragging = false
+                        dragged = positionAt(down.position.x)
                         try {
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                isDragging = isDragging || abs(change.position.x - down.position.x) > viewConfiguration.touchSlop
+                                if (isDragging) {
+                                    val position = positionAt(change.position.x)
+                                    val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
+                                    if (cueStart != null && cueStart != snappedCue) {
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    snappedCue = cueStart
+                                    dragged = cueStart?.let(clickTrack::startOfCue) ?: position
+                                }
+                                change.consume()
                                 if (change.changedToUpIgnoreConsumed()) {
-                                    change.consume()
-                                    currentOnSeek(target)
-                                    preview.release()
+                                    dragged?.let(currentOnSeek)
                                     break
                                 }
-                                isDragged = isDragged || abs(change.position.x - down.position.x) > viewConfiguration.touchSlop
-                                change.consume()
-                                if (!isDragged) continue
-
-                                val position = positionAt(change.position.x)
-                                val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
-                                if (cueStart != null && cueStart != snappedCue) {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                                snappedCue = cueStart
-                                target = cueStart?.let(clickTrack::startOfCue) ?: position
-                                preview.hold(target)
                             }
                         } finally {
-                            preview.cancel()
+                            dragged = null
                         }
                     }
                 },
@@ -433,7 +430,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val texts = listOf(
                 shownSeconds.seconds.toClockString(),
-                stringResource(Res.string.play_click_track_cue_position, playback.cueIndex.value + 1, clickTrack.cues.size),
+                stringResource(Res.string.play_click_track_cue_position, shownCueIndex + 1, clickTrack.cues.size),
                 duration.toClockString(),
             )
             for (text in texts) {
@@ -727,7 +724,6 @@ private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?): P
 
 private val IDLE_PROGRESS = PlayProgress(position = Duration.ZERO, isPaused = true)
 private const val MAX_SEEK_FRACTION = 0.999
-private val MIN_CUE_TOUCH_WIDTH = 24.dp
 private val CUE_SNAP_DISTANCE = 10.dp
 private val SEEK_TIMEOUT = 500.milliseconds
 

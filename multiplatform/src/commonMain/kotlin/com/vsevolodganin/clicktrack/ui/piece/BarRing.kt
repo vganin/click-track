@@ -1,6 +1,5 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -8,10 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -36,8 +32,8 @@ import com.vsevolodganin.clicktrack.model.BarSelector
 import com.vsevolodganin.clicktrack.model.CueBars
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.angleChange
-import com.vsevolodganin.clicktrack.utils.compose.angleFromTop
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -62,10 +58,6 @@ fun BarRing(
     val idleColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val playedColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
     val currentColor = MaterialTheme.colorScheme.primary
-    val ridgeColor = MaterialTheme.colorScheme.onSurface
-
-    var touchAngle by remember { mutableStateOf(0f) }
-    val touchLevel by animateFloatAsState(if (heldBar != null) 1f else 0f)
 
     Canvas(
         modifier = modifier
@@ -89,10 +81,9 @@ fun BarRing(
                     if (!isOnRing(fromCenter.getDistance(), size.width.toFloat())) return@awaitEachGesture
                     down.consume()
 
-                    val selector = BarSelector(barCount = currentBars().count, turnFraction = angleFromTop(down.position) / 360.0)
+                    val selector = BarSelector(barCount = currentBars().count, turnFraction = turnFraction(fromCenter))
                     var isDragged = false
                     var bar = selector.bar
-                    touchAngle = angleFromTop(down.position)
                     currentOnHoldBar(bar)
                     try {
                         while (true) {
@@ -103,7 +94,6 @@ fun BarRing(
                                 break
                             }
                             isDragged = isDragged || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
-                            touchAngle = angleFromTop(change.position)
                             selector.turnBy(this@pointerInput.angleChange(change))
                             change.consume()
                             if (isDragged && selector.bar != bar) {
@@ -148,13 +138,17 @@ fun BarRing(
         } else if (isActive && currentSegment < segmentCount) {
             drawSegment(index = currentSegment, fraction = progress - currentSegment, color = currentColor)
         }
-        drawRingRidges(color = ridgeColor, rotation = 2.5f, touchAngle = touchAngle, touchLevel = touchLevel)
     }
 }
 
 private fun isOnRing(distanceFromCenter: Float, size: Float): Boolean {
     val ringWidth = size * RING_WIDTH_FRACTION
     return distanceFromCenter in size / 2 - ringWidth * 1.5f..size / 2 + ringWidth / 2
+}
+
+private fun turnFraction(fromCenter: Offset): Double {
+    val turns = atan2(fromCenter.x, -fromCenter.y) / (2 * PI)
+    return if (turns < 0) turns + 1 else turns
 }
 
 private const val MAX_SEGMENTS = 64

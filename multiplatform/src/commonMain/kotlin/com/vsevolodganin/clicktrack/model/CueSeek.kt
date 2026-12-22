@@ -3,18 +3,6 @@ package com.vsevolodganin.clicktrack.model
 import kotlin.math.floor
 import kotlin.time.Duration
 
-fun ClickTrack.cueIndexNear(position: Duration, minTouchDuration: Duration): Int {
-    var start = Duration.ZERO
-    val shortCue = cues.mapIndexedNotNull { index, cue ->
-        val duration = cue.durationAsTimeWithBpmOffset(tempoOffset)
-        val distance = (position - (start + duration / 2)).absoluteValue
-        start += duration
-        (index to distance).takeIf { duration < minTouchDuration && distance <= minTouchDuration / 2 }
-    }.minByOrNull { (_, distance) -> distance }
-
-    return shortCue?.first ?: cueAt(position)?.index ?: 0
-}
-
 fun ClickTrack.cueStartNear(position: Duration, maxDistance: Duration): Int? {
     val cue = cueAt(position) ?: return null
     val reach = minOf(maxDistance, cue.duration * MAX_SNAP_FRACTION)
