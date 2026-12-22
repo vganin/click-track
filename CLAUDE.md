@@ -101,6 +101,14 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Tapping the BPM number edits it in place. Editing ends when the field loses focus. The iOS number pad has no Done key, so while editing, −/+ morph into ✕ (discards the typed value) and ✓ (applies it). The glyphs are line segments in `ui/piece/MorphingGlyph.kt` whose endpoints interpolate between the two shapes, and both end editing by clearing focus. A touch anywhere outside the field and those buttons also clears focus and applies the value. The touch is caught in the initial pointer pass, so it ends editing before −/+ or the wheel handle it. `bpmFromInput` clamps the typed number to the valid range, and an empty field keeps the current tempo.
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
 
+**Shared editing controls.**
+- `ResetButton` is the top bar button on the screens that can go back to their defaults. It ends number editing first, then restores the stored preferences to their defaults. The state's `canReset` disables it when there is nothing to reset.
+- `ui/piece/TempoControl.kt` is the tempo editor for every screen that changes a tempo. The screen owns a `TempoEditorState` and puts `finishTempoEditingOnOutsideTouch` on its root, which is what makes a touch elsewhere apply the typed value.
+- `ui/piece/CueStrip.kt` draws a click track as one segment per cue: width is the cue's share of the playing time, height its tempo. Heights are relative to the slowest and fastest cue, but a spread under 30 BPM isn't stretched to the full range, so nearly equal tempos look nearly equal.
+- `SubdivisionSheet` is the only bottom sheet for choosing a subdivision. It has the title and animates closing, so every screen that changes a subdivision looks and behaves the same.
+- Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
+- `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.
