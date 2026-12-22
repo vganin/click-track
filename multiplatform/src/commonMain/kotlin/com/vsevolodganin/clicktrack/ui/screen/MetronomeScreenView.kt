@@ -22,11 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -82,6 +77,7 @@ import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.MeterSettings
 import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
+import com.vsevolodganin.clicktrack.ui.piece.ResetButton
 import com.vsevolodganin.clicktrack.ui.piece.SubdivisionsChooser
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
@@ -97,7 +93,6 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MetronomeScreenView(viewModel: MetronomeViewModel, modifier: Modifier = Modifier) {
-    val focusManager = LocalFocusManager.current
     val canReset = viewModel.state.collectAsState().value?.canReset == true
 
     Scaffold(
@@ -106,15 +101,11 @@ fun MetronomeScreenView(viewModel: MetronomeViewModel, modifier: Modifier = Modi
                 onBackClick = viewModel::onBackClick,
                 title = { Text(text = stringResource(Res.string.metronome_screen_title)) },
                 actions = {
-                    IconButton(
-                        onClick = {
-                            focusManager.clearFocus()
-                            viewModel.onReset()
-                        },
+                    ResetButton(
+                        onClick = viewModel::onReset,
                         enabled = canReset,
-                    ) {
-                        Icon(imageVector = Icons.Default.RestartAlt, contentDescription = stringResource(Res.string.metronome_reset))
-                    }
+                        description = stringResource(Res.string.metronome_reset),
+                    )
                 },
             )
         },

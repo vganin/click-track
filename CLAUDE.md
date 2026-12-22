@@ -72,6 +72,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Navigation and view models (Decompose).**
 - `ScreenConfiguration` is a `@Serializable` sealed interface with one entry per screen. A Decompose `childStack` turns each configuration into a `ScreenViewModel` (a sealed wrapper) through `ScreenViewModelFactory`.
 - `ui/RootView.kt` maps each `ScreenViewModel` variant to its `*ScreenView` composable in `ui/screen/`.
+- A screen that handles system back registers a `BackCallback` with the default priority. In `RootViewModelImpl`, popping the stack has the lowest priority and closing the drawer the highest.
 - To add a screen, touch all four places: `ScreenConfiguration`, `ScreenViewModel`, `ScreenViewModelFactory` and the `when` in `RootView`.
 - Each feature package (for example `metronome/`, `edit/`, `list/`) has a `XxxViewModel` interface that exposes `StateFlow<XxxState>`, plus an `XxxViewModelImpl`.
 - The Impl is `@AssistedInject` with an `@AssistedFactory fun interface Factory`. It takes a `ComponentContext` and implements `ComponentContext by componentContext`.
@@ -95,13 +96,15 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.
 - The metronome stores accents in `metronome_beat_accents` without trimming them on time signature changes. Readers call `fittedTo(noteCount)`, so accents for beats beyond the current count come back if the count grows again.
-- A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable.
+- A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable. Cells that can't be tapped (Play screen, dock) are one solid block without the split and the outlines, so they don't look like buttons.
 - The metronome shows two first-time hints, each stored in its own preference. The line under the cells (`metronome_accent_hint_dismissed`) stays until the first tap on a cell. The dial nudge (`metronome_wheel_hint_shown`) plays once, moves only the drawing and never the tempo, and stops as soon as the dial is touched. Reset doesn't bring them back.
+- The dial has no handle: the whole ring is ridged, and the ridges light up around the finger while it's held (`drawRingRidges`). The bar ring on the Play screen stays plain, so that the two don't look like the same control. Red is kept for the play button and the beat.
 - Tempo names (`TempoMarking`) are Italian terms used as is in every language, so they are Kotlin strings, not compose resources.
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
 
 **Shared editing controls.**
-- `ui/piece/NumberControl.kt` is the −/number/+ control for every number that can be typed. `TempoControl` and `Stepper` are thin wrappers over it. A thin line under a number means that it can be typed; numbers without it (the polyrhythm layers) can't.
+- `ResetButton` is the top bar button on the screens that can go back to their defaults. It ends number editing first, then restores the stored preferences to their defaults. The state's `canReset` disables it when there is nothing to reset.
+- `ui/piece/NumberControl.kt` is the −/number/+ control for every number that can be typed. `TempoControl` and `Stepper` are thin wrappers over it. A thin line under a number means that it can be typed.
 - Tapping the number edits it in place. Editing ends when the field loses focus. The iOS number pad has no Done key, so while editing, −/+ morph into ✕ (discards the typed value) and ✓ (applies it). The glyphs are line segments in `ui/piece/MorphingGlyph.kt` whose endpoints interpolate between the two shapes, and both end editing by clearing focus. Phone number pads have no minus either, so a signed number gets a ± button while editing.
 - `NumberInputFormat.widthSample` is the longest text that can be typed. The field is always at least that wide, so it doesn't resize or cut digits while typing. In `NumberControl` the buttons take their full size first; if the number doesn't fit what's left, it's scaled down (`shrinkToFit`). Check a new number field at 320 dp with large system text: the row around it should wrap instead of squeezing its neighbors.
 - The screen owns one `NumberEditorState` per control and passes them all to `finishNumberEditingOnOutsideTouch` on its root, and again inside a bottom sheet, which is a separate window. A touch outside the field and its buttons then clears focus and applies the value. The touch is caught in the initial pointer pass, so it ends editing before the touched control handles it.
@@ -120,10 +123,16 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Play screen.**
 - `Player` can't be paused at a position it hasn't played, so seeking while nothing sounds only changes `seekPosition` in `PlayClickTrackViewModelImpl`. The screen shows it as paused there, and Play starts from it. It's dropped as soon as the click track sounds again.
 - `Playback` in `PlayClickTrackScreenView` updates one position state per frame and derives everything else (cue, bar, bars left) from it, so texts recompose only when they change.
+- The strip picks a position in the whole click track and the ring picks a bar inside the current cue. Touching the strip within 16 dp of a cue's start snaps to it with a haptic tick, for a tap and a drag alike; anywhere else goes to the exact spot. The snap never takes more than a quarter of a cue from each end, so the middle of a short cue stays reachable. The ring always lands on the start of a bar and never leaves the cue. In a cue whose length isn't a whole number of bars, the last bar is short but takes a full segment.
+- Up to 48 bars, dragging the ring follows the finger. In longer cues one turn is 48 bars, so a bar always takes a noticeable movement, and going through the whole cue takes several turns (`BarSelector`).
+- While the ring is held, `SeekPreview` replaces the playback position in everything on the screen except the beat cells, which keep following the sound. After release it stays until the player reports the new progress, otherwise the old cue would flash.
 - `ClickTrack.barsAt` rounds a partial last bar up. The next cue row turns inverted in the last bar before a change.
 
 **Edit screen.**
-- Changes are stored as they are made. `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges.
+- Nothing is stored until the check mark (or Save in the leave confirmation) is pressed. A new click track has `EditClickTrack(id = null)` and is inserted only then, so leaving it creates nothing. Going back with unsaved changes, by the arrow or by the system gesture, asks first.
+- Unsaved changes are kept in the saved state together with the click track as it was loaded, so they survive Android closing the app in the background, and the comparison still works afterwards.
+- `resetTo` (drawer, notification, shortcuts) keeps an open edit screen below the new one, so leaving that way doesn't lose unsaved changes. Decompose requires unique configurations, so `resetTo` and `pushIfUnique` move a configuration that is already in the stack to the top.
+- `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges.
 - The cue panel is a bottom sheet in portrait and the right half of the screen in landscape. The view model tracks which cue is selected; whether the sheet is open is UI state.
 - A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
 

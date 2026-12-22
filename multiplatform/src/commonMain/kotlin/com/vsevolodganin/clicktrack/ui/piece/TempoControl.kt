@@ -35,14 +35,13 @@ fun TempoControl(
     editorState: NumberEditorState,
     modifier: Modifier = Modifier,
     size: TempoControlSize = TempoControlSize.LARGE,
-    step: Int = 1,
     range: IntRange = BeatsPerMinute.VALID_TEMPO_RANGE,
 ) {
     NumberControl(
         text = bpm.value.toString(),
         onNumberSet = { onBpmSet(it.coerceIn(range).bpm) },
-        onDecrease = { onBpmChange(BeatsPerMinuteOffset((bpm.value - step).coerceIn(range) - bpm.value)) },
-        onIncrease = { onBpmChange(BeatsPerMinuteOffset((bpm.value + step).coerceIn(range) - bpm.value)) },
+        onDecrease = { onBpmChange(BeatsPerMinuteOffset((bpm.value - 1).coerceIn(range) - bpm.value)) },
+        onIncrease = { onBpmChange(BeatsPerMinuteOffset((bpm.value + 1).coerceIn(range) - bpm.value)) },
         decreaseDescription = stringResource(Res.string.metronome_decrease_bpm),
         increaseDescription = stringResource(Res.string.metronome_increase_bpm),
         editDescription = stringResource(Res.string.metronome_bpm_edit),

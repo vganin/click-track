@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -105,19 +106,16 @@ internal fun NumberControl(
     minNumberWidth: Dp = 0.dp,
     numberPadding: Dp = 0.dp,
     label: String? = null,
+    isNumberOnTop: Boolean = false,
 ) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing),
-    ) {
-        val focusManager = LocalFocusManager.current
-        val isEditing = editorState.isEditing
-        val morphProgress by animateFloatAsState(
-            targetValue = if (isEditing) 1f else 0f,
-            animationSpec = tween(BUTTON_MORPH_MILLIS),
-        )
+    val focusManager = LocalFocusManager.current
+    val isEditing = editorState.isEditing
+    val morphProgress by animateFloatAsState(
+        targetValue = if (isEditing) 1f else 0f,
+        animationSpec = tween(BUTTON_MORPH_MILLIS),
+    )
 
+    val decreaseControls = @Composable {
         EditableStepButton(
             glyph = MorphingGlyph.MINUS_TO_CROSS,
             morphProgress = morphProgress,
@@ -142,8 +140,9 @@ internal fun NumberControl(
                 modifier = Modifier.onGloballyPositioned { editorState.actionBounds[NumberEditAction.FLIP_SIGN] = it.boundsInWindow() },
             )
         }
-
-        Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+    }
+    val number = @Composable { numberModifier: Modifier ->
+        Column(modifier = numberModifier, horizontalAlignment = Alignment.CenterHorizontally) {
             EditableNumber(
                 text = text,
                 onNumberSet = onNumberSet,
@@ -164,7 +163,8 @@ internal fun NumberControl(
                 )
             }
         }
-
+    }
+    val increaseControls = @Composable {
         EditableStepButton(
             glyph = MorphingGlyph.PLUS_TO_CHECK,
             morphProgress = morphProgress,
@@ -179,6 +179,26 @@ internal fun NumberControl(
             editActionContentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.onGloballyPositioned { editorState.actionBounds[NumberEditAction.CONFIRM] = it.boundsInWindow() },
         )
+    }
+
+    if (isNumberOnTop) {
+        Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            number(Modifier)
+            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                decreaseControls()
+                increaseControls()
+            }
+        }
+    } else {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            decreaseControls()
+            number(Modifier.weight(1f, fill = false))
+            increaseControls()
+        }
     }
 }
 
@@ -295,7 +315,7 @@ private fun NumberEditor(
     BasicTextField(
         state = textFieldState,
         inputTransformation = remember(format) { NumberInputTransformation(format) },
-        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+        textStyle = textStyle.copy(color = textStyle.color.takeOrElse { MaterialTheme.colorScheme.onSurface }),
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         onKeyboardAction = { focusManager.clearFocus() },
