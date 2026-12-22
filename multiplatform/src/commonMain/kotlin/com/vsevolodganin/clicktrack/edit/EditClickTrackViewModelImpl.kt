@@ -9,6 +9,7 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
+import com.vsevolodganin.clicktrack.common.ItemSelection
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
 import com.vsevolodganin.clicktrack.common.StringResolver
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
@@ -23,7 +24,6 @@ import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.convertedTo
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.utils.collection.immutable.move
-import com.vsevolodganin.clicktrack.utils.collection.immutable.remove
 import com.vsevolodganin.clicktrack.utils.collection.immutable.replace
 import com.vsevolodganin.clicktrack.utils.decompose.consumeSavedState
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
@@ -59,7 +59,7 @@ class EditClickTrackViewModelImpl(
 
     private val history = instanceKeeper.getOrCreate(key = "history") { EditHistory() }
     private val _state: MutableStateFlow<EditClickTrackState?> = MutableStateFlow(consumeSavedState())
-    private val _removedCue: MutableStateFlow<RemovedCue?> = MutableStateFlow(null)
+    private val _removedCues: MutableStateFlow<RemovedCues?> = MutableStateFlow(null)
     private val _isLeaveConfirmationShown = MutableStateFlow(
         stateKeeper.consume(LEAVE_CONFIRMATION_KEY, Boolean.serializer()) ?: false,
     )
@@ -68,7 +68,7 @@ class EditClickTrackViewModelImpl(
 
     override val state: StateFlow<EditClickTrackState?> = _state
     override val canUndo: StateFlow<Boolean> = history.canUndo
-    override val removedCue: StateFlow<RemovedCue?> = _removedCue
+    override val removedCues: StateFlow<RemovedCues?> = _removedCues
     override val isLeaveConfirmationShown: StateFlow<Boolean> = _isLeaveConfirmationShown
 
     init {
@@ -76,7 +76,13 @@ class EditClickTrackViewModelImpl(
         stateKeeper.register(SAVED_CLICK_TRACK_KEY, ClickTrack.serializer()) { savedClickTrack }
         stateKeeper.register(LEAVE_CONFIRMATION_KEY, Boolean.serializer()) { _isLeaveConfirmationShown.value }
         backHandler.register(BackCallback(onBack = ::onBackClick))
+    }
 
+    private val selection = ItemSelection(componentContext, String.serializer())
+    override val selectionIds: StateFlow<Set<String>> = selection.selected
+    override val stackLeadId: StateFlow<String?> = selection.stackLead
+
+    init {
         if (_state.value == null) {
             coroutineScope().launch {
                 val clickTrack = if (config.id == null) newClickTrack() else clickTrackRepository.getById(config.id).firstOrNull()?.value
@@ -133,7 +139,7 @@ class EditClickTrackViewModelImpl(
     }
 
     override fun onRemovedMessageDismiss() {
-        _removedCue.value = null
+        _removedCues.value = null
     }
 
     override fun onNameChange(name: String) = edit(EditChange.Name) {
@@ -157,18 +163,34 @@ class EditClickTrackViewModelImpl(
         _state.value = _state.value?.copy(selectedCueId = id)
     }
 
-    override fun onCueRemove(id: String) {
+    override fun onCueRemove(id: String) = removeCues(setOf(id))
+
+    override fun onCueSelectionToggle(id: String) = selection.toggle(id)
+
+    override fun onSelectionToggleAll() = selection.toggleAll(_state.value?.cues.orEmpty().map { it.id })
+
+    override fun onSelectionClose() = selection.clear()
+
+    override fun onSelectionRemove() = removeCues(selection.selected.value)
+
+    private fun removeCues(ids: Set<String>) {
         val current = _state.value ?: return
-        val index = current.cues.indexOfFirst { it.id == id }
-        if (index < 0 || current.cues.size == 1) return
+        val removedCues = current.cues.filter { it.id in ids }
+        if (removedCues.isEmpty() || removedCues.size == current.cues.size) return
         edit(EditChange.Single) {
-            val remainingCues = cues.remove(index)
+            val remainingCues = cues - removedCues.toSet()
+            val previousCue = cues.take(selectedCueIndex).lastOrNull { it.id !in ids }
             copy(
                 cues = remainingCues,
-                selectedCueId = if (selectedCue?.id == id) remainingCues[(index - 1).coerceAtLeast(0)].id else selectedCueId,
+                selectedCueId = if (selectedCue?.id in ids) (previousCue ?: remainingCues.first()).id else selectedCueId,
             )
         }
-        _removedCue.value = RemovedCue(name = current.cues[index].cue.name, index = index)
+        val firstCue = removedCues.first()
+        _removedCues.value = RemovedCues(
+            firstName = firstCue.cue.name,
+            firstIndex = current.cues.indexOf(firstCue),
+            count = removedCues.size,
+        )
     }
 
     override fun onCueDuplicate(id: String) = edit(EditChange.Single) {
@@ -205,11 +227,17 @@ class EditClickTrackViewModelImpl(
         copy(pattern = pattern)
     }
 
+    override fun onItemMoveStarted(id: String) = selection.startMove(id)
+
     override fun onItemMove(from: Int, to: Int) = edit(EditChange.Move) {
-        copy(cues = cues.move(from, to))
+        copy(cues = selection.move(cues, from, to) { it.id })
     }
 
-    override fun onItemMoveFinished() = history.finishMove()
+    override fun onItemMoveFinished() {
+        if (selection.stackLead.value != null) onItemMove(0, 0)
+        selection.finishMove()
+        history.finishMove()
+    }
 
     private fun editCue(id: String, change: EditChange, transform: Cue.() -> Cue) = edit(change) {
         copy(cues = cues.replace(cues.indexOfFirst { it.id == id }) { it.copy(cue = it.cue.transform()) })
@@ -225,7 +253,8 @@ class EditClickTrackViewModelImpl(
 
     private fun update(newState: EditClickTrackState) {
         _state.value = newState
-        _removedCue.value = null
+        _removedCues.value = null
+        selection.retain(newState.cues.map { it.id })
     }
 
     private fun hasUnsavedChanges() = _state.value?.toClickTrack() != savedClickTrack

@@ -66,7 +66,7 @@ class ClickTrackRepositoryTest {
         repository.getById(id).test {
             skipItems(1)
 
-            repository.remove(id)
+            repository.remove(listOf(id))
 
             assertNull(awaitItem())
         }

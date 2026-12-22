@@ -15,21 +15,20 @@ import kotlinx.coroutines.flow.getAndUpdate
 class ClickTrackRemover(
     private val clickTrackRepository: ClickTrackRepository,
 ) {
-    private val _lastRemoved = MutableStateFlow<RemovedClickTrack?>(null)
+    private val _lastRemoved = MutableStateFlow<List<RemovedClickTrack>>(emptyList())
 
-    val lastRemoved: StateFlow<RemovedClickTrack?> = _lastRemoved
+    val lastRemoved: StateFlow<List<RemovedClickTrack>> = _lastRemoved
 
-    fun remove(id: ClickTrackId.Database) {
-        val removed = clickTrackRepository.remove(id) ?: return
-        _lastRemoved.value = removed
+    fun remove(ids: Collection<ClickTrackId.Database>) {
+        val removed = clickTrackRepository.remove(ids)
+        if (removed.isNotEmpty()) _lastRemoved.value = removed
     }
 
     fun undo() {
-        val removed = _lastRemoved.getAndUpdate { null } ?: return
-        clickTrackRepository.restore(removed)
+        clickTrackRepository.restore(_lastRemoved.getAndUpdate { emptyList() })
     }
 
     fun forget() {
-        _lastRemoved.value = null
+        _lastRemoved.value = emptyList()
     }
 }

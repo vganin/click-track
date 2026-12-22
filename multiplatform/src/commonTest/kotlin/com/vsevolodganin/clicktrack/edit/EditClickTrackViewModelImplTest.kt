@@ -193,7 +193,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(listOf(clickTrack.cues[0]), viewModel.clickTrack.cues)
         assertEquals(0, viewModel.state.value!!.selectedCueIndex)
-        assertEquals(RemovedCue(name = "Second", index = 1), viewModel.removedCue.value)
+        assertEquals(RemovedCues(firstName = "Second", firstIndex = 1, count = 1), viewModel.removedCues.value)
     }
 
     @Test
@@ -205,7 +205,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onCueRemove(viewModel.cueId(0))
 
         assertEquals(listOf<String?>("Second"), viewModel.cueNames)
-        assertNull(viewModel.removedCue.value)
+        assertNull(viewModel.removedCues.value)
     }
 
     @Test
@@ -215,7 +215,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onToggleLoop()
 
-        assertNull(viewModel.removedCue.value)
+        assertNull(viewModel.removedCues.value)
     }
 
     @Test
@@ -226,7 +226,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onUndoClick()
 
         assertEquals(clickTrack, viewModel.clickTrack)
-        assertNull(viewModel.removedCue.value)
+        assertNull(viewModel.removedCues.value)
         assertEquals(false, viewModel.canUndo.value)
     }
 
@@ -409,4 +409,63 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
     private fun editStack(id: ClickTrackId.Database? = this.id) =
         listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.EditClickTrack(id))
+
+    @Test
+    fun `given selected cues when removing them then one undo brings them back`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onAddCueClick()
+        val cues = viewModel.clickTrack.cues
+        viewModel.onCueSelectionToggle(viewModel.cueId(0))
+        viewModel.onCueSelectionToggle(viewModel.cueId(2))
+
+        viewModel.onSelectionRemove()
+
+        assertEquals(listOf<String?>("Second"), viewModel.cueNames)
+        assertEquals(RemovedCues(firstName = "First", firstIndex = 0, count = 2), viewModel.removedCues.value)
+        assertEquals(emptySet(), viewModel.selectionIds.value)
+        viewModel.onUndoClick()
+        assertEquals(cues, viewModel.clickTrack.cues)
+    }
+
+    @Test
+    fun `given all cues selected when removing them then they are kept`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onSelectionToggleAll()
+
+        viewModel.onSelectionRemove()
+
+        assertEquals(listOf<String?>("First", "Second"), viewModel.cueNames)
+        assertEquals(2, viewModel.selectionIds.value.size)
+    }
+
+    @Test
+    fun `given unsaved changes and selected cue when going back then only selection ends`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onNameChange("Changed")
+        viewModel.onCueSelectionToggle(viewModel.cueId(0))
+
+        componentContext.backDispatcher.back()
+
+        assertEquals(emptySet(), viewModel.selectionIds.value)
+        assertEquals(false, viewModel.isLeaveConfirmationShown.value)
+    }
+
+    @Test
+    fun `given selected cues when dragging one of them then all move together as one step`() = runTest {
+        val viewModel = loadedViewModel()
+        repeat(2) { viewModel.onAddCueClick() }
+        val ids = viewModel.state.value!!.cues.map { it.id }
+        viewModel.onCueSelectionToggle(ids[0])
+        viewModel.onCueSelectionToggle(ids[2])
+
+        viewModel.onItemMoveStarted(ids[0])
+        viewModel.onItemMove(0, 1)
+        viewModel.onItemMove(1, 2)
+        viewModel.onItemMoveFinished()
+
+        assertEquals(listOf(ids[1], ids[3], ids[0], ids[2]), viewModel.state.value!!.cues.map { it.id })
+        assertEquals(setOf(ids[0], ids[2]), viewModel.selectionIds.value)
+        viewModel.onUndoClick()
+        assertEquals(ids, viewModel.state.value!!.cues.map { it.id })
+    }
 }

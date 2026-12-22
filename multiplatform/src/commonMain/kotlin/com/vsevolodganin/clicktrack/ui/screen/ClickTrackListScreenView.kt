@@ -28,8 +28,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -71,11 +69,15 @@ import clicktrack.multiplatform.generated.resources.click_track_list_empty_title
 import clicktrack.multiplatform.generated.resources.click_track_list_item_description
 import clicktrack.multiplatform.generated.resources.click_track_list_screen_title
 import clicktrack.multiplatform.generated.resources.click_track_removed
+import clicktrack.multiplatform.generated.resources.click_tracks_moved
+import clicktrack.multiplatform.generated.resources.click_tracks_removed
 import clicktrack.multiplatform.generated.resources.cue_count
 import clicktrack.multiplatform.generated.resources.general_menu
 import clicktrack.multiplatform.generated.resources.general_pause
 import clicktrack.multiplatform.generated.resources.general_play
 import clicktrack.multiplatform.generated.resources.general_undo
+import com.vsevolodganin.clicktrack.common.collapsed
+import com.vsevolodganin.clicktrack.list.ClickTrackListMessage
 import com.vsevolodganin.clicktrack.list.ClickTrackListState
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModel
 import com.vsevolodganin.clicktrack.list.DockState
@@ -91,8 +93,12 @@ import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBar
 import com.vsevolodganin.clicktrack.ui.piece.Dock
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
+import com.vsevolodganin.clicktrack.ui.piece.KeepDraggedItemInPlace
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
+import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
+import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
+import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_2
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
@@ -113,11 +119,24 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
     val dock by viewModel.dock.collectAsState()
+    val selectedIds by viewModel.selectedIds.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var isAddSheetOpened by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { TopBar(onMenuClick = viewModel::onMenuClick, onAddClick = { isAddSheetOpened = true }) },
+        topBar = {
+            if (selectedIds.isEmpty()) {
+                TopBar(onMenuClick = viewModel::onMenuClick, onAddClick = { isAddSheetOpened = true })
+            } else {
+                SelectionTopBar(
+                    count = selectedIds.size,
+                    isEverythingSelected = selectedIds.size == state.items.size,
+                    onClose = viewModel::onSelectionClose,
+                    onToggleAll = viewModel::onSelectionToggleAll,
+                    onDelete = viewModel::onSelectionRemove,
+                )
+            }
+        },
         bottomBar = {
             dock?.let {
                 Dock(
@@ -134,7 +153,8 @@ fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modif
         when {
             state.items.isNotEmpty() -> Content(
                 viewModel = viewModel,
-                items = state.items,
+                allItems = state.items,
+                selectedIds = selectedIds,
                 dock = dock,
                 paddingValues = paddingValues,
             )
@@ -142,7 +162,7 @@ fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modif
         }
     }
 
-    RemovedMessage(viewModel, snackbarHostState)
+    Message(viewModel, snackbarHostState)
 
     if (isAddSheetOpened) {
         AddSheet(viewModel = viewModel, onDismiss = { isAddSheetOpened = false })
@@ -150,16 +170,20 @@ fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modif
 }
 
 @Composable
-private fun RemovedMessage(viewModel: ClickTrackListViewModel, snackbarHostState: SnackbarHostState) {
-    val removedName = viewModel.removedName.collectAsState().value ?: return
-    val message = stringResource(Res.string.click_track_removed, removedName)
+private fun Message(viewModel: ClickTrackListViewModel, snackbarHostState: SnackbarHostState) {
+    val message = viewModel.message.collectAsState().value ?: return
+    val text = when (message) {
+        is ClickTrackListMessage.Moved -> pluralStringResource(Res.plurals.click_tracks_moved, message.count, message.count)
+        is ClickTrackListMessage.Removed -> message.names.singleOrNull()?.let { stringResource(Res.string.click_track_removed, it) }
+            ?: pluralStringResource(Res.plurals.click_tracks_removed, message.names.size, message.names.size)
+    }
     val undo = stringResource(Res.string.general_undo)
 
-    LaunchedEffect(message, undo) {
-        val result = snackbarHostState.showSnackbar(message = message, actionLabel = undo, duration = SnackbarDuration.Long)
+    LaunchedEffect(message, text, undo) {
+        val result = snackbarHostState.showSnackbar(message = text, actionLabel = undo, duration = SnackbarDuration.Long)
         when (result) {
-            SnackbarResult.ActionPerformed -> viewModel.onUndoRemove()
-            SnackbarResult.Dismissed -> viewModel.onRemovedMessageDismiss()
+            SnackbarResult.ActionPerformed -> viewModel.onMessageUndo()
+            SnackbarResult.Dismissed -> viewModel.onMessageDismiss()
         }
     }
 }
@@ -167,15 +191,26 @@ private fun RemovedMessage(viewModel: ClickTrackListViewModel, snackbarHostState
 @Composable
 private fun Content(
     viewModel: ClickTrackListViewModel,
-    items: List<ClickTrackWithDatabaseId>,
+    allItems: List<ClickTrackWithDatabaseId>,
+    selectedIds: Set<ClickTrackId.Database>,
     dock: DockState?,
     paddingValues: PaddingValues,
 ) {
     val numberOfNonDraggableItems = 1
+    val stackLeadId by viewModel.stackLeadId.collectAsState()
+    val items = allItems.collapsed(stackLeadId, selectedIds) { it.id }
+    var stackLeadOffset by remember { mutableStateOf(0) }
     val lazyListState = rememberLazyListState()
     val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
         viewModel.onItemMove(from.index - numberOfNonDraggableItems, to.index - numberOfNonDraggableItems)
     }
+
+    KeepDraggedItemInPlace(
+        listState = lazyListState,
+        stackLead = stackLeadId,
+        leadIndex = items.indexOfFirst { it.id == stackLeadId } + numberOfNonDraggableItems,
+        leadOffset = stackLeadOffset,
+    )
 
     LazyColumn(
         state = lazyListState,
@@ -188,16 +223,25 @@ private fun Content(
         }
 
         items(items = items, key = { Json.encodeToString(it.id) }) { clickTrack ->
-            ReorderableItem(state = reorderableLazyListState, key = Json.encodeToString(clickTrack.id)) { isDragging ->
+            val key = Json.encodeToString(clickTrack.id)
+            ReorderableItem(state = reorderableLazyListState, key = key) { isDragging ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     ClickTrackListItem(
                         clickTrack = clickTrack.value,
                         progress = dock.progressOf(clickTrack.id),
                         isDragging = isDragging,
+                        isSelecting = selectedIds.isNotEmpty(),
+                        isSelected = clickTrack.id in selectedIds,
+                        onToggleSelection = { viewModel.onItemSelectionToggle(clickTrack.id) },
                         onClick = { viewModel.onItemClick(clickTrack.id) },
                         onTogglePlay = { viewModel.onItemTogglePlay(clickTrack.id) },
                         onRemove = { viewModel.onItemRemove(clickTrack.id) },
+                        stackSize = if (clickTrack.id == stackLeadId) selectedIds.size else 1,
                         dragHandleModifier = Modifier.draggableHandle(
+                            onDragStarted = {
+                                stackLeadOffset = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0
+                                viewModel.onItemMoveStarted(clickTrack.id)
+                            },
                             onDragStopped = { viewModel.onItemMoveFinished() },
                         ),
                     )
@@ -236,9 +280,13 @@ private fun ClickTrackListItem(
     clickTrack: ClickTrack,
     progress: PlayProgress?,
     isDragging: Boolean,
+    isSelecting: Boolean,
+    isSelected: Boolean,
+    onToggleSelection: () -> Unit,
     onClick: () -> Unit,
     onTogglePlay: () -> Unit,
     onRemove: () -> Unit,
+    stackSize: Int,
     dragHandleModifier: Modifier,
 ) {
     val contentPadding = 6.dp
@@ -246,24 +294,28 @@ private fun ClickTrackListItem(
     SwipeToDelete(
         onDeleted = onRemove,
         contentPadding = contentPadding,
+        isEnabled = !isSelecting,
         modifier = Modifier
             .widthIn(max = MAX_CONTENT_WIDTH)
             .padding(horizontal = 6.dp),
     ) {
-        Card(
+        SelectableCard(
+            isSelecting = isSelecting,
+            isSelected = isSelected,
             onClick = onClick,
+            onToggleSelection = onToggleSelection,
             modifier = Modifier
                 .padding(contentPadding)
                 .fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            elevation = CardDefaults.cardElevation(defaultElevation = if (isDragging) 6.dp else 0.dp),
+            shadowElevation = if (isDragging) 6.dp else 0.dp,
+            stackSize = stackSize,
         ) {
             Row(
                 modifier = Modifier.padding(start = 3.dp, top = 14.dp, end = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DragHandle(modifier = dragHandleModifier)
+                DragHandle(modifier = dragHandleModifier, isVisible = !isSelecting || isSelected)
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -281,11 +333,21 @@ private fun ClickTrackListItem(
                     )
                 }
 
-                ItemPlayButton(
-                    isPlaying = progress?.isPaused == false,
-                    onClick = onTogglePlay,
-                    modifier = Modifier.padding(start = 9.dp),
-                )
+                if (isSelecting) {
+                    SelectionMark(
+                        isSelected = isSelected,
+                        stackSize = stackSize,
+                        modifier = Modifier
+                            .padding(start = 9.dp)
+                            .size(48.dp),
+                    )
+                } else {
+                    ItemPlayButton(
+                        isPlaying = progress?.isPaused == false,
+                        onClick = onTogglePlay,
+                        modifier = Modifier.padding(start = 9.dp),
+                    )
+                }
             }
 
             CueStrip(
@@ -453,7 +515,7 @@ private val EMPTY_ILLUSTRATION = listOf(2f to 0.4f, 2f to 0.7f, 1f to 0.5f, 3f t
 
 @Preview
 @Composable
-fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = true) = ClickTrackTheme {
+fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = true, isSelecting: Boolean = false) = ClickTrackTheme {
     val progress = PlayProgress(position = 3.seconds, isPaused = true)
 
     ClickTrackListScreenView(
@@ -477,7 +539,13 @@ fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = t
                 },
             )
 
-            override val removedName: StateFlow<String?> = MutableStateFlow(null)
+            override val message: StateFlow<ClickTrackListMessage?> = MutableStateFlow(null)
+
+            override val stackLeadId: StateFlow<ClickTrackId.Database?> = MutableStateFlow(null)
+
+            override val selectedIds: StateFlow<Set<ClickTrackId.Database>> = MutableStateFlow(
+                if (isSelecting) setOf(PREVIEW_CLICK_TRACK_2.id) else emptySet(),
+            )
 
             override fun onAddClick() = Unit
 
@@ -489,9 +557,17 @@ fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = t
 
             override fun onItemRemove(id: ClickTrackId.Database) = Unit
 
-            override fun onUndoRemove() = Unit
+            override fun onItemSelectionToggle(id: ClickTrackId.Database) = Unit
 
-            override fun onRemovedMessageDismiss() = Unit
+            override fun onSelectionToggleAll() = Unit
+
+            override fun onSelectionClose() = Unit
+
+            override fun onSelectionRemove() = Unit
+
+            override fun onMessageUndo() = Unit
+
+            override fun onMessageDismiss() = Unit
 
             override fun onDockClick() = Unit
 
@@ -500,6 +576,8 @@ fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = t
             override fun onDockStop() = Unit
 
             override fun onMenuClick() = Unit
+
+            override fun onItemMoveStarted(id: ClickTrackId.Database) = Unit
 
             override fun onItemMove(from: Int, to: Int) = Unit
 
@@ -511,3 +589,7 @@ fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = t
 @Preview
 @Composable
 fun EmptyClickTrackListScreenPreview() = ClickTrackListScreenPreview(isEmpty = true)
+
+@Preview
+@Composable
+fun SelectingClickTrackListScreenPreview() = ClickTrackListScreenPreview(isSelecting = true)
