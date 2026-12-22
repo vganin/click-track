@@ -88,7 +88,6 @@ fun TempoControl(
     editorState: TempoEditorState,
     modifier: Modifier = Modifier,
     size: TempoControlSize = TempoControlSize.LARGE,
-    step: Int = 1,
     range: IntRange = BeatsPerMinute.VALID_TEMPO_RANGE,
 ) {
     Row(
@@ -108,7 +107,7 @@ fun TempoControl(
             morphProgress = morphProgress,
             isEditing = isEditing,
             buttonSize = size.buttonSize,
-            onStep = { onBpmChange(BeatsPerMinuteOffset((bpm.value - step).coerceIn(range) - bpm.value)) },
+            onStep = { onBpmChange(BeatsPerMinuteOffset((bpm.value - 1).coerceIn(range) - bpm.value)) },
             canStep = bpm.value > range.first,
             onEditAction = {
                 editorState.isCancelled = true
@@ -151,7 +150,7 @@ fun TempoControl(
             morphProgress = morphProgress,
             isEditing = isEditing,
             buttonSize = size.buttonSize,
-            onStep = { onBpmChange(BeatsPerMinuteOffset((bpm.value + step).coerceIn(range) - bpm.value)) },
+            onStep = { onBpmChange(BeatsPerMinuteOffset((bpm.value + 1).coerceIn(range) - bpm.value)) },
             canStep = bpm.value < range.last,
             onEditAction = { focusManager.clearFocus() },
             stepDescription = stringResource(Res.string.metronome_increase_bpm),

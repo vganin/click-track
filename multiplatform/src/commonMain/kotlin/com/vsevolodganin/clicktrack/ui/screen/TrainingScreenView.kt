@@ -34,6 +34,7 @@ import clicktrack.multiplatform.generated.resources.training_end_after_time
 import clicktrack.multiplatform.generated.resources.training_end_at_tempo
 import clicktrack.multiplatform.generated.resources.training_every
 import clicktrack.multiplatform.generated.resources.training_longer
+import clicktrack.multiplatform.generated.resources.training_reset
 import clicktrack.multiplatform.generated.resources.training_screen_title
 import clicktrack.multiplatform.generated.resources.training_shorter
 import clicktrack.multiplatform.generated.resources.training_slow_down_by
@@ -57,6 +58,7 @@ import com.vsevolodganin.clicktrack.training.toValidState
 import com.vsevolodganin.clicktrack.ui.piece.CUE_DURATION_TYPES
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.ResetButton
 import com.vsevolodganin.clicktrack.ui.piece.SegmentedChoice
 import com.vsevolodganin.clicktrack.ui.piece.Stepper
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
@@ -85,6 +87,13 @@ fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifi
             DarkTopAppBarWithBack(
                 onBackClick = viewModel::onBackClick,
                 title = { Text(stringResource(Res.string.training_screen_title)) },
+                actions = {
+                    ResetButton(
+                        onClick = viewModel::onReset,
+                        enabled = state.canReset,
+                        description = stringResource(Res.string.training_reset),
+                    )
+                },
             )
         },
         modifier = modifier
@@ -226,7 +235,6 @@ private fun Form(
                 onBpmSet = viewModel::onStartingTempoChange,
                 editorState = tempoEditorStates.start,
                 size = TempoControlSize.SMALL,
-                step = TEMPO_STEP,
             )
         }
         TempoChangeRow(viewModel, settings, tempoEditorStates.change)
@@ -309,7 +317,6 @@ private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, 
                 onBpmSet = viewModel::onEndingTempoChange,
                 editorState = editorState,
                 size = TempoControlSize.SMALL,
-                step = TEMPO_STEP,
             )
             TrainingEndingKind.BY_TIME -> Stepper(
                 value = settings.endingTime.toClockString(),
@@ -366,7 +373,6 @@ private fun CreateButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-private const val TEMPO_STEP = 5
 private val ENDING_TIME_STEP = 10.seconds
 private val STEPPER_VALUE_WIDTH = 54.dp
 
@@ -387,12 +393,15 @@ fun TrainingScreenPreview() = ClickTrackTheme {
                 TrainingState(
                     settings = settings,
                     clickTrack = TrainingClickTrackGenerator().generate(settings.toValidState(), name = ""),
+                    canReset = true,
                 ),
             )
 
             override fun onBackClick() = Unit
 
             override fun onCreateClick() = Unit
+
+            override fun onReset() = Unit
 
             override fun onStartingTempoChange(tempo: BeatsPerMinute) = Unit
 

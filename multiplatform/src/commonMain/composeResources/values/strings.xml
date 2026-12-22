@@ -56,6 +56,9 @@
     <string name="edit_click_track_duplicate_cue">Duplicate</string>
     <string name="edit_click_track_increase_all_tempos">Increase all tempos</string>
     <string name="edit_click_track_increase_length">Make cue longer</string>
+    <string name="edit_click_track_leave_description">If you don’t save, the changes to this click track will be lost.</string>
+    <string name="edit_click_track_leave_discard">Don’t save</string>
+    <string name="edit_click_track_leave_title">Save changes?</string>
     <string name="edit_click_track_loop">Loop</string>
     <string name="edit_click_track_screen_title">Edit</string>
     <string name="edit_click_track_title_hint">Name your click track</string>
@@ -67,6 +70,7 @@
     <string name="general_done">Done</string>
     <string name="general_pause">Pause</string>
     <string name="general_play">Play</string>
+    <string name="general_save">Save</string>
     <string name="general_stop">Stop</string>
     <string name="general_undo">Undo</string>
     <string name="general_unnamed_click_track_template">Unnamed click track</string>
@@ -90,6 +94,7 @@
     <string name="now_playing_cue">%1$s, %2$d BPM</string>
     <string name="now_playing_metronome">%1$d BPM, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d against %2$d</string>
+    <string name="play_click_track_bar">Bar in the cue</string>
     <string name="play_click_track_bar_position">Bar %1$d of %2$d</string>
     <string name="play_click_track_cue_position">Cue %1$d of %2$d</string>
     <string name="play_click_track_delete">Delete click track</string>
@@ -171,6 +176,7 @@
     <string name="training_end_at_tempo">At a tempo</string>
     <string name="training_every">Every</string>
     <string name="training_longer">Longer</string>
+    <string name="training_reset">Reset training</string>
     <string name="training_screen_title">Training</string>
     <string name="training_shorter">Shorter</string>
     <string name="training_slow_down_by">Slow down by</string>

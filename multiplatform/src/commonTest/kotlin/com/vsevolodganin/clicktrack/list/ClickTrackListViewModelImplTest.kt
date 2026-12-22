@@ -2,7 +2,6 @@ package com.vsevolodganin.clicktrack.list
 
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.common.ClickTrackRemover
-import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
@@ -19,7 +18,6 @@ import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingDrawerNavigation
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
-import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
@@ -48,8 +46,6 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
         navigation = navigation.navigation,
         drawerNavigation = drawerNavigation,
         clickTrackRepository = repository,
-        newClickTrackNameSuggester = NewClickTrackNameSuggester(repository),
-        stringResolver = TestStringResolver(),
         clickTrackRemover = ClickTrackRemover(repository),
         playerServiceAccess = playerServiceAccess,
         userPreferences = userPreferences.repository,
@@ -68,16 +64,13 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given list when adding click track then new looped click track is stored and opened for editing`() = runTest {
+    fun `given list when adding click track then editing opens and nothing is stored`() = runTest {
         val viewModel = viewModel()
 
         viewModel.onAddClick()
 
-        val stack = navigation.stackFlow.awaitValue { it.size == 2 }
-        val edit = assertIs<ScreenConfiguration.EditClickTrack>(stack.last())
-        val created = repository.getById(edit.id).first()!!.value
-        assertEquals(true, created.loop)
-        assertEquals(listOf(DefaultCue), created.cues)
+        assertEquals(ScreenConfiguration.EditClickTrack(id = null), navigation.stack.last())
+        assertEquals(emptyList(), repository.getAllNames())
     }
 
     @Test
