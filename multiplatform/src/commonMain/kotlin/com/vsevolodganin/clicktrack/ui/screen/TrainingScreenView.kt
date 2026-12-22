@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.ui.screen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -190,25 +191,29 @@ private fun Summary(state: TrainingState, stripHeight: Dp, modifier: Modifier = 
                 .fillMaxWidth()
                 .height(stripHeight),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = stringResource(
-                    Res.string.training_tempo_range,
-                    state.settings.startingTempo.value,
-                    (cues.lastOrNull()?.bpm ?: state.settings.startingTempo).value,
-                ),
+        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
                 modifier = Modifier.alignByBaseline(),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
-                maxLines = 1,
-            )
-            Text(
-                text = stringResource(Res.string.metronome_bpm_label),
-                modifier = Modifier
-                    .alignByBaseline()
-                    .weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        Res.string.training_tempo_range,
+                        state.settings.startingTempo.value,
+                        (cues.lastOrNull()?.bpm ?: state.settings.startingTempo).value,
+                    ),
+                    modifier = Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(Res.string.metronome_bpm_label),
+                    modifier = Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
             Text(
                 text = "$steps, ${state.clickTrack.durationInTime.toClockString()}",
                 modifier = Modifier.alignByBaseline(),

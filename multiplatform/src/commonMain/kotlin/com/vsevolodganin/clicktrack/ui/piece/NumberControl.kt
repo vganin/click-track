@@ -46,11 +46,13 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,13 +66,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_change_sign
 import clicktrack.multiplatform.generated.resources.general_done
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -131,7 +136,7 @@ internal fun NumberControl(
             )
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
             EditableNumber(
                 text = text,
                 onNumberSet = onNumberSet,
@@ -148,6 +153,7 @@ internal fun NumberControl(
                     modifier = Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -218,8 +224,11 @@ private fun EditableNumber(
         fontFeatureSettings = "tnum",
         textAlign = TextAlign.Center,
     )
-    val width = maxOf(textWidth(format.widthSample, numberStyle), textWidth(text, numberStyle)) + horizontalPadding * 2
-    val modifier = Modifier.width(maxOf(minWidth, width))
+    val shownText = if (isEditing) editorState.textFieldState?.text?.toString() ?: text else text
+    val width = maxOf(textWidth(format.widthSample, numberStyle), textWidth(shownText, numberStyle))
+    val modifier = Modifier
+        .shrinkToFit()
+        .width(maxOf(minWidth, width + maxOf(horizontalPadding, MIN_NUMBER_PADDING) * 2))
 
     if (isEditing) {
         NumberEditor(
@@ -309,6 +318,18 @@ private fun textWidth(text: String, style: TextStyle): Dp {
     }
 }
 
+private fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+    val scale = if (placeable.width > constraints.maxWidth) constraints.maxWidth / placeable.width.toFloat() else 1f
+    layout(width = (placeable.width * scale).roundToInt(), height = (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(IntOffset.Zero) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
+}
+
 private fun Modifier.underline(width: Dp, thickness: Dp, color: Color): Modifier = drawBehind {
     val lineWidth = width.toPx().coerceAtMost(size.width)
     drawRect(
@@ -355,7 +376,7 @@ internal enum class NumberEditAction {
 
 class NumberEditorState {
     internal var bounds: Rect? by mutableStateOf(null)
-    internal var textFieldState: TextFieldState? = null
+    internal var textFieldState: TextFieldState? by mutableStateOf(null)
     internal val actionBounds = mutableMapOf<NumberEditAction, Rect>()
     internal var isCancelled = false
 
@@ -391,3 +412,4 @@ fun Modifier.finishNumberEditingOnOutsideTouch(vararg editorStates: NumberEditor
 }
 
 private const val BUTTON_MORPH_MILLIS = 250
+private val MIN_NUMBER_PADDING = 3.dp
