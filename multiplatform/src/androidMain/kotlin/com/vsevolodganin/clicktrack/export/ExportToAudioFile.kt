@@ -18,8 +18,10 @@ import com.vsevolodganin.clicktrack.utils.media.pcmEncoding
 import dev.zacsweers.metro.Inject
 import java.io.File
 import java.nio.ByteOrder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
@@ -97,8 +99,7 @@ class ExportToAudioFile(
                                 sampleBuffer.position() * Short.SIZE_BYTES
                             }
                             else -> {
-                                logger.logError(TAG, "Unsupported encoding")
-                                return null
+                                error("Unsupported encoding")
                             }
                         }
 
@@ -133,12 +134,16 @@ class ExportToAudioFile(
                 }
             }
 
-            if (coroutineContext.isActive) {
-                outputFile
-            } else {
-                outputFile?.delete()
-                null
-            }
+            coroutineContext.ensureActive()
+
+            muxer.stop()
+            muxer.release()
+            muxer = null
+
+            outputFile
+        } catch (e: CancellationException) {
+            outputFile?.delete()
+            throw e
         } catch (t: Throwable) {
             logger.logError(TAG, "Failed to export track", t)
             outputFile?.delete()
@@ -162,11 +167,11 @@ class ExportToAudioFile(
         }
     }
 
-    private companion object {
-        const val TAG = "ExportToAudioFile"
+    companion object {
+        private const val TAG = "ExportToAudioFile"
 
         private const val SAMPLE_RATE = 44100
         private const val CHANNEL_COUNT = 1
-        private const val BIT_RATE = 96 * 1024
+        const val BIT_RATE = 96 * 1024
     }
 }
