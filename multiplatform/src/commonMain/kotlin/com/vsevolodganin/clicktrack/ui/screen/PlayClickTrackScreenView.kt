@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.bpm_value
+import clicktrack.multiplatform.generated.resources.delete_confirmation
 import clicktrack.multiplatform.generated.resources.edit_click_track_loop
 import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_pause
@@ -119,6 +120,7 @@ import com.vsevolodganin.clicktrack.ui.piece.BarRing
 import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
@@ -570,6 +572,7 @@ private fun BarPosition(playback: Playback, modifier: Modifier = Modifier) {
 private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, snackbarHostState: SnackbarHostState) {
     val messageScope = rememberCoroutineScope()
     var isMoreSheetOpened by rememberSaveable { mutableStateOf(false) }
+    var isConfirmingDeletion by rememberSaveable { mutableStateOf(false) }
 
     DarkTopAppBarWithBack(
         onBackClick = viewModel::onBackClick,
@@ -599,6 +602,15 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
             snackbarHostState = snackbarHostState,
             messageScope = messageScope,
             onDismiss = { isMoreSheetOpened = false },
+            onDelete = { isConfirmingDeletion = true },
+        )
+    }
+
+    if (isConfirmingDeletion) {
+        DeleteConfirmationDialog(
+            title = stringResource(Res.string.delete_confirmation, state.clickTrack.value.name),
+            onConfirm = viewModel::onRemoveClick,
+            onDismiss = { isConfirmingDeletion = false },
         )
     }
 }
@@ -611,6 +623,7 @@ private fun MoreSheet(
     snackbarHostState: SnackbarHostState,
     messageScope: CoroutineScope,
     onDismiss: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val startedExportMessage = stringResource(Res.string.play_click_track_started_export, clickTrackName)
     val cancelActionLabel = stringResource(Res.string.general_cancel)
@@ -648,7 +661,7 @@ private fun MoreSheet(
                 description = stringResource(Res.string.play_click_track_delete_description),
                 onClick = {
                     onDismiss()
-                    viewModel.onRemoveClick()
+                    onDelete()
                 },
             )
         }

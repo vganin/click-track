@@ -14,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +22,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,10 +56,13 @@ fun SelectionTopBar(
     isEverythingSelected: Boolean,
     onClose: () -> Unit,
     onToggleAll: () -> Unit,
+    deleteConfirmation: String,
     onDelete: () -> Unit,
-    canDelete: Boolean = true,
+    onDeleteUnavailable: (() -> Unit)? = null,
     extraAction: @Composable () -> Unit = {},
 ) {
+    var isConfirmingDeletion by rememberSaveable { mutableStateOf(false) }
+
     DarkTopAppBar(
         title = { Text(stringResource(Res.string.selection_count, count)) },
         navigationIcon = {
@@ -67,21 +74,29 @@ fun SelectionTopBar(
             extraAction()
             IconButton(onClick = onToggleAll) {
                 Icon(
-                    imageVector = Icons.Default.DoneAll,
+                    imageVector = Icons.Default.SelectAll,
                     contentDescription = stringResource(
                         if (isEverythingSelected) Res.string.selection_none else Res.string.selection_all,
                     ),
                 )
             }
-            IconButton(onClick = onDelete) {
+            IconButton(onClick = onDeleteUnavailable ?: { isConfirmingDeletion = true }) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = stringResource(Res.string.selection_delete),
-                    modifier = Modifier.alpha(if (canDelete) 1f else 0.38f),
+                    modifier = Modifier.alpha(if (onDeleteUnavailable == null) 1f else 0.38f),
                 )
             }
         },
     )
+
+    if (isConfirmingDeletion) {
+        DeleteConfirmationDialog(
+            title = deleteConfirmation,
+            onConfirm = onDelete,
+            onDismiss = { isConfirmingDeletion = false },
+        )
+    }
 }
 
 @Composable

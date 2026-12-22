@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.click_track_removed
 import clicktrack.multiplatform.generated.resources.cues_removed
+import clicktrack.multiplatform.generated.resources.delete_confirmation
+import clicktrack.multiplatform.generated.resources.delete_cues_confirmation
 import clicktrack.multiplatform.generated.resources.edit_click_track_add_cue
 import clicktrack.multiplatform.generated.resources.edit_click_track_all_tempos
 import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_all_tempos
@@ -98,6 +100,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_previous_cu
 import com.vsevolodganin.clicktrack.common.collapsed
 import com.vsevolodganin.clicktrack.edit.EditClickTrackState
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModel
+import com.vsevolodganin.clicktrack.edit.EditCueState
 import com.vsevolodganin.clicktrack.edit.RemovedCues
 import com.vsevolodganin.clicktrack.edit.toClickTrack
 import com.vsevolodganin.clicktrack.edit.toEditState
@@ -111,6 +114,7 @@ import com.vsevolodganin.clicktrack.ui.piece.CueEditor
 import com.vsevolodganin.clicktrack.ui.piece.CueEditorStates
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
 import com.vsevolodganin.clicktrack.ui.piece.KeepDraggedItemInPlace
 import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
@@ -151,8 +155,8 @@ fun EditClickTrackScreenView(viewModel: EditClickTrackViewModel, modifier: Modif
             } else {
                 SelectionBar(
                     viewModel = viewModel,
-                    selectedCount = selectionIds.size,
-                    cueCount = state?.cues.orEmpty().size,
+                    selectionIds = selectionIds,
+                    cues = state?.cues.orEmpty(),
                     snackbarHostState = snackbarHostState,
                 )
             }
@@ -218,25 +222,30 @@ private fun TopBar(viewModel: EditClickTrackViewModel) {
 }
 
 @Composable
-private fun SelectionBar(viewModel: EditClickTrackViewModel, selectedCount: Int, cueCount: Int, snackbarHostState: SnackbarHostState) {
+private fun SelectionBar(
+    viewModel: EditClickTrackViewModel,
+    selectionIds: Set<String>,
+    cues: List<EditCueState>,
+    snackbarHostState: SnackbarHostState,
+) {
     val scope = rememberCoroutineScope()
     val lastCueMessage = stringResource(Res.string.edit_click_track_last_cue)
-    val isEverythingSelected = selectedCount == cueCount
+    val selectedCount = selectionIds.size
+    val isEverythingSelected = selectedCount == cues.size
+    val singleIndex = cues.indexOfFirst { it.id in selectionIds }.takeIf { selectedCount == 1 && it >= 0 }
+    val showLastCueMessage: () -> Unit = { scope.launch { snackbarHostState.showSnackbar(lastCueMessage) } }
 
     SelectionTopBar(
         count = selectedCount,
         isEverythingSelected = isEverythingSelected,
         onClose = viewModel::onSelectionClose,
         onToggleAll = viewModel::onSelectionToggleAll,
-        onDelete = {
-            if (isEverythingSelected) {
-                scope.launch { snackbarHostState.showSnackbar(lastCueMessage) }
-            } else {
-                viewModel.onSelectionRemove()
-            }
-        },
+        deleteConfirmation = singleIndex
+            ?.let { stringResource(Res.string.delete_confirmation, cueDisplayName(cues[it].cue.name, it)) }
+            ?: pluralStringResource(Res.plurals.delete_cues_confirmation, selectedCount, selectedCount),
+        onDelete = viewModel::onSelectionRemove,
+        onDeleteUnavailable = showLastCueMessage.takeIf { isEverythingSelected },
         extraAction = { UndoButton(viewModel) },
-        canDelete = !isEverythingSelected,
     )
 }
 
@@ -672,6 +681,7 @@ private fun CuePanel(
 ) {
     val (id, cue) = state.selectedCue ?: return
     val index = state.selectedCueIndex
+    var isConfirmingDeletion by rememberSaveable(id) { mutableStateOf(false) }
 
     Column(
         modifier = modifier,
@@ -711,15 +721,23 @@ private fun CuePanel(
             WideButton(
                 icon = Icons.Default.Delete,
                 text = stringResource(Res.string.edit_click_track_delete_cue),
-                onClick = {
-                    onRemoved()
-                    viewModel.onCueRemove(id)
-                },
+                onClick = { isConfirmingDeletion = true },
                 height = 48.dp,
                 enabled = state.cues.size > 1,
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+
+    if (isConfirmingDeletion) {
+        DeleteConfirmationDialog(
+            title = stringResource(Res.string.delete_confirmation, cueDisplayName(cue.name, index)),
+            onConfirm = {
+                onRemoved()
+                viewModel.onCueRemove(id)
+            },
+            onDismiss = { isConfirmingDeletion = false },
+        )
     }
 }
 
