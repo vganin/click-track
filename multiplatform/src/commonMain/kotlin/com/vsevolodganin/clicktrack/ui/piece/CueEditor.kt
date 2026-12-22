@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ fun CueEditor(
     onDurationChange: (CueDuration) -> Unit,
     onDurationTypeChange: (CueDuration.Type) -> Unit,
     editorStates: CueEditorStates,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     var isSubdivisionSheetOpened by rememberSaveable { mutableStateOf(false) }
@@ -85,6 +87,7 @@ fun CueEditor(
             onDurationChange = onDurationChange,
             onDurationTypeChange = onDurationTypeChange,
             editorState = editorStates.length,
+            modifier = Modifier.fillMaxWidth().keepInViewWhileEditing(editorStates.length, scrollState),
         )
     }
 
@@ -104,8 +107,9 @@ private fun LengthEditor(
     onDurationChange: (CueDuration) -> Unit,
     onDurationTypeChange: (CueDuration.Type) -> Unit,
     editorState: NumberEditorState,
+    modifier: Modifier = Modifier,
 ) {
-    ChoiceWithControl(modifier = Modifier.fillMaxWidth()) {
+    ChoiceWithControl(modifier = modifier) {
         SegmentedChoice(
             options = CUE_DURATION_TYPES,
             selected = duration.type,
@@ -132,9 +136,13 @@ private fun ChoiceWithControl(modifier: Modifier = Modifier, content: @Composabl
         val spacing = 12.dp.roundToPx()
         val controlPlaceable = control.measure(constraints.copy(minWidth = 0))
         val availableWidth = constraints.maxWidth - spacing - controlPlaceable.width
-        val isInOneRow = choice.maxIntrinsicWidth(constraints.maxHeight) <= availableWidth
+        val neededWidth = choice.maxIntrinsicWidth(constraints.maxHeight)
+        val isInOneRow = neededWidth <= availableWidth
         val choicePlaceable = choice.measure(
-            constraints.copy(minWidth = 0, maxWidth = if (isInOneRow) minOf(204.dp.roundToPx(), availableWidth) else constraints.maxWidth),
+            constraints.copy(
+                minWidth = 0,
+                maxWidth = if (isInOneRow) 204.dp.roundToPx().coerceIn(neededWidth, availableWidth) else constraints.maxWidth,
+            ),
         )
 
         if (isInOneRow) {
