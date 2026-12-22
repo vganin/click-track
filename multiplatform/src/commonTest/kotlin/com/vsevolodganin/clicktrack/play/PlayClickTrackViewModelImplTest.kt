@@ -237,6 +237,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onRemoveClick()
 
+        navigation.stackFlow.awaitValue { it == listOf(ScreenConfiguration.ClickTrackList) }
         assertEquals(listOf<Call>(Call.Stop), player.calls)
     }
 
