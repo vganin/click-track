@@ -366,7 +366,7 @@ private fun FormRow(
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 12.dp)) {
             FlowRow(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                 itemVerticalAlignment = Alignment.CenterVertically,
