@@ -255,6 +255,32 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given changes before opening cue sheet when undoing in it then they are kept`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onNameChange("Renamed")
+        viewModel.onCueSheetOpened()
+        viewModel.onCueBpmChange(viewModel.cueId(0), 90.bpm)
+
+        repeat(2) { viewModel.onCueSheetUndoClick() }
+
+        assertEquals(clickTrack.copy(name = "Renamed"), viewModel.clickTrack)
+        assertEquals(false, viewModel.canUndoInCueSheet.value)
+        assertEquals(true, viewModel.canUndo.value)
+    }
+
+    @Test
+    fun `given change of another cue in cue sheet when undoing then that cue is selected`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onCueSheetOpened()
+        viewModel.onCueBpmChange(viewModel.cueId(0), 90.bpm)
+        viewModel.onCueSelect(viewModel.cueId(1))
+
+        viewModel.onCueSheetUndoClick()
+
+        assertEquals(viewModel.cueId(0), viewModel.state.value!!.selectedCueId)
+    }
+
+    @Test
     fun `given selected cue when moving it then order changes and selection follows`() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onCueSelect(viewModel.cueId(1))
