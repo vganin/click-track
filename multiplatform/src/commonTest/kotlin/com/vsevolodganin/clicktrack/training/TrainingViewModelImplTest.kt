@@ -16,7 +16,9 @@ import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -92,5 +94,29 @@ class TrainingViewModelImplTest : MainDispatcherTest() {
         val created = repository.getById(play.id).first()!!.value
         assertEquals("${Res.string.general_unnamed_training_click_track_template.key} 1", created.name)
         assertEquals(listOf(120, 125, 130, 135, 140, 145, 150, 155, 160), created.cues.map { it.bpm.value })
+    }
+
+    @Test
+    fun `given default training when nothing is changed then there is nothing to reset`() {
+        val viewModel = viewModel()
+
+        val state = viewModel.state.value
+
+        assertFalse(state.canReset)
+    }
+
+    @Test
+    fun `given changed training when resetting then defaults are shown and stored`() = runTest {
+        val viewModel = viewModel()
+        val defaults = viewModel.state.value
+        viewModel.onStartingTempoChange(90.bpm)
+        viewModel.onEndingKindChange(TrainingEndingKind.BY_TIME)
+        viewModel.onEndingTimeChange(70.seconds)
+        assertTrue(viewModel.state.value.canReset)
+
+        viewModel.onReset()
+
+        assertEquals(defaults, viewModel.state.value)
+        preferences.trainingState.flow.awaitValue { it.toSettings() == defaults.settings }
     }
 }
