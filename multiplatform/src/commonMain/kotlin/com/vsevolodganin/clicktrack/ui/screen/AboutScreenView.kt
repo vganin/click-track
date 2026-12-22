@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -143,7 +142,7 @@ private fun Photo(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(Res.drawable.myself),
         contentDescription = stringResource(Res.string.about_photo),
-        alignment = BiasAlignment(horizontalBias = 0.2f, verticalBias = -0.3f),
+        alignment = Alignment.TopEnd,
         contentScale = ContentScale.Crop,
         modifier = modifier,
     )
