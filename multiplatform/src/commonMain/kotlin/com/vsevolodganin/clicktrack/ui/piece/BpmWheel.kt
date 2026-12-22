@@ -1,15 +1,17 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,14 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -36,11 +33,11 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import com.vsevolodganin.clicktrack.utils.compose.angleFromTop
 import com.vsevolodganin.clicktrack.utils.compose.detectRadialDragGesture
-import com.vsevolodganin.clicktrack.utils.compose.toRadians
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 @Composable
 fun BpmWheel(state: MutableState<BeatsPerMinute>, modifier: Modifier = Modifier, sensitivity: Float = 0.08f) {
@@ -58,6 +55,8 @@ fun BpmWheel(
     onValueChange: (BeatsPerMinuteOffset) -> Unit,
     modifier: Modifier = Modifier,
     sensitivity: Float = 0.08f,
+    isTurnHintNeeded: Boolean = false,
+    onTurnHintShow: () -> Unit = {},
 ) {
     var floatState by remember { mutableStateOf(value.value.toFloat()) }
     val hapticFeedback = LocalHapticFeedback.current
@@ -74,6 +73,8 @@ fun BpmWheel(
                 onValueChange(BeatsPerMinuteOffset(intChange))
             }
         },
+        isTurnHintNeeded = isTurnHintNeeded,
+        onTurnHintShow = onTurnHintShow,
         modifier = modifier
             .aspectRatio(1f)
             .semantics {
@@ -92,88 +93,93 @@ fun BpmWheel(
 }
 
 @Composable
-private fun Wheel(onAngleChange: (diff: Float) -> Unit, modifier: Modifier = Modifier) {
-    var buttonAngle by remember { mutableStateOf(90f) }
+private fun Wheel(
+    onAngleChange: (diff: Float) -> Unit,
+    isTurnHintNeeded: Boolean,
+    onTurnHintShow: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var wheelAngle by remember { mutableStateOf(0f) }
+    var isHeld by remember { mutableStateOf(false) }
+    var touchAngle by remember { mutableStateOf(0f) }
+    val touchLevel by animateFloatAsState(if (isHeld) 1f else 0f)
+    val turnHintAngle = remember { Animatable(0f) }
+    val localOnAngleChange by rememberUpdatedState(onAngleChange)
 
-    BoxWithConstraints(modifier) {
-        val density = LocalDensity.current
-        val width = minWidth
-        val height = minHeight
-        val widthPx = with(density) { width.toPx() }
-        val heightPx = with(density) { height.toPx() }
-        val localOnAngleChange by rememberUpdatedState(onAngleChange)
+    TurnHint(
+        angle = turnHintAngle,
+        isNeeded = isTurnHintNeeded,
+        isHeld = isHeld,
+        onShow = onTurnHintShow,
+    )
 
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(widthPx, heightPx) {
-                    val center = Offset(x = widthPx / 2, y = heightPx / 2)
-                    detectRadialDragGesture(center) { angleDiff ->
-                        buttonAngle -= angleDiff
-                        localOnAngleChange(angleDiff)
+    val wheelColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val ridgeColor = MaterialTheme.colorScheme.onSurface
+
+    Canvas(
+        modifier = modifier
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    touchAngle = angleFromTop(down.position)
+                    isHeld = true
+                    try {
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.firstOrNull { it.pressed }?.let { touchAngle = angleFromTop(it.position) }
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        isHeld = false
                     }
-                },
-            shape = CircleShape,
-            color = Color.Transparent,
-        ) {
-            val wheelWidth = width * WHEEL_WIDTH_MULTIPLIER
-            val wheelWidthPx = with(density) { wheelWidth.toPx() }
-
-            val wheelColor = MaterialTheme.colorScheme.surfaceContainerHighest
-            val tickColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-            val controllerButtonColor = MaterialTheme.colorScheme.primary
-
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(wheelWidth / 2),
-            ) {
-                if (size.maxDimension <= 0) return@Canvas
-
-                drawArc(
-                    brush = SolidColor(wheelColor),
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    style = Stroke(
-                        width = wheelWidthPx,
-                    ),
-                )
-
-                val tickLength = wheelWidthPx * 0.3f
-                val tickWidth = wheelWidthPx * 0.06f
-                repeat(TICK_COUNT) { index ->
-                    val angle = (buttonAngle + index * 360f / TICK_COUNT).toRadians()
-                    val direction = Offset(cos(angle), -sin(angle))
-                    drawLine(
-                        color = tickColor,
-                        start = center + direction * (center.x - tickLength / 2),
-                        end = center + direction * (center.x + tickLength / 2),
-                        strokeWidth = tickWidth,
-                    )
                 }
-
-                val buttonSize = Size(wheelWidthPx, wheelWidthPx) * 0.4f
-                val buttonOffset = Offset(
-                    x = (cos(buttonAngle.toRadians()) + 1) * center.x - buttonSize.width / 2,
-                    y = (-sin(buttonAngle.toRadians()) + 1) * center.y - buttonSize.height / 2,
-                )
-
-                drawArc(
-                    color = controllerButtonColor,
-                    topLeft = buttonOffset,
-                    size = buttonSize,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                )
             }
-        }
+            .pointerInput(Unit) {
+                detectRadialDragGesture { angleDiff ->
+                    wheelAngle += angleDiff
+                    localOnAngleChange(angleDiff)
+                }
+            },
+    ) {
+        val wheelWidth = size.minDimension * RING_WIDTH_FRACTION
+        drawCircle(color = wheelColor, radius = (size.minDimension - wheelWidth) / 2, style = Stroke(width = wheelWidth))
+        drawRingRidges(
+            color = ridgeColor,
+            rotation = wheelAngle + turnHintAngle.value,
+            touchAngle = touchAngle,
+            touchLevel = touchLevel,
+        )
     }
 }
 
-private const val WHEEL_WIDTH_MULTIPLIER = 0.125f
-private const val TICK_COUNT = 36
+@Composable
+private fun TurnHint(angle: Animatable<Float, AnimationVector1D>, isNeeded: Boolean, isHeld: Boolean, onShow: () -> Unit) {
+    val isNeededInitially = remember { isNeeded }
+    var isFinished by remember { mutableStateOf(!isNeededInitially) }
+
+    LaunchedEffect(isHeld) {
+        if (isFinished) return@LaunchedEffect
+        if (isHeld) {
+            isFinished = true
+            angle.snapTo(0f)
+            return@LaunchedEffect
+        }
+        delay(TURN_HINT_DELAY)
+        onShow()
+        angle.animateTo(
+            targetValue = 0f,
+            animationSpec = keyframes {
+                durationMillis = TURN_HINT_DURATION_MILLIS
+                TURN_HINT_ANGLE at TURN_HINT_DURATION_MILLIS / 4
+                -TURN_HINT_ANGLE * 0.8f at TURN_HINT_DURATION_MILLIS * 3 / 4
+            },
+        )
+        isFinished = true
+    }
+}
+
+private const val TURN_HINT_ANGLE = 11f
+private const val TURN_HINT_DURATION_MILLIS = 1100
+private val TURN_HINT_DELAY = 500.milliseconds
 
 @Preview
 @Composable

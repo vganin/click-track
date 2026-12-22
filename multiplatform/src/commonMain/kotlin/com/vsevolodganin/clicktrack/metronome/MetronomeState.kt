@@ -17,4 +17,6 @@ data class MetronomeState(
     val areOptionsExpanded: Boolean,
     val accents: List<BeatAccent> = emptyList(),
     val canReset: Boolean = false,
+    val isAccentHintVisible: Boolean = false,
+    val isWheelHintNeeded: Boolean = false,
 )

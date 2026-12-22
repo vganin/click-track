@@ -34,6 +34,7 @@
     <string name="general_done">Done</string>
     <string name="general_unnamed_click_track_template">Unnamed click track</string>
     <string name="general_unnamed_training_click_track_template">Training</string>
+    <string name="metronome_accent_hint">Tap a beat to change its accent</string>
     <string name="metronome_beat_accent_change">Change accent</string>
     <string name="metronome_beat_accent_muted">muted</string>
     <string name="metronome_beat_accent_strong">accented</string>

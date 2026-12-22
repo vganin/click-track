@@ -1,11 +1,13 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,12 +19,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -100,6 +104,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -107,6 +112,7 @@ import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_done
+import clicktrack.multiplatform.generated.resources.metronome_accent_hint
 import clicktrack.multiplatform.generated.resources.metronome_bpm_edit
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import clicktrack.multiplatform.generated.resources.metronome_bpm_meter_tap
@@ -220,43 +226,98 @@ private fun Content(
 
 @Composable
 private fun PortraitContent(viewModel: MetronomeViewModel, state: MetronomeState, bpmEditorState: BpmEditorState) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        MetronomeBeatIndicator(
-            viewModel = viewModel,
-            state = state,
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val scrollState = rememberScrollState()
+
+        PortraitLayout(
+            beats = {
+                MetronomeBeatIndicator(
+                    viewModel = viewModel,
+                    state = state,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            },
+            hint = {
+                AccentHint(
+                    isVisible = state.isAccentHintVisible,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            },
+            tempo = {
+                TempoControl(
+                    bpm = state.bpm,
+                    onBpmChange = viewModel::onBpmChange,
+                    onBpmSet = viewModel::onBpmSet,
+                    bpmEditorState = bpmEditorState,
+                )
+            },
+            meter = {
+                MeterSettings(
+                    state = state,
+                    onTimeSignatureChange = viewModel::onTimeSignatureChange,
+                    onSubdivisionClick = viewModel::onToggleOptions,
+                )
+            },
+            playback = {
+                PlaybackControls(
+                    state = state,
+                    viewModel = viewModel,
+                )
+            },
             modifier = Modifier
-                .fillMaxWidth()
-                .height(112.dp),
+                .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
+                .heightIn(min = maxHeight)
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
         )
+    }
+}
 
-        Spacer(modifier = Modifier.weight(1f))
+@Composable
+private fun PortraitLayout(
+    beats: @Composable () -> Unit,
+    hint: @Composable () -> Unit,
+    tempo: @Composable () -> Unit,
+    meter: @Composable () -> Unit,
+    playback: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        contents = listOf(beats, hint, tempo, meter, playback),
+        modifier = modifier.fillMaxWidth(),
+    ) { (beatsMeasurables, hintMeasurables, tempoMeasurables, meterMeasurables, playbackMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val contentConstraints = Constraints(maxWidth = width)
+        val hintPlaceable = hintMeasurables.firstOrNull()?.measure(contentConstraints)
+        val tempoPlaceable = tempoMeasurables.first().measure(contentConstraints)
+        val meterPlaceable = meterMeasurables.first().measure(contentConstraints)
 
-        TempoControl(
-            bpm = state.bpm,
-            onBpmChange = viewModel::onBpmChange,
-            onBpmSet = viewModel::onBpmSet,
-            bpmEditorState = bpmEditorState,
-        )
+        val hintHeight = hintPlaceable?.height ?: 0
+        val minGap = PORTRAIT_MIN_GAP.roundToPx()
+        val tempoGap = PORTRAIT_TEMPO_GAP.roundToPx()
+        val fixedHeight = hintHeight + tempoPlaceable.height + tempoGap + meterPlaceable.height + minGap * 2
+        val maxBeatsHeight = PORTRAIT_MAX_BEATS_HEIGHT.roundToPx()
+        val minBeatsHeight = PORTRAIT_MIN_BEATS_HEIGHT.roundToPx()
+        val maxPlaybackHeight = MAX_WHEEL_SIZE.roundToPx()
+        val minPlaybackHeight = MIN_WHEEL_SIZE.roundToPx()
 
-        Spacer(modifier = Modifier.height(24.dp))
+        val lacking = (fixedHeight + maxBeatsHeight + maxPlaybackHeight - constraints.minHeight).coerceAtLeast(0)
+        val beatsHeight = (maxBeatsHeight - lacking / 2).coerceAtLeast(minBeatsHeight)
+        val playbackHeight = (maxPlaybackHeight - (lacking - (maxBeatsHeight - beatsHeight))).coerceAtLeast(minPlaybackHeight)
 
-        MeterSettings(
-            state = state,
-            onTimeSignatureChange = viewModel::onTimeSignatureChange,
-            onSubdivisionClick = viewModel::onToggleOptions,
-        )
+        val beatsPlaceable = beatsMeasurables.first().measure(Constraints.fixed(width, beatsHeight))
+        val playbackPlaceable = playbackMeasurables.first().measure(Constraints(maxWidth = width, maxHeight = playbackHeight))
 
-        Spacer(modifier = Modifier.weight(1f))
+        val height = maxOf(constraints.minHeight, fixedHeight + beatsHeight + playbackHeight)
+        val free = height - beatsHeight - tempoPlaceable.height - tempoGap - meterPlaceable.height - playbackPlaceable.height
+        val tempoY = beatsHeight + maxOf(free / 2, hintHeight + minGap)
 
-        PlaybackControls(
-            state = state,
-            viewModel = viewModel,
-        )
+        layout(width, height) {
+            beatsPlaceable.place(0, 0)
+            hintPlaceable?.place((width - hintPlaceable.width) / 2, beatsHeight)
+            tempoPlaceable.place((width - tempoPlaceable.width) / 2, tempoY)
+            meterPlaceable.place(0, tempoY + tempoPlaceable.height + tempoGap)
+            playbackPlaceable.place(0, height - playbackPlaceable.height)
+        }
     }
 }
 
@@ -279,13 +340,19 @@ private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeStat
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                MetronomeBeatIndicator(
-                    viewModel = viewModel,
-                    state = state,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(72.dp),
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    MetronomeBeatIndicator(
+                        viewModel = viewModel,
+                        state = state,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(72.dp),
+                    )
+                    AccentHint(
+                        isVisible = state.isAccentHintVisible,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 TempoControl(
                     bpm = state.bpm,
                     onBpmChange = viewModel::onBpmChange,
@@ -325,6 +392,19 @@ private fun MetronomeBeatIndicator(viewModel: MetronomeViewModel, state: Metrono
         onBeatClick = viewModel::onBeatAccentToggle,
         modifier = modifier,
     )
+}
+
+@Composable
+private fun AccentHint(isVisible: Boolean, modifier: Modifier = Modifier) {
+    AnimatedVisibility(visible = isVisible, enter = fadeIn(), exit = fadeOut() + shrinkVertically()) {
+        Text(
+            text = stringResource(Res.string.metronome_accent_hint),
+            modifier = modifier,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable
@@ -599,13 +679,17 @@ private fun MeterSettings(
     var isTimeSignatureDialogOpened by rememberSaveable { mutableStateOf(false) }
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         MeterSettingButton(
             label = stringResource(Res.string.metronome_time_signature),
             onClick = { isTimeSignatureDialogOpened = true },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         ) {
             Text(
                 text = "${state.timeSignature.noteCount}/${state.timeSignature.noteValue}",
@@ -616,7 +700,9 @@ private fun MeterSettings(
         MeterSettingButton(
             label = stringResource(Res.string.metronome_subdivision),
             onClick = onSubdivisionClick,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         ) {
             val icon = subdivisionIcon(state.pattern, state.timeSignature)
             if (icon != null) {
@@ -645,24 +731,26 @@ private fun MeterSettingButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(76.dp),
+        modifier = modifier.heightIn(min = 76.dp),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Box(
                 modifier = Modifier
                     .padding(top = 4.dp)
-                    .height(36.dp),
+                    .heightIn(min = 36.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 content()
@@ -681,8 +769,10 @@ private fun PlaybackControls(state: MetronomeState, viewModel: MetronomeViewMode
                 BpmWheel(
                     value = state.bpm,
                     onValueChange = viewModel::onBpmChange,
+                    isTurnHintNeeded = state.isWheelHintNeeded,
+                    onTurnHintShow = viewModel::onWheelHintShow,
                     modifier = Modifier
-                        .size(208.dp)
+                        .size(MAX_WHEEL_SIZE)
                         .semantics { contentDescription = tempoWheelDescription },
                 )
                 LargeFloatingActionButton(
@@ -700,7 +790,7 @@ private fun PlaybackControls(state: MetronomeState, viewModel: MetronomeViewMode
         },
         modifier = modifier.fillMaxWidth(),
     ) { measurables, constraints ->
-        val wheel = measurables[0].measure(Constraints())
+        val wheel = measurables[0].measure(Constraints(maxWidth = constraints.maxHeight, maxHeight = constraints.maxHeight))
         val tap = measurables[1].measure(Constraints())
 
         val width = constraints.maxWidth
@@ -744,7 +834,10 @@ private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Text(
                 text = stringResource(Res.string.metronome_bpm_meter_tap),
+                maxLines = 1,
                 style = LocalTextStyle.current.copy(
+                    fontSize = with(LocalDensity.current) { TAP_TEXT_SIZE.toSp() },
+                    lineHeight = with(LocalDensity.current) { TAP_LINE_HEIGHT.toSp() },
                     fontWeight = FontWeight.Black,
                     letterSpacing = 4.sp,
                 ),
@@ -768,6 +861,14 @@ private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+private val PORTRAIT_MAX_BEATS_HEIGHT = 112.dp
+private val PORTRAIT_MIN_BEATS_HEIGHT = 72.dp
+private val PORTRAIT_MIN_GAP = 12.dp
+private val PORTRAIT_TEMPO_GAP = 24.dp
+private val MAX_WHEEL_SIZE = 208.dp
+private val MIN_WHEEL_SIZE = 168.dp
+private val TAP_TEXT_SIZE = 16.dp
+private val TAP_LINE_HEIGHT = 24.dp
 private const val BPM_NUMBER_WIDTH_SAMPLE = "000"
 private const val BPM_BUTTON_MORPH_MILLIS = 250
 private val BPM_NUMBER_HORIZONTAL_PADDING = 8.dp
@@ -832,6 +933,7 @@ fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
                     areOptionsExpanded = expanded,
                     accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.MUTED, BeatAccent.WEAK),
                     canReset = true,
+                    isAccentHintVisible = true,
                 ),
             )
 
@@ -850,6 +952,8 @@ fun MetronomeScreenPreview(expanded: Boolean = false) = ClickTrackTheme {
             override fun onBpmSet(bpm: BeatsPerMinute) = Unit
 
             override fun onBeatAccentToggle(beatIndex: Int) = Unit
+
+            override fun onWheelHintShow() = Unit
 
             override fun onReset() = Unit
 

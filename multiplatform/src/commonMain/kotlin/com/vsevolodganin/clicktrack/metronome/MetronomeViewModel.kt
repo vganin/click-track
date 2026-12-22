@@ -25,6 +25,8 @@ interface MetronomeViewModel {
 
     fun onBeatAccentToggle(beatIndex: Int)
 
+    fun onWheelHintShow()
+
     fun onReset()
 
     fun onTogglePlay()

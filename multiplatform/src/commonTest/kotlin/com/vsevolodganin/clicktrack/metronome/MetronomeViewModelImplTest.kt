@@ -54,6 +54,8 @@ class MetronomeViewModelImplTest : MainDispatcherTest() {
                 areOptionsExpanded = false,
                 accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.WEAK),
                 canReset = true,
+                isAccentHintVisible = true,
+                isWheelHintNeeded = true,
             ),
             viewModel.state.awaitValue { it != null },
         )
@@ -272,5 +274,41 @@ class MetronomeViewModelImplTest : MainDispatcherTest() {
         val recreated = viewModel(componentContext.recreate())
 
         assertEquals(true, recreated.state.value?.areOptionsExpanded)
+    }
+
+    @Test
+    fun `given visible accent hint when toggling beat then hint is dismissed for good`() = runTest {
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it?.isAccentHintVisible == true }
+
+        viewModel.onBeatAccentToggle(1)
+
+        viewModel.state.awaitValue { it?.isAccentHintVisible == false }
+        assertEquals(true, preferences.isMetronomeAccentHintDismissed.value)
+    }
+
+    @Test
+    fun `given needed wheel hint when it is shown then it is not needed again`() = runTest {
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it?.isWheelHintNeeded == true }
+
+        viewModel.onWheelHintShow()
+
+        viewModel.state.awaitValue { it?.isWheelHintNeeded == false }
+        assertEquals(true, preferences.isMetronomeWheelHintShown.value)
+    }
+
+    @Test
+    fun `given hints already seen when resetting then they stay hidden`() = runTest {
+        preferences.isMetronomeAccentHintDismissed.value = true
+        preferences.isMetronomeWheelHintShown.value = true
+        preferences.metronomeBpm.value = 90.bpm
+        val viewModel = viewModel()
+
+        viewModel.onReset()
+
+        val state = viewModel.state.awaitValue { it?.canReset == false }!!
+        assertEquals(false, state.isAccentHintVisible)
+        assertEquals(false, state.isWheelHintNeeded)
     }
 }

@@ -35,6 +35,7 @@
     <string name="general_done">Готово</string>
     <string name="general_unnamed_click_track_template">Безымянный клик-трек</string>
     <string name="general_unnamed_training_click_track_template">Тренировочный клик-трек</string>
+    <string name="metronome_accent_hint">Нажмите на долю, чтобы сменить акцент</string>
     <string name="metronome_beat_accent_change">Сменить акцент</string>
     <string name="metronome_beat_accent_muted">без звука</string>
     <string name="metronome_beat_accent_strong">акцент</string>
