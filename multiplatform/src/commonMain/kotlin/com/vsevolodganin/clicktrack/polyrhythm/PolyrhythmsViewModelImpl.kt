@@ -46,6 +46,7 @@ class PolyrhythmsViewModelImpl(
             twoLayerPolyrhythm = twoLayerPolyrhythm,
             isPlaying = isPlaying,
             playableProgress = grabIf(isPlaying) { playbackState?.progress },
+            canReset = twoLayerPolyrhythm != userPreferences.polyrhythm.defaultValue,
         )
     }.stateIn(scope, SharingStarted.Eagerly, consumeSavedState())
 
@@ -79,6 +80,8 @@ class PolyrhythmsViewModelImpl(
             it.copy(layer2 = value.coerceInValidLayerValues())
         }
     }
+
+    override fun onReset() = userPreferences.polyrhythm.reset()
 
     private fun Int.coerceInValidLayerValues() = coerceIn(TwoLayerPolyrhythm.VALID_LAYER_RANGE)
 }

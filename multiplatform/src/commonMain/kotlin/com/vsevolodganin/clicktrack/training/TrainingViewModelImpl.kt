@@ -45,6 +45,8 @@ class TrainingViewModelImpl(
 
     private val scope = coroutineScope()
 
+    private val defaultSettings = userPreferences.trainingState.defaultValue.toSettings()
+
     private val _state = MutableStateFlow(userPreferences.trainingState.value.toSettings().toState())
 
     override val state: StateFlow<TrainingState> = _state
@@ -83,6 +85,8 @@ class TrainingViewModelImpl(
 
     override fun onEndingTimeChange(time: Duration) = update { copy(endingTime = time) }
 
+    override fun onReset() = update { defaultSettings }
+
     private fun update(transform: TrainingSettings.() -> TrainingSettings) {
         val newSettings = _state.value.settings.transform()
         _state.value = newSettings.toState()
@@ -92,5 +96,6 @@ class TrainingViewModelImpl(
     private fun TrainingSettings.toState() = TrainingState(
         settings = this,
         clickTrack = trainingClickTrackGenerator.generate(toValidState(), name = ""),
+        canReset = this != defaultSettings,
     )
 }

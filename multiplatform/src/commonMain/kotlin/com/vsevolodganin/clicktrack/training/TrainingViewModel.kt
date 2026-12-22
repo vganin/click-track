@@ -12,6 +12,8 @@ interface TrainingViewModel {
 
     fun onCreateClick()
 
+    fun onReset()
+
     fun onStartingTempoChange(tempo: BeatsPerMinute)
 
     fun onTempoChangeSet(tempoChange: BeatsPerMinute)
