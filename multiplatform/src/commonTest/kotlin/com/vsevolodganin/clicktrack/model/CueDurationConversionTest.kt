@@ -89,4 +89,48 @@ class CueDurationConversionTest {
 
         assertEquals(CueDuration.Time(10.hours), converted)
     }
+
+    @Test
+    fun `given extreme lengths when converting at any tempo then results stay in range of their unit`() {
+        val durations = listOf(
+            CueDuration.Time(1.seconds),
+            CueDuration.Time(10.hours),
+            CueDuration.Beats(1),
+            CueDuration.Beats(999),
+            CueDuration.Measures(1),
+            CueDuration.Measures(999),
+        )
+        val tempos = listOf(1.bpm, 120.bpm, 999.bpm)
+
+        val converted = durations.flatMap { duration ->
+            tempos.flatMap { tempo -> CueDuration.Type.entries.map { duration.convertedTo(it, tempo, timeSignature) } }
+        }
+
+        val outOfRange = converted.filterNot {
+            when (it) {
+                is CueDuration.Beats -> it.value in 1..999
+                is CueDuration.Measures -> it.value in 1..999
+                is CueDuration.Time -> it.value in 1.seconds..10.hours
+            }
+        }
+        assertEquals(emptyList(), outOfRange)
+    }
+
+    @Test
+    fun `given longest time when converting to counts then they are the largest ones`() {
+        val duration = CueDuration.Time(10.hours)
+
+        val converted = listOf(CueDuration.Type.BEATS, CueDuration.Type.MEASURES).map { duration.convertedTo(it, 120.bpm, timeSignature) }
+
+        assertEquals(listOf(CueDuration.Beats(999), CueDuration.Measures(999)), converted)
+    }
+
+    @Test
+    fun `given largest counts when stepping up then they stay the same`() {
+        val durations = listOf(CueDuration.Beats(999), CueDuration.Measures(999))
+
+        val stepped = durations.map { it.steppedBy(1) }
+
+        assertEquals(durations, stepped)
+    }
 }
