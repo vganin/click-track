@@ -58,6 +58,16 @@ fun EditClickTrackScreen() = EditClickTrackScreenPreview()
 fun MetronomeScreen() = MetronomeScreenPreview()
 
 @PreviewTest
+@Preview(device = SHORT_DEVICE)
+@Composable
+fun ShortMetronomeScreen() = MetronomeScreenPreview()
+
+@PreviewTest
+@Preview(device = SMALL_DEVICE)
+@Composable
+fun SmallMetronomeScreen() = MetronomeScreenPreview()
+
+@PreviewTest
 @Preview(device = DEVICE)
 @Composable
 fun PlayClickTrackScreen() = PlayClickTrackScreenPreview()
@@ -258,5 +268,7 @@ fun LandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview(
 fun DarkLandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
+private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"
+private const val SMALL_DEVICE = "spec:width=360dp,height=592dp,dpi=320"
 
 private const val LANDSCAPE_DEVICE = "spec:width=800dp,height=400dp,dpi=320"
