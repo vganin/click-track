@@ -274,7 +274,7 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
         viewModel.state.awaitValue { it.items.size == 3 }
         viewModel.onSelectionToggleAll()
         viewModel.onSelectionRemove()
-        viewModel.state.awaitValue { it.items.isEmpty() }
+        viewModel.message.awaitValue { it == ClickTrackListMessage.Removed(listOf("First", "Second", "Third")) }
 
         viewModel.onMessageUndo()
 
