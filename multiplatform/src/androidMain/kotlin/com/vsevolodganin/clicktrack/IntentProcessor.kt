@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack
 
 import android.app.Application
 import android.content.Intent
+import androidx.core.net.toUri
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.utils.decompose.resetTo
@@ -48,6 +49,7 @@ class IntentFactory(private val application: Application) {
     fun navigateClickTrack(id: ClickTrackId.Database): Intent {
         return Intent(application, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
+            data = "$URI_PREFIX${Extras.DESTINATION_CLICK_TRACK}/${id.value}".toUri()
             putExtra(Extras.DESTINATION, Extras.DESTINATION_CLICK_TRACK)
             putExtra(Extras.CLICK_TRACK_ID, id.value)
         }
@@ -56,6 +58,7 @@ class IntentFactory(private val application: Application) {
     fun navigatePolyrhythms(): Intent {
         return Intent(application, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
+            data = "$URI_PREFIX${Extras.DESTINATION_POLYRHYTHMS}".toUri()
             putExtra(Extras.DESTINATION, Extras.DESTINATION_POLYRHYTHMS)
         }
     }
@@ -63,8 +66,13 @@ class IntentFactory(private val application: Application) {
     fun navigateMetronome(): Intent {
         return Intent(application, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
+            data = "$URI_PREFIX${Extras.DESTINATION_METRONOME}".toUri()
             putExtra(Extras.DESTINATION, Extras.DESTINATION_METRONOME)
         }
+    }
+
+    private companion object {
+        const val URI_PREFIX = "clicktrack:"
     }
 }
 
