@@ -71,7 +71,6 @@ import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import com.vsevolodganin.clicktrack.utils.time.toClockString
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.pluralStringResource
@@ -320,10 +319,8 @@ private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, 
             )
             TrainingEndingKind.BY_TIME -> Stepper(
                 value = settings.endingTime.toClockString(),
-                onDecrease = {
-                    viewModel.onEndingTimeChange((settings.endingTime - ENDING_TIME_STEP).coerceAtLeast(TrainingSettings.MIN_ENDING_TIME))
-                },
-                onIncrease = { viewModel.onEndingTimeChange(settings.endingTime + ENDING_TIME_STEP) },
+                onDecrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedDown().endingTime) },
+                onIncrease = { viewModel.onEndingTimeChange(settings.withEndingTimeSteppedUp().endingTime) },
                 decreaseDescription = stringResource(Res.string.training_shorter),
                 increaseDescription = stringResource(Res.string.training_longer),
                 canDecrease = settings.endingTime > TrainingSettings.MIN_ENDING_TIME,
@@ -373,7 +370,6 @@ private fun CreateButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-private val ENDING_TIME_STEP = 10.seconds
 private val STEPPER_VALUE_WIDTH = 54.dp
 
 @Preview

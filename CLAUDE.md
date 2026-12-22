@@ -134,7 +134,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 
 **Training screen.**
 - `TrainingSettings` holds the form, `TrainingValidState` is what's stored in preferences. The generated click track is part of the screen state, and the same cues are saved by "Create click track".
-- There's no control for speeding up or slowing down. When the training ends at a tempo, the direction follows from the start and end tempos. When it ends after a time, stepping the tempo change below 1 flips the direction.
+- There's no control for speeding up or slowing down. When the training ends at a tempo, the direction follows from the start and end tempos. When it ends after a time, stepping the tempo change below 1 flips the direction. The end time steps by 10 seconds, and by 1 second below 0:10, down to 1 second.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.

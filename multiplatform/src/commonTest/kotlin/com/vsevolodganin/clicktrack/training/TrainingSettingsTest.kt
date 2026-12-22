@@ -71,6 +71,33 @@ class TrainingSettingsTest {
     }
 
     @Test
+    fun `given times around ten seconds when stepping down then steps get finer and stop at one second`() {
+        val times = listOf(30.seconds, 15.seconds, 10.seconds, 2.seconds, 1.seconds)
+
+        val changed = times.map { settings.copy(endingTime = it).withEndingTimeSteppedDown().endingTime }
+
+        assertEquals(listOf(20.seconds, 10.seconds, 9.seconds, 1.seconds, 1.seconds), changed)
+    }
+
+    @Test
+    fun `given times around ten seconds when stepping up then steps get coarser from ten seconds`() {
+        val times = listOf(1.seconds, 9.seconds, 10.seconds, 30.seconds)
+
+        val changed = times.map { settings.copy(endingTime = it).withEndingTimeSteppedUp().endingTime }
+
+        assertEquals(listOf(2.seconds, 10.seconds, 20.seconds, 40.seconds), changed)
+    }
+
+    @Test
+    fun `given stored zero ending time when reading it then it becomes one second`() {
+        val stored = settings.copy(endingKind = TrainingEndingKind.BY_TIME, endingTime = 0.seconds).toValidState()
+
+        val read = stored.toSettings()
+
+        assertEquals(1.seconds, read.endingTime)
+    }
+
+    @Test
     fun `given bars when choosing other length types then typical lengths are used`() {
         val types = listOf(CueDuration.Type.BEATS, CueDuration.Type.TIME, CueDuration.Type.MEASURES)
 
