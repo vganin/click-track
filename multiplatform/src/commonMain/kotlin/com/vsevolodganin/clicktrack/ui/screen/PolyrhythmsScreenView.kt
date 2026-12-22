@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
@@ -186,36 +187,42 @@ private fun Layers(
     editorStates: PolyrhythmsEditorStates,
     scrollState: ScrollState,
 ) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        LayerControl(
-            value = polyrhythm.layer1,
-            onValueChange = viewModel::onLayer1Change,
-            color = MaterialTheme.colorScheme.primary,
-            decreaseDescription = stringResource(Res.string.polyrhythms_fewer_outer_beats),
-            increaseDescription = stringResource(Res.string.polyrhythms_more_outer_beats),
-            editorState = editorStates.layer1,
-            modifier = Modifier
-                .weight(1f)
-                .keepInViewWhileEditing(editorStates.layer1, scrollState),
-        )
-        Box(modifier = Modifier.height(with(LocalDensity.current) { LAYER_NUMBER_SIZE.toDp() }), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(Res.string.polyrhythms_against),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val buttonSize = if (maxWidth < NARROW_LAYERS_WIDTH) 44.dp else 56.dp
+
+        Row {
+            LayerControl(
+                value = polyrhythm.layer1,
+                onValueChange = viewModel::onLayer1Change,
+                color = MaterialTheme.colorScheme.primary,
+                decreaseDescription = stringResource(Res.string.polyrhythms_fewer_outer_beats),
+                increaseDescription = stringResource(Res.string.polyrhythms_more_outer_beats),
+                editorState = editorStates.layer1,
+                buttonSize = buttonSize,
+                modifier = Modifier
+                    .weight(1f)
+                    .keepInViewWhileEditing(editorStates.layer1, scrollState),
+            )
+            Box(modifier = Modifier.height(with(LocalDensity.current) { LAYER_NUMBER_SIZE.toDp() }), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(Res.string.polyrhythms_against),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            LayerControl(
+                value = polyrhythm.layer2,
+                onValueChange = viewModel::onLayer2Change,
+                color = MaterialTheme.colorScheme.onSurface,
+                decreaseDescription = stringResource(Res.string.polyrhythms_fewer_inner_beats),
+                increaseDescription = stringResource(Res.string.polyrhythms_more_inner_beats),
+                editorState = editorStates.layer2,
+                buttonSize = buttonSize,
+                modifier = Modifier
+                    .weight(1f)
+                    .keepInViewWhileEditing(editorStates.layer2, scrollState),
             )
         }
-        LayerControl(
-            value = polyrhythm.layer2,
-            onValueChange = viewModel::onLayer2Change,
-            color = MaterialTheme.colorScheme.onSurface,
-            decreaseDescription = stringResource(Res.string.polyrhythms_fewer_inner_beats),
-            increaseDescription = stringResource(Res.string.polyrhythms_more_inner_beats),
-            editorState = editorStates.layer2,
-            modifier = Modifier
-                .weight(1f)
-                .keepInViewWhileEditing(editorStates.layer2, scrollState),
-        )
     }
 }
 
@@ -227,6 +234,7 @@ private fun LayerControl(
     decreaseDescription: String,
     increaseDescription: String,
     editorState: NumberEditorState,
+    buttonSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val range = TwoLayerPolyrhythm.VALID_LAYER_RANGE
@@ -247,7 +255,7 @@ private fun LayerControl(
         ),
         canDecrease = value > range.first,
         canIncrease = value < range.last,
-        buttonSize = 56.dp,
+        buttonSize = buttonSize,
         spacing = 8.dp,
         isNumberOnTop = true,
         modifier = modifier,
@@ -313,6 +321,7 @@ private fun playPhase(progress: PlayProgress?, totalDuration: Duration): State<F
 }
 
 private val LAYER_NUMBER_SIZE = 72.sp
+private val NARROW_LAYERS_WIDTH = 320.dp
 private val MIN_PORTRAIT_CONTENT_HEIGHT = 440.dp
 
 @Preview
