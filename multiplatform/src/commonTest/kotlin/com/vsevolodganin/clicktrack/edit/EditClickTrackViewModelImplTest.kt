@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.edit
 
 import com.vsevolodganin.clicktrack.ScreenConfiguration
+import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
@@ -13,6 +14,7 @@ import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
@@ -30,20 +32,27 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
     private fun viewModel(
         context: TestComponentContext = componentContext,
-        id: ClickTrackId.Database = this.id,
+        id: ClickTrackId.Database? = this.id,
         navigation: RecordingScreenNavigation = RecordingScreenNavigation(),
     ) = EditClickTrackViewModelImpl(
         componentContext = context.context,
         config = ScreenConfiguration.EditClickTrack(id),
         navigation = navigation.navigation,
         clickTrackRepository = repository,
+        newClickTrackNameSuggester = NewClickTrackNameSuggester(repository),
+        stringResolver = TestStringResolver(),
     )
 
-    private suspend fun loadedViewModel(id: ClickTrackId.Database = this.id) = viewModel(id = id).also {
+    private suspend fun loadedViewModel(
+        id: ClickTrackId.Database? = this.id,
+        navigation: RecordingScreenNavigation = RecordingScreenNavigation(),
+    ) = viewModel(id = id, navigation = navigation).also {
         it.state.awaitValue { state -> state != null }
     }
 
     private suspend fun storedClickTrack(id: ClickTrackId.Database = this.id) = repository.getById(id).first()!!.value
+
+    private val EditClickTrackViewModel.clickTrack get() = state.value!!.toClickTrack()
 
     private val EditClickTrackViewModel.cueNames get() = state.value!!.cues.map { it.cue.name }
 
@@ -69,9 +78,9 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given edit screen when back is clicked then screen is popped`() {
+    fun `given unchanged click track when back is clicked then screen is popped`() = runTest {
         val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.EditClickTrack(id)))
-        val viewModel = viewModel(navigation = navigation)
+        val viewModel = loadedViewModel(navigation = navigation)
 
         viewModel.onBackClick()
 
@@ -79,9 +88,9 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given edit screen opened from list when done is clicked then play screen replaces it`() {
+    fun `given edit screen opened from list when done is clicked then play screen replaces it`() = runTest {
         val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.EditClickTrack(id)))
-        val viewModel = viewModel(navigation = navigation)
+        val viewModel = loadedViewModel(navigation = navigation)
 
         viewModel.onDoneClick()
 
@@ -89,11 +98,11 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given edit screen opened from play screen when done is clicked then play screen is shown once`() {
+    fun `given edit screen opened from play screen when done is clicked then play screen is shown once`() = runTest {
         val navigation = RecordingScreenNavigation(
             listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(id), ScreenConfiguration.EditClickTrack(id)),
         )
-        val viewModel = viewModel(navigation = navigation)
+        val viewModel = loadedViewModel(navigation = navigation)
 
         viewModel.onDoneClick()
 
@@ -101,7 +110,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given loaded click track when changing its options then they are stored`() = runTest {
+    fun `given loaded click track when changing its options then they are applied`() = runTest {
         val viewModel = loadedViewModel()
 
         viewModel.onNameChange(" Renamed ")
@@ -109,11 +118,11 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(-7))
 
         val expected = clickTrack.copy(name = "Renamed", loop = true, tempoOffset = BeatsPerMinuteOffset(-7))
-        assertEquals(expected, storedClickTrack())
+        assertEquals(expected, viewModel.clickTrack)
     }
 
     @Test
-    fun `given loaded click track when changing cue then it is stored`() = runTest {
+    fun `given loaded click track when changing cue then it is applied`() = runTest {
         val viewModel = loadedViewModel()
         val cueId = viewModel.cueId(1)
 
@@ -130,7 +139,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
             duration = CueDuration.Measures(8),
             pattern = NotePattern.STRAIGHT_X4,
         )
-        assertEquals(listOf(clickTrack.cues[0], expected), storedClickTrack().cues)
+        assertEquals(listOf(clickTrack.cues[0], expected), viewModel.clickTrack.cues)
     }
 
     @Test
@@ -141,7 +150,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onCueDurationTypeChange(cueId, CueDuration.Type.BEATS)
 
-        assertEquals(CueDuration.Beats(12), storedClickTrack().cues[0].duration)
+        assertEquals(CueDuration.Beats(12), viewModel.clickTrack.cues[0].duration)
     }
 
     @Test
@@ -151,7 +160,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onAddCueClick()
 
-        assertEquals(DefaultCue.copy(bpm = 90.bpm), storedClickTrack().cues.last())
+        assertEquals(DefaultCue.copy(bpm = 90.bpm), viewModel.clickTrack.cues.last())
         assertEquals(2, viewModel.state.value!!.selectedCueIndex)
     }
 
@@ -162,7 +171,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onAddCueClick()
 
-        assertEquals(listOf(DefaultCue), storedClickTrack(emptyId).cues)
+        assertEquals(listOf(DefaultCue), viewModel.clickTrack.cues)
     }
 
     @Test
@@ -171,7 +180,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onCueDuplicate(viewModel.cueId(0))
 
-        assertEquals(listOf<String?>("First", "First", "Second"), storedClickTrack().cues.map { it.name })
+        assertEquals(listOf<String?>("First", "First", "Second"), viewModel.clickTrack.cues.map { it.name })
         assertEquals(1, viewModel.state.value!!.selectedCueIndex)
     }
 
@@ -182,7 +191,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onCueRemove(viewModel.cueId(1))
 
-        assertEquals(listOf(clickTrack.cues[0]), storedClickTrack().cues)
+        assertEquals(listOf(clickTrack.cues[0]), viewModel.clickTrack.cues)
         assertEquals(0, viewModel.state.value!!.selectedCueIndex)
         assertEquals(RemovedCue(name = "Second", index = 1), viewModel.removedCue.value)
     }
@@ -216,13 +225,13 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onUndoClick()
 
-        assertEquals(clickTrack, storedClickTrack())
+        assertEquals(clickTrack, viewModel.clickTrack)
         assertNull(viewModel.removedCue.value)
         assertEquals(false, viewModel.canUndo.value)
     }
 
     @Test
-    fun `given several changes when undoing all then original click track is stored`() = runTest {
+    fun `given several changes when undoing all then original click track is back`() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onNameChange("Renamed")
         viewModel.onToggleLoop()
@@ -232,7 +241,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         while (viewModel.canUndo.value) viewModel.onUndoClick()
 
-        assertEquals(clickTrack, storedClickTrack())
+        assertEquals(clickTrack, viewModel.clickTrack)
     }
 
     @Test
@@ -246,14 +255,14 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given selected cue when moving it then order is stored and selection follows`() = runTest {
+    fun `given selected cue when moving it then order changes and selection follows`() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onCueSelect(viewModel.cueId(1))
 
         viewModel.onItemMove(1, 0)
         viewModel.onItemMoveFinished()
 
-        assertEquals(listOf<String?>("Second", "First"), storedClickTrack().cues.map { it.name })
+        assertEquals(listOf<String?>("Second", "First"), viewModel.clickTrack.cues.map { it.name })
         assertEquals(0, viewModel.state.value!!.selectedCueIndex)
     }
 
@@ -266,4 +275,138 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(viewModel.state.value, recreated.state.value)
     }
+
+    @Test
+    fun `given changed click track when nothing is saved yet then stored one stays the same`() = runTest {
+        val viewModel = loadedViewModel()
+
+        viewModel.onNameChange("Renamed")
+
+        assertEquals(clickTrack, storedClickTrack())
+    }
+
+    @Test
+    fun `given changed click track when done is clicked then it is stored`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onNameChange("Renamed")
+
+        viewModel.onDoneClick()
+
+        assertEquals(clickTrack.copy(name = "Renamed"), storedClickTrack())
+    }
+
+    @Test
+    fun `given changed click track when going back with system button then confirmation is shown`() = runTest {
+        val navigation = RecordingScreenNavigation(editStack())
+        val viewModel = loadedViewModel(navigation = navigation)
+        viewModel.onNameChange("Renamed")
+
+        componentContext.backDispatcher.back()
+
+        assertEquals(true, viewModel.isLeaveConfirmationShown.value)
+        assertEquals(editStack(), navigation.stack)
+    }
+
+    @Test
+    fun `given change that was undone when back is clicked then screen is popped`() = runTest {
+        val navigation = RecordingScreenNavigation(editStack())
+        val viewModel = loadedViewModel(navigation = navigation)
+        viewModel.onNameChange("Renamed")
+        viewModel.onUndoClick()
+
+        viewModel.onBackClick()
+
+        assertEquals(editStack().dropLast(1), navigation.stack)
+    }
+
+    @Test
+    fun `given leave confirmation when saving then click track is stored and screen is popped`() = runTest {
+        val navigation = RecordingScreenNavigation(editStack())
+        val viewModel = loadedViewModel(navigation = navigation)
+        viewModel.onNameChange("Renamed")
+        viewModel.onBackClick()
+
+        viewModel.onLeaveSave()
+
+        assertEquals(clickTrack.copy(name = "Renamed"), storedClickTrack())
+        assertEquals(editStack().dropLast(1), navigation.stack)
+    }
+
+    @Test
+    fun `given leave confirmation when discarding then click track stays the same and screen is popped`() = runTest {
+        val navigation = RecordingScreenNavigation(editStack())
+        val viewModel = loadedViewModel(navigation = navigation)
+        viewModel.onNameChange("Renamed")
+        viewModel.onBackClick()
+
+        viewModel.onLeaveDiscard()
+
+        assertEquals(clickTrack, storedClickTrack())
+        assertEquals(editStack().dropLast(1), navigation.stack)
+    }
+
+    @Test
+    fun `given leave confirmation when cancelling then editing continues`() = runTest {
+        val navigation = RecordingScreenNavigation(editStack())
+        val viewModel = loadedViewModel(navigation = navigation)
+        viewModel.onNameChange("Renamed")
+        viewModel.onBackClick()
+
+        viewModel.onLeaveCancel()
+
+        assertEquals(false, viewModel.isLeaveConfirmationShown.value)
+        assertEquals("Renamed", viewModel.clickTrack.name)
+        assertEquals(editStack(), navigation.stack)
+    }
+
+    @Test
+    fun `given new click track when going back without changes then nothing is stored`() = runTest {
+        val navigation = RecordingScreenNavigation(editStack(id = null))
+        val viewModel = loadedViewModel(id = null, navigation = navigation)
+
+        viewModel.onBackClick()
+
+        assertEquals(listOf("Track"), repository.getAllNames())
+        assertEquals(editStack().dropLast(1), navigation.stack)
+    }
+
+    @Test
+    fun `given new click track when done is clicked twice then it is stored once and opened`() = runTest {
+        val navigation = RecordingScreenNavigation(editStack(id = null))
+        val viewModel = loadedViewModel(id = null, navigation = navigation)
+
+        viewModel.onDoneClick()
+        viewModel.onDoneClick()
+
+        val created = repository.getAll().first().last()
+        assertEquals(listOf("Track", "general_unnamed_click_track_template 1"), repository.getAllNames())
+        assertEquals(viewModel.clickTrack, created.value)
+        assertEquals(true, created.value.loop)
+        assertEquals(listOf(DefaultCue), created.value.cues)
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(created.id)), navigation.stack)
+    }
+
+    @Test
+    fun `given unsaved changes when recreating view model then going back still asks`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onNameChange("Renamed")
+        val recreated = viewModel(componentContext.recreate())
+
+        recreated.onBackClick()
+
+        assertEquals(true, recreated.isLeaveConfirmationShown.value)
+    }
+
+    @Test
+    fun `given unchanged click track when recreating view model then going back does not ask`() = runTest {
+        loadedViewModel()
+        val recreated = viewModel(componentContext.recreate())
+
+        recreated.onBackClick()
+
+        assertEquals(false, recreated.isLeaveConfirmationShown.value)
+    }
+
+    private fun editStack(id: ClickTrackId.Database? = this.id) =
+        listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.EditClickTrack(id))
 }
