@@ -110,6 +110,11 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Remove click tracks through `ClickTrackRemover`, never straight through the repository. It keeps the last removed row so that the list can offer Undo, and restoring reuses the id and ordinal, so the click track returns to its place. Stop playback yourself before removing: `Player` doesn't end when its click track disappears.
 - `rememberCurrentCueIndex` recomposes only when the cue changes. Shift the progress with `PlayProgress.since(startOfCue(index))` before passing it to `BeatIndicator`, which counts beats from zero.
 
+**Play screen.**
+- `Player` can't be paused at a position it hasn't played, so seeking while nothing sounds only changes `seekPosition` in `PlayClickTrackViewModelImpl`. The screen shows it as paused there, and Play starts from it. It's dropped as soon as the click track sounds again.
+- `Playback` in `PlayClickTrackScreenView` updates one position state per frame and derives everything else (cue, bar, bars left) from it, so texts recompose only when they change.
+- `ClickTrack.barsAt` rounds a partial last bar up. The next cue row turns inverted in the last bar before a change.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

@@ -1,68 +1,138 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.bpm_value
+import clicktrack.multiplatform.generated.resources.edit_click_track_loop
 import clicktrack.multiplatform.generated.resources.general_cancel
-import clicktrack.multiplatform.generated.resources.general_ok
-import clicktrack.multiplatform.generated.resources.play_click_track_delete_confirmation
+import clicktrack.multiplatform.generated.resources.general_pause
+import clicktrack.multiplatform.generated.resources.general_play
+import clicktrack.multiplatform.generated.resources.general_stop
+import clicktrack.multiplatform.generated.resources.metronome_bpm_label
+import clicktrack.multiplatform.generated.resources.metronome_subdivision
+import clicktrack.multiplatform.generated.resources.play_click_track_bar_position
+import clicktrack.multiplatform.generated.resources.play_click_track_cue_position
+import clicktrack.multiplatform.generated.resources.play_click_track_delete
+import clicktrack.multiplatform.generated.resources.play_click_track_delete_description
+import clicktrack.multiplatform.generated.resources.play_click_track_edit
+import clicktrack.multiplatform.generated.resources.play_click_track_end
 import clicktrack.multiplatform.generated.resources.play_click_track_export_to_audio_file
-import clicktrack.multiplatform.generated.resources.play_click_track_play_tracking_mode
+import clicktrack.multiplatform.generated.resources.play_click_track_export_to_audio_file_description
+import clicktrack.multiplatform.generated.resources.play_click_track_more
+import clicktrack.multiplatform.generated.resources.play_click_track_next
+import clicktrack.multiplatform.generated.resources.play_click_track_next_bar
+import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
+import clicktrack.multiplatform.generated.resources.play_click_track_next_in_bars
+import clicktrack.multiplatform.generated.resources.play_click_track_position
+import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
 import clicktrack.multiplatform.generated.resources.play_click_track_started_export
+import com.vsevolodganin.clicktrack.metronome.tempoMarking
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.CueBars
 import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.barsAt
+import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.play.PlayClickTrackState
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModel
-import com.vsevolodganin.clicktrack.play.isPaused
-import com.vsevolodganin.clicktrack.play.isPlaying
-import com.vsevolodganin.clicktrack.ui.piece.Checkbox
-import com.vsevolodganin.clicktrack.ui.piece.ClickTrackView
+import com.vsevolodganin.clicktrack.play.isSounding
+import com.vsevolodganin.clicktrack.ui.piece.BarRing
+import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
+import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
-import com.vsevolodganin.clicktrack.ui.piece.PlayButtons
+import com.vsevolodganin.clicktrack.ui.piece.OptionRow
+import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
+import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
+import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
-import com.vsevolodganin.clicktrack.utils.compose.copy
+import com.vsevolodganin.clicktrack.ui.theme.controlContainer
+import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
+import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
+import com.vsevolodganin.clicktrack.utils.time.toClockString
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -73,44 +143,386 @@ fun PlayClickTrackScreenView(viewModel: PlayClickTrackViewModel, modifier: Modif
     Scaffold(
         topBar = { TopBar(viewModel, state ?: return@Scaffold, snackbarHostState) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButtonPosition = FabPosition.Center,
-        floatingActionButton = { BottomBar(viewModel, state ?: return@Scaffold) },
         modifier = modifier,
     ) { paddingValues ->
+        val currentState = state ?: return@Scaffold
+        if (currentState.clickTrack.value.cues.isEmpty()) return@Scaffold
+
+        if (currentState.isSounding) {
+            KeepScreenOn()
+        }
+
         Content(
             viewModel = viewModel,
-            state = state ?: return@Scaffold,
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(paddingValues.copy(bottom = 0.dp)),
+            state = currentState,
+            modifier = Modifier.padding(paddingValues),
         )
     }
 }
 
 @Composable
-private fun Content(
+private fun Content(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, modifier: Modifier = Modifier) {
+    val playback = rememberPlayback(state.clickTrack.value, state.playProgress)
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        when {
+            isSystemInLandscape() -> LandscapeContent(viewModel, state, playback)
+            maxHeight < 620.dp -> PortraitContent(viewModel, state, playback, beatsHeight = 64.dp, ringSize = 160.dp)
+            maxHeight < 680.dp -> PortraitContent(viewModel, state, playback, beatsHeight = 72.dp, ringSize = 208.dp)
+            else -> PortraitContent(viewModel, state, playback, beatsHeight = 112.dp, ringSize = 208.dp)
+        }
+    }
+}
+
+@Composable
+private fun PortraitContent(
     viewModel: PlayClickTrackViewModel,
     state: PlayClickTrackState,
-    modifier: Modifier,
+    playback: Playback,
+    beatsHeight: Dp,
+    ringSize: Dp,
 ) {
-    ClickTrackView(
-        clickTrack = state.clickTrack.value,
-        playTrackingMode = state.playTrackingMode,
-        drawTextMarks = true,
-        progress = state.playProgress,
-        progressDragAndDropEnabled = true,
-        onProgressDragStart = viewModel::onProgressDragStart,
-        onProgressDrop = viewModel::onProgressDrop,
-        viewportPanEnabled = true,
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Beats(playback = playback, modifier = Modifier.height(beatsHeight))
+        Spacer(modifier = Modifier.weight(1f))
+        CurrentCue(playback)
+        Spacer(modifier = Modifier.weight(1f))
+        NextCue(playback)
+        Spacer(modifier = Modifier.height(16.dp))
+        PositionStrip(playback = playback, onSeek = viewModel::onSeek, stripHeight = 56.dp)
+        Spacer(modifier = Modifier.weight(1f))
+        Controls(viewModel = viewModel, state = state, playback = playback, ringSize = ringSize)
+        BarPosition(playback = playback, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun LandscapeContent(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, playback: Playback) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Beats(playback = playback, modifier = Modifier.height(64.dp))
+            CurrentCue(playback)
+            NextCue(playback)
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Controls(viewModel = viewModel, state = state, playback = playback, ringSize = 208.dp)
+            PositionStrip(playback = playback, onSeek = viewModel::onSeek, stripHeight = 40.dp)
+        }
+    }
+}
+
+@Composable
+private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
+    val clickTrack = playback.clickTrack
+    val cueIndex = playback.cueIndex.value
+    val cue = clickTrack.cues[cueIndex]
+
+    BeatIndicator(
+        bpm = cue.bpm + clickTrack.tempoOffset,
+        timeSignature = cue.timeSignature,
+        pattern = cue.pattern,
+        accents = cue.accents.orEmpty(),
+        progress = remember(clickTrack, playback.progress, cueIndex) { playback.progress?.since(clickTrack.startOfCue(cueIndex)) },
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun CurrentCue(playback: Playback) {
+    val clickTrack = playback.clickTrack
+    val cueIndex = playback.cueIndex.value
+    val bpm = clickTrack.cues[cueIndex].bpm + clickTrack.tempoOffset
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = clickTrack.cueDisplayName(cueIndex),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = bpm.value.toString(),
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontSize = 88.sp,
+                lineHeight = 88.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+            ),
+        )
+        Text(
+            text = "${stringResource(Res.string.metronome_bpm_label)} · ${bpm.tempoMarking.displayName}",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NextCue(playback: Playback) {
+    val colors = MaterialTheme.colorScheme
+    val clickTrack = playback.clickTrack
+    val cueIndex = playback.cueIndex.value
+    val nextIndex = clickTrack.nextCueIndex(cueIndex)
+    val barsLeft = playback.barsLeft.value
+    val isSoon = nextIndex != null && playback.progress != null && barsLeft == 1
+
+    val containerColor by animateColorAsState(if (isSoon) colors.inverseSurface else colors.surfaceContainerHigh)
+    val contentColor by animateColorAsState(if (isSoon) colors.inverseOnSurface else colors.onSurface)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(52.dp)
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = when {
+                    nextIndex == null || playback.progress == null -> stringResource(Res.string.play_click_track_next)
+                    isSoon -> stringResource(Res.string.play_click_track_next_bar)
+                    else -> pluralStringResource(Res.plurals.play_click_track_next_in_bars, barsLeft, barsLeft)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isSoon) contentColor else colors.onSurfaceVariant,
+            )
+            Text(
+                text = if (nextIndex == null) stringResource(Res.string.play_click_track_end) else clickTrack.cueDisplayName(nextIndex),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (nextIndex != null) {
+                NextCueChanges(clickTrack = clickTrack, cueIndex = cueIndex, nextIndex = nextIndex)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int) {
+    val cue = clickTrack.cues[cueIndex]
+    val next = clickTrack.cues[nextIndex]
+    val isPatternChanged = next.pattern != cue.pattern
+    val bpm = next.bpm + clickTrack.tempoOffset
+    val timeSignature = next.timeSignature
+
+    val changes = listOfNotNull(
+        stringResource(Res.string.bpm_value, bpm.value).takeIf { !isPatternChanged || next.bpm != cue.bpm },
+        "${timeSignature.noteCount}/${timeSignature.noteValue}".takeIf { !isPatternChanged || timeSignature != cue.timeSignature },
+    )
+    if (changes.isNotEmpty()) {
+        Text(text = changes.joinToString(), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+    }
+
+    val icon = if (isPatternChanged) subdivisionIcon(next.pattern, timeSignature) else null
+    if (icon != null) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = stringResource(Res.string.metronome_subdivision),
+            modifier = Modifier.size(width = 56.dp, height = 28.dp),
+        )
+    }
+}
+
+@Composable
+private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripHeight: Dp) {
+    val clickTrack = playback.clickTrack
+    val duration = clickTrack.durationInTime
+    val currentOnSeek by rememberUpdatedState(onSeek)
+    var dragged by remember(clickTrack) { mutableStateOf<Duration?>(null) }
+    val shownPosition by remember(playback) { derivedStateOf { dragged ?: playback.position.value } }
+    val shownSeconds by remember(playback) { derivedStateOf { shownPosition.inWholeSeconds } }
+    val shownCueIndex by remember(playback) { derivedStateOf { clickTrack.cueAt(shownPosition)?.index ?: 0 } }
+    val description = stringResource(Res.string.play_click_track_position)
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        CueStrip(
+            clickTrack = clickTrack,
+            progress = dragged?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
+            isPlayheadVisible = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(stripHeight)
+                .semantics {
+                    contentDescription = description
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = if (duration > Duration.ZERO) (playback.position.value / duration).toFloat().coerceIn(0f, 1f) else 0f,
+                        range = 0f..1f,
+                    )
+                    setProgress {
+                        currentOnSeek(duration * it.toDouble())
+                        true
+                    }
+                }
+                .pointerInput(clickTrack) {
+                    fun positionAt(x: Float) = duration * (x / size.width).toDouble().coerceIn(0.0, MAX_SEEK_FRACTION)
+
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        dragged = positionAt(down.position.x)
+                        down.consume()
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            if (change == null) {
+                                dragged = null
+                                break
+                            }
+                            dragged = positionAt(change.position.x)
+                            if (change.changedToUpIgnoreConsumed()) {
+                                dragged?.let(currentOnSeek)
+                                dragged = null
+                                break
+                            }
+                            if (change.positionChange().x != 0f) change.consume()
+                        }
+                    }
+                },
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val texts = listOf(
+                shownSeconds.seconds.toClockString(),
+                stringResource(Res.string.play_click_track_cue_position, shownCueIndex + 1, clickTrack.cues.size),
+                duration.toClockString(),
+            )
+            for (text in texts) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, playback: Playback, ringSize: Dp) {
+    val playDescription = stringResource(if (state.isSounding) Res.string.general_pause else Res.string.general_play)
+
+    Row(
+        modifier = Modifier
+            .widthIn(max = 368.dp)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            ControlButton(
+                icon = Icons.Default.Stop,
+                description = stringResource(Res.string.general_stop),
+                onClick = viewModel::onStop,
+                enabled = state.playProgress != null,
+            )
+            ControlButton(
+                icon = Icons.Default.SkipPrevious,
+                description = stringResource(Res.string.play_click_track_previous_cue),
+                onClick = viewModel::onPreviousCue,
+            )
+        }
+
+        Box(contentAlignment = Alignment.Center) {
+            BarRing(
+                bars = { playback.bars.value },
+                isActive = playback.progress != null,
+                modifier = Modifier.size(ringSize),
+            )
+            LargeFloatingActionButton(
+                onClick = viewModel::onTogglePlay,
+                modifier = Modifier.semantics { contentDescription = playDescription },
+                shape = CircleShape,
+            ) {
+                PlayPauseIcon(isPlaying = state.isSounding, modifier = Modifier.size(40.dp))
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            LoopButton(isLooped = state.clickTrack.value.loop, onToggle = viewModel::onToggleLoop)
+            ControlButton(
+                icon = Icons.Default.SkipNext,
+                description = stringResource(Res.string.play_click_track_next_cue),
+                onClick = viewModel::onNextCue,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ControlButton(icon: ImageVector, description: String, onClick: () -> Unit, enabled: Boolean = true) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(56.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.controlContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Icon(imageVector = icon, contentDescription = description)
+    }
+}
+
+@Composable
+private fun LoopButton(isLooped: Boolean, onToggle: () -> Unit) {
+    FilledIconToggleButton(
+        checked = isLooped,
+        onCheckedChange = { onToggle() },
+        modifier = Modifier.size(56.dp),
+        colors = IconButtonDefaults.filledIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.controlContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            checkedContainerColor = MaterialTheme.colorScheme.inverseSurface,
+            checkedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        ),
+    ) {
+        Icon(imageVector = Icons.Default.Repeat, contentDescription = stringResource(Res.string.edit_click_track_loop))
+    }
+}
+
+@Composable
+private fun BarPosition(playback: Playback, modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(Res.string.play_click_track_bar_position, playback.currentBar.value, playback.barCount.value),
         modifier = modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
 @Composable
 private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, snackbarHostState: SnackbarHostState) {
+    val messageScope = rememberCoroutineScope()
+    var isMoreSheetOpened by rememberSaveable { mutableStateOf(false) }
+
     DarkTopAppBarWithBack(
         onBackClick = viewModel::onBackClick,
-        title = { Text(text = state.clickTrack.value.name) },
+        title = { Text(text = state.clickTrack.value.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         actions = {
             var editEnabled by remember { mutableStateOf(true) }
             IconButton(
@@ -120,133 +532,131 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
                 },
                 enabled = editEnabled,
             ) {
-                Icon(imageVector = Icons.Default.Edit, contentDescription = null)
+                Icon(imageVector = Icons.Default.Edit, contentDescription = stringResource(Res.string.play_click_track_edit))
             }
 
-            var showDeleteConfirmation by remember { mutableStateOf(false) }
-
-            IconButton(onClick = { showDeleteConfirmation = true }) {
-                Icon(imageVector = Icons.Default.Delete, contentDescription = null)
-            }
-
-            OverflowMenu(viewModel, state, snackbarHostState)
-
-            if (showDeleteConfirmation) {
-                val dismiss: () -> Unit = remember {
-                    { showDeleteConfirmation = false }
-                }
-                AlertDialog(
-                    onDismissRequest = dismiss,
-                    text = {
-                        Text(text = stringResource(Res.string.play_click_track_delete_confirmation))
-                    },
-                    confirmButton = {
-                        TextButton(onClick = viewModel::onRemoveClick) {
-                            Text(text = stringResource(Res.string.general_ok).uppercase())
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = dismiss) {
-                            Text(text = stringResource(Res.string.general_cancel).uppercase())
-                        }
-                    },
-                )
+            IconButton(onClick = { isMoreSheetOpened = true }) {
+                Icon(imageVector = Icons.Default.MoreVert, contentDescription = stringResource(Res.string.play_click_track_more))
             }
         },
     )
-}
 
-@Composable
-private fun OverflowMenu(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, snackbarHostState: SnackbarHostState) {
-    val coroutineScope = rememberCoroutineScope()
-    var showDropdown by remember { mutableStateOf(false) }
-
-    IconButton(onClick = { showDropdown = !showDropdown }) {
-        Icon(imageVector = Icons.Default.MoreVert, contentDescription = null)
-    }
-
-    DropdownMenu(expanded = showDropdown, onDismissRequest = { showDropdown = false }) {
-        val startedExportMessage = stringResource(Res.string.play_click_track_started_export, state.clickTrack.value.name)
-        val cancelActionLabel = stringResource(Res.string.general_cancel)
-
-        DropdownMenuItem(
-            onClick = {
-                viewModel.onExportClick()
-                showDropdown = false
-                coroutineScope.launch {
-                    val snackbarResult = snackbarHostState.showSnackbar(
-                        message = startedExportMessage,
-                        duration = SnackbarDuration.Short,
-                        actionLabel = cancelActionLabel,
-                    )
-                    if (snackbarResult == SnackbarResult.ActionPerformed) {
-                        viewModel.onCancelExportClick()
-                    }
-                }
-            },
-            text = {
-                Text(stringResource(Res.string.play_click_track_export_to_audio_file))
-            },
+    if (isMoreSheetOpened) {
+        MoreSheet(
+            viewModel = viewModel,
+            clickTrackName = state.clickTrack.value.name,
+            snackbarHostState = snackbarHostState,
+            messageScope = messageScope,
+            onDismiss = { isMoreSheetOpened = false },
         )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BottomBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState) {
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        PlayButtons(
-            isPlaying = state.isPlaying,
-            isPaused = state.isPaused,
-            onTogglePlayStop = viewModel::onTogglePlayStop,
-            onTogglePlayPause = viewModel::onTogglePlayPause,
-            modifier = Modifier.align(Alignment.Center),
-        )
+private fun MoreSheet(
+    viewModel: PlayClickTrackViewModel,
+    clickTrackName: String,
+    snackbarHostState: SnackbarHostState,
+    messageScope: CoroutineScope,
+    onDismiss: () -> Unit,
+) {
+    val startedExportMessage = stringResource(Res.string.play_click_track_started_export, clickTrackName)
+    val cancelActionLabel = stringResource(Res.string.general_cancel)
 
-        Row(
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
             modifier = Modifier
-                .padding(8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = viewModel::onTogglePlayTrackingMode)
-                .padding(8.dp)
-                .align(Alignment.BottomStart),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Checkbox(checked = state.playTrackingMode, onCheckedChange = null)
-            Spacer(Modifier.width(8.dp))
-            Text(text = stringResource(Res.string.play_click_track_play_tracking_mode))
+            OptionRow(
+                icon = Icons.Default.FileUpload,
+                title = stringResource(Res.string.play_click_track_export_to_audio_file),
+                description = stringResource(Res.string.play_click_track_export_to_audio_file_description),
+                onClick = {
+                    onDismiss()
+                    viewModel.onExportClick()
+                    messageScope.launch {
+                        val result = snackbarHostState.showSnackbar(
+                            message = startedExportMessage,
+                            duration = SnackbarDuration.Short,
+                            actionLabel = cancelActionLabel,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.onCancelExportClick()
+                        }
+                    }
+                },
+            )
+            OptionRow(
+                icon = Icons.Default.Delete,
+                title = stringResource(Res.string.play_click_track_delete),
+                description = stringResource(Res.string.play_click_track_delete_description),
+                onClick = {
+                    onDismiss()
+                    viewModel.onRemoveClick()
+                },
+            )
         }
     }
 }
 
+private class Playback(val clickTrack: ClickTrack, val progress: PlayProgress?, val position: State<Duration>) {
+    private val cue = derivedStateOf { checkNotNull(clickTrack.cueAt(position.value)) }
+
+    val cueIndex: State<Int> = derivedStateOf { cue.value.index }
+    val bars: State<CueBars> = derivedStateOf { clickTrack.barsAt(cue.value) }
+    val currentBar: State<Int> = derivedStateOf { bars.value.current }
+    val barCount: State<Int> = derivedStateOf { bars.value.count }
+    val barsLeft: State<Int> = derivedStateOf { bars.value.left }
+}
+
+@Composable
+private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?): Playback {
+    val position = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition ?: Duration.ZERO) }
+
+    LaunchedEffect(clickTrack, progress) {
+        if (progress == null || progress.isPaused) return@LaunchedEffect
+        while (true) {
+            withFrameNanos { }
+            position.value = progress.realPosition
+        }
+    }
+
+    return remember(position) { Playback(clickTrack, progress, position) }
+}
+
+private val IDLE_PROGRESS = PlayProgress(position = Duration.ZERO, isPaused = true)
+private const val MAX_SEEK_FRACTION = 0.999
+
 @Preview
 @Composable
-fun PlayClickTrackScreenPreview() = ClickTrackTheme {
+fun PlayClickTrackScreenPreview(position: Duration = 1200.milliseconds) = ClickTrackTheme {
     PlayClickTrackScreenView(
         viewModel = object : PlayClickTrackViewModel {
             override val state: StateFlow<PlayClickTrackState?> = MutableStateFlow(
                 PlayClickTrackState(
                     clickTrack = PREVIEW_CLICK_TRACK_1,
-                    playProgress = PlayProgress(
-                        position = 4.seconds,
-                        isPaused = true,
-                    ),
-                    playTrackingMode = true,
+                    playProgress = PlayProgress(position = position, isPaused = true),
                 ),
             )
 
             override fun onBackClick() = Unit
 
-            override fun onTogglePlayStop() = Unit
+            override fun onTogglePlay() = Unit
 
-            override fun onTogglePlayPause() = Unit
+            override fun onStop() = Unit
 
-            override fun onTogglePlayTrackingMode() = Unit
+            override fun onSeek(position: Duration) = Unit
 
-            override fun onProgressDragStart() = Unit
+            override fun onPreviousCue() = Unit
 
-            override fun onProgressDrop(progress: Double) = Unit
+            override fun onNextCue() = Unit
+
+            override fun onToggleLoop() = Unit
 
             override fun onEditClick() = Unit
 

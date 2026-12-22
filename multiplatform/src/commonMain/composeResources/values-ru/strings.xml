@@ -8,6 +8,7 @@
     <string name="about_screen_title">О приложении</string>
     <string name="about_version">версия %1$s</string>
     <string name="bpm_input_suffix"> уд/мин</string>
+    <string name="bpm_value">%1$d уд/мин</string>
     <string name="click_track_list_add">Новый клик-трек</string>
     <string name="click_track_list_add_empty">Пустой</string>
     <string name="click_track_list_add_empty_description">Добавляйте части по одной</string>
@@ -76,9 +77,26 @@
     <string name="now_playing_cue">%1$s, %2$d уд/мин</string>
     <string name="now_playing_metronome">%1$d уд/мин, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d на %2$d</string>
-    <string name="play_click_track_delete_confirmation">Удалить этот клик-трек?</string>
+    <string name="play_click_track_bar_position">Такт %1$d из %2$d</string>
+    <string name="play_click_track_cue_position">Часть %1$d из %2$d</string>
+    <string name="play_click_track_delete">Удалить клик-трек</string>
+    <string name="play_click_track_delete_description">Это можно будет сразу отменить</string>
+    <string name="play_click_track_edit">Редактировать</string>
+    <string name="play_click_track_end">Конец трека</string>
     <string name="play_click_track_export_to_audio_file">Экспортировать в аудиофайл</string>
-    <string name="play_click_track_play_tracking_mode">Следовать за воспроизведением</string>
+    <string name="play_click_track_export_to_audio_file_description">Сохраняет весь трек в виде звука</string>
+    <string name="play_click_track_more">Ещё</string>
+    <string name="play_click_track_next">Затем</string>
+    <string name="play_click_track_next_bar">Следующий такт</string>
+    <string name="play_click_track_next_cue">Следующая часть</string>
+    <plurals name="play_click_track_next_in_bars">
+        <item quantity="one">Через %1$d такт</item>
+        <item quantity="few">Через %1$d такта</item>
+        <item quantity="many">Через %1$d тактов</item>
+        <item quantity="other">Через %1$d такта</item>
+    </plurals>
+    <string name="play_click_track_position">Место в клик-треке</string>
+    <string name="play_click_track_previous_cue">Предыдущая часть</string>
     <string name="play_click_track_started_export">Начат экспорт «%1$s»</string>
     <string name="player_service_notification_pause">ПАУЗА</string>
     <string name="player_service_notification_playing_now">Сейчас играет…</string>
