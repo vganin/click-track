@@ -118,6 +118,7 @@ private fun LengthEditor(
             editorState = editorState,
             format = duration.inputFormat,
             canDecrease = duration.steppedBy(-1) != duration,
+            canIncrease = duration.steppedBy(1) != duration,
         )
     }
 }

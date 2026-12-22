@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.training
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.EDITABLE_TIME_RANGE
 import com.vsevolodganin.clicktrack.model.bpm
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -43,8 +44,6 @@ data class TrainingSettings(
         )
     }
 
-    fun withEndingTimeSteppedBy(steps: Int) = copy(endingTime = (endingTime + steps.seconds).coerceAtLeast(MIN_ENDING_TIME))
-
     private fun withModeFollowingTempos() = when {
         endingKind == TrainingEndingKind.BY_TIME -> this
         endingTempo < startingTempo -> copy(mode = TrainingMode.DECREASE_TEMPO)
@@ -53,7 +52,6 @@ data class TrainingSettings(
 
     companion object {
         val TEMPO_CHANGE_RANGE = 1..99
-        val MIN_ENDING_TIME = 1.seconds
     }
 }
 
@@ -67,7 +65,7 @@ fun TrainingValidState.toSettings(): TrainingSettings {
     )
     return when (ending) {
         is TrainingValidState.Ending.ByTempo -> settings.withEndingTempo(ending.endingTempo)
-        is TrainingValidState.Ending.ByTime -> settings.copy(endingTime = ending.duration.coerceAtLeast(TrainingSettings.MIN_ENDING_TIME))
+        is TrainingValidState.Ending.ByTime -> settings.copy(endingTime = ending.duration.coerceIn(EDITABLE_TIME_RANGE))
     }
 }
 
