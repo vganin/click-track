@@ -46,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -56,13 +57,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -105,7 +108,9 @@ import com.vsevolodganin.clicktrack.model.CueBars
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.barsAt
 import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.cueStartNear
 import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.startOfBar
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.play.PlayClickTrackState
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModel
@@ -124,13 +129,17 @@ import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import com.vsevolodganin.clicktrack.utils.time.toClockString
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -233,7 +242,7 @@ private fun LandscapeContent(viewModel: PlayClickTrackViewModel, state: PlayClic
 @Composable
 private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
     val clickTrack = playback.clickTrack
-    val cueIndex = playback.cueIndex.value
+    val cueIndex = playback.playedCueIndex.value
     val cue = clickTrack.cues[cueIndex]
 
     BeatIndicator(
@@ -284,7 +293,7 @@ private fun NextCue(playback: Playback) {
     val cueIndex = playback.cueIndex.value
     val nextIndex = clickTrack.nextCueIndex(cueIndex)
     val barsLeft = playback.barsLeft.value
-    val isSoon = nextIndex != null && playback.progress != null && barsLeft == 1
+    val isSoon = nextIndex != null && playback.progress != null && !playback.isPreviewing && barsLeft == 1
 
     val containerColor by animateColorAsState(if (isSoon) colors.inverseSurface else colors.surfaceContainerHigh)
     val contentColor by animateColorAsState(if (isSoon) colors.inverseOnSurface else colors.onSurface)
@@ -356,7 +365,9 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
     val clickTrack = playback.clickTrack
     val duration = clickTrack.durationInTime
     val currentOnSeek by rememberUpdatedState(onSeek)
+    val hapticFeedback = LocalHapticFeedback.current
     var dragged by remember(clickTrack) { mutableStateOf<Duration?>(null) }
+    val heldPosition = dragged ?: playback.preview.position
     val shownPosition by remember(playback) { derivedStateOf { dragged ?: playback.position.value } }
     val shownSeconds by remember(playback) { derivedStateOf { shownPosition.inWholeSeconds } }
     val shownCueIndex by remember(playback) { derivedStateOf { clickTrack.cueAt(shownPosition)?.index ?: 0 } }
@@ -365,7 +376,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         CueStrip(
             clickTrack = clickTrack,
-            progress = dragged?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
+            progress = heldPosition?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
             isPlayheadVisible = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -383,24 +394,38 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                 }
                 .pointerInput(clickTrack) {
                     fun positionAt(x: Float) = duration * (x / size.width).toDouble().coerceIn(0.0, MAX_SEEK_FRACTION)
+                    fun durationOf(width: Dp) = duration * (width.toPx() / size.width).toDouble()
 
                     awaitEachGesture {
                         val down = awaitFirstDown()
-                        dragged = positionAt(down.position.x)
                         down.consume()
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                            if (change == null) {
-                                dragged = null
-                                break
+                        var snappedCue: Int? = null
+                        var isDragging = false
+
+                        fun moveTo(x: Float) {
+                            val position = positionAt(x)
+                            val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
+                            if (cueStart != null && cueStart != snappedCue) {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
-                            dragged = positionAt(change.position.x)
-                            if (change.changedToUpIgnoreConsumed()) {
-                                dragged?.let(currentOnSeek)
-                                dragged = null
-                                break
+                            snappedCue = cueStart
+                            dragged = cueStart?.let(clickTrack::startOfCue) ?: position
+                        }
+
+                        moveTo(down.position.x)
+                        try {
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                isDragging = isDragging || abs(change.position.x - down.position.x) > viewConfiguration.touchSlop
+                                if (isDragging) moveTo(change.position.x)
+                                change.consume()
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    dragged?.let(currentOnSeek)
+                                    break
+                                }
                             }
-                            if (change.positionChange().x != 0f) change.consume()
+                        } finally {
+                            dragged = null
                         }
                     }
                 },
@@ -425,6 +450,8 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
 @Composable
 private fun Controls(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, playback: Playback, ringSize: Dp) {
     val playDescription = stringResource(if (state.isSounding) Res.string.general_pause else Res.string.general_play)
+    var heldBar by remember(playback.clickTrack) { mutableStateOf<Int?>(null) }
+    var heldCueIndex by remember(playback.clickTrack) { mutableStateOf(0) }
 
     Row(
         modifier = Modifier
@@ -451,6 +478,22 @@ private fun Controls(viewModel: PlayClickTrackViewModel, state: PlayClickTrackSt
             BarRing(
                 bars = { playback.bars.value },
                 isActive = playback.progress != null,
+                heldBar = heldBar,
+                onHoldBar = { bar ->
+                    if (bar == null) {
+                        heldBar = null
+                        playback.preview.cancel()
+                    } else {
+                        if (heldBar == null) heldCueIndex = playback.cueIndex.value
+                        heldBar = bar
+                        playback.preview.hold(playback.clickTrack.startOfBar(heldCueIndex, bar))
+                    }
+                },
+                onBarSelect = { bar ->
+                    val cueIndex = if (heldBar == null) playback.cueIndex.value else heldCueIndex
+                    viewModel.onSeek(playback.clickTrack.startOfBar(cueIndex, bar))
+                    playback.preview.release()
+                },
                 modifier = Modifier.size(ringSize),
             )
             LargeFloatingActionButton(
@@ -458,7 +501,15 @@ private fun Controls(viewModel: PlayClickTrackViewModel, state: PlayClickTrackSt
                 modifier = Modifier.semantics { contentDescription = playDescription },
                 shape = CircleShape,
             ) {
-                PlayPauseIcon(isPlaying = state.isSounding, modifier = Modifier.size(40.dp))
+                val shownBar = heldBar
+                if (shownBar == null) {
+                    PlayPauseIcon(isPlaying = state.isSounding, modifier = Modifier.size(40.dp))
+                } else {
+                    Text(
+                        text = (shownBar + 1).toString(),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                    )
+                }
             }
         }
 
@@ -604,9 +655,44 @@ private fun MoreSheet(
     }
 }
 
-private class Playback(val clickTrack: ClickTrack, val progress: PlayProgress?, val position: State<Duration>) {
+@Stable
+private class SeekPreview {
+    var position by mutableStateOf<Duration?>(null)
+        private set
+    var isReleased by mutableStateOf(false)
+        private set
+
+    fun hold(position: Duration) {
+        this.position = position
+        isReleased = false
+    }
+
+    fun release() {
+        isReleased = true
+    }
+
+    fun cancel() {
+        if (!isReleased) position = null
+    }
+
+    fun clear() {
+        position = null
+        isReleased = false
+    }
+}
+
+private class Playback(
+    val clickTrack: ClickTrack,
+    val progress: PlayProgress?,
+    val preview: SeekPreview,
+    playedPosition: State<Duration>,
+) {
+    val position: State<Duration> = derivedStateOf { preview.position ?: playedPosition.value }
+    val isPreviewing: Boolean by derivedStateOf { preview.position != null }
+
     private val cue = derivedStateOf { checkNotNull(clickTrack.cueAt(position.value)) }
 
+    val playedCueIndex: State<Int> = derivedStateOf { checkNotNull(clickTrack.cueAt(playedPosition.value)).index }
     val cueIndex: State<Int> = derivedStateOf { cue.value.index }
     val bars: State<CueBars> = derivedStateOf { clickTrack.barsAt(cue.value) }
     val currentBar: State<Int> = derivedStateOf { bars.value.current }
@@ -616,21 +702,33 @@ private class Playback(val clickTrack: ClickTrack, val progress: PlayProgress?, 
 
 @Composable
 private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?): Playback {
-    val position = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition ?: Duration.ZERO) }
+    val playedPosition = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition ?: Duration.ZERO) }
+    val preview = remember(clickTrack) { SeekPreview() }
+    val currentProgress = rememberUpdatedState(progress)
 
     LaunchedEffect(clickTrack, progress) {
         if (progress == null || progress.isPaused) return@LaunchedEffect
         while (true) {
             withFrameNanos { }
-            position.value = progress.realPosition
+            playedPosition.value = progress.realPosition
         }
     }
 
-    return remember(position) { Playback(clickTrack, progress, position) }
+    LaunchedEffect(preview, preview.isReleased) {
+        if (!preview.isReleased) return@LaunchedEffect
+        withTimeoutOrNull(SEEK_TIMEOUT) {
+            snapshotFlow { currentProgress.value }.drop(1).first()
+        }
+        preview.clear()
+    }
+
+    return remember(playedPosition, preview) { Playback(clickTrack, progress, preview, playedPosition) }
 }
 
 private val IDLE_PROGRESS = PlayProgress(position = Duration.ZERO, isPaused = true)
 private const val MAX_SEEK_FRACTION = 0.999
+private val CUE_SNAP_DISTANCE = 16.dp
+private val SEEK_TIMEOUT = 500.milliseconds
 
 @Preview
 @Composable

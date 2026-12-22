@@ -12,7 +12,7 @@ sealed interface ScreenConfiguration {
     data class PlayClickTrack(val id: ClickTrackId.Database) : ScreenConfiguration
 
     @Serializable
-    data class EditClickTrack(val id: ClickTrackId.Database) : ScreenConfiguration
+    data class EditClickTrack(val id: ClickTrackId.Database?) : ScreenConfiguration
 
     @Serializable
     object Metronome : ScreenConfiguration

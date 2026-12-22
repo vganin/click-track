@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,6 +47,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -63,6 +65,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,11 +80,14 @@ import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_al
 import clicktrack.multiplatform.generated.resources.edit_click_track_delete_cue
 import clicktrack.multiplatform.generated.resources.edit_click_track_duplicate_cue
 import clicktrack.multiplatform.generated.resources.edit_click_track_increase_all_tempos
+import clicktrack.multiplatform.generated.resources.edit_click_track_leave_description
+import clicktrack.multiplatform.generated.resources.edit_click_track_leave_discard
+import clicktrack.multiplatform.generated.resources.edit_click_track_leave_title
 import clicktrack.multiplatform.generated.resources.edit_click_track_loop
 import clicktrack.multiplatform.generated.resources.edit_click_track_screen_title
 import clicktrack.multiplatform.generated.resources.edit_click_track_title_hint
 import clicktrack.multiplatform.generated.resources.edit_click_track_undo
-import clicktrack.multiplatform.generated.resources.general_done
+import clicktrack.multiplatform.generated.resources.general_save
 import clicktrack.multiplatform.generated.resources.general_undo
 import clicktrack.multiplatform.generated.resources.play_click_track_cue_position
 import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
@@ -139,6 +145,31 @@ fun EditClickTrackScreenView(viewModel: EditClickTrackViewModel, modifier: Modif
     }
 
     RemovedMessage(viewModel, snackbarHostState)
+    LeaveConfirmation(viewModel)
+}
+
+@Composable
+private fun LeaveConfirmation(viewModel: EditClickTrackViewModel) {
+    val isShown by viewModel.isLeaveConfirmationShown.collectAsState()
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(isShown) {
+        if (isShown) focusManager.clearFocus()
+    }
+
+    if (isShown) {
+        AlertDialog(
+            onDismissRequest = viewModel::onLeaveCancel,
+            title = { Text(stringResource(Res.string.edit_click_track_leave_title)) },
+            text = { Text(stringResource(Res.string.edit_click_track_leave_description)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::onLeaveSave) { Text(stringResource(Res.string.general_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::onLeaveDiscard) { Text(stringResource(Res.string.edit_click_track_leave_discard)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -149,7 +180,7 @@ private fun TopBar(viewModel: EditClickTrackViewModel) {
         actions = {
             UndoButton(viewModel)
             IconButton(onClick = viewModel::onDoneClick) {
-                Icon(imageVector = Icons.Default.Check, contentDescription = stringResource(Res.string.general_done))
+                Icon(imageVector = Icons.Default.Check, contentDescription = stringResource(Res.string.general_save))
             }
         },
     )
@@ -630,9 +661,17 @@ private fun previewViewModel(): EditClickTrackViewModel = object : EditClickTrac
 
     override val removedCue: StateFlow<RemovedCue?> = MutableStateFlow(null)
 
+    override val isLeaveConfirmationShown: StateFlow<Boolean> = MutableStateFlow(false)
+
     override fun onBackClick() = Unit
 
     override fun onDoneClick() = Unit
+
+    override fun onLeaveSave() = Unit
+
+    override fun onLeaveDiscard() = Unit
+
+    override fun onLeaveCancel() = Unit
 
     override fun onUndoClick() = Unit
 

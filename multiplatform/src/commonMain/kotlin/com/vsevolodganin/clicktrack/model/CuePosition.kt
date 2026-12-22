@@ -44,11 +44,15 @@ data class CueBars(val position: Double, val count: Int) {
 
 fun ClickTrack.barsAt(position: CuePosition): CueBars {
     val cue = cues[position.index]
-    val barDuration = (cue.bpm + tempoOffset).interval * cue.timeSignature.noteCount.coerceAtLeast(1)
+    val barDuration = barDuration(cue)
     return CueBars(
         position = position.elapsed / barDuration,
         count = ceil(position.duration / barDuration - ROUNDING_TOLERANCE).toInt().coerceAtLeast(1),
     )
 }
+
+fun ClickTrack.startOfBar(cueIndex: Int, bar: Int): Duration = startOfCue(cueIndex) + barDuration(cues[cueIndex]) * bar
+
+private fun ClickTrack.barDuration(cue: Cue): Duration = (cue.bpm + tempoOffset).interval * cue.timeSignature.noteCount.coerceAtLeast(1)
 
 private const val ROUNDING_TOLERANCE = 1e-6

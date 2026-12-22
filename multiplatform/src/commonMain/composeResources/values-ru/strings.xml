@@ -63,6 +63,9 @@
     <string name="edit_click_track_duplicate_cue">Дублировать</string>
     <string name="edit_click_track_increase_all_tempos">Увеличить все темпы</string>
     <string name="edit_click_track_increase_length">Удлинить часть</string>
+    <string name="edit_click_track_leave_description">Если не сохранить, изменения в этом клик-треке пропадут.</string>
+    <string name="edit_click_track_leave_discard">Не сохранять</string>
+    <string name="edit_click_track_leave_title">Сохранить изменения?</string>
     <string name="edit_click_track_loop">Зациклить</string>
     <string name="edit_click_track_screen_title">Редактировать</string>
     <string name="edit_click_track_title_hint">Назовите клик-трек</string>
@@ -74,6 +77,7 @@
     <string name="general_done">Готово</string>
     <string name="general_pause">Пауза</string>
     <string name="general_play">Играть</string>
+    <string name="general_save">Сохранить</string>
     <string name="general_stop">Остановить</string>
     <string name="general_undo">Отменить</string>
     <string name="general_unnamed_click_track_template">Безымянный клик-трек</string>
@@ -97,6 +101,7 @@
     <string name="now_playing_cue">%1$s, %2$d уд/мин</string>
     <string name="now_playing_metronome">%1$d уд/мин, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d на %2$d</string>
+    <string name="play_click_track_bar">Такт в части</string>
     <string name="play_click_track_bar_position">Такт %1$d из %2$d</string>
     <string name="play_click_track_cue_position">Часть %1$d из %2$d</string>
     <string name="play_click_track_delete">Удалить клик-трек</string>
