@@ -98,7 +98,7 @@ fun BarRing(
                             change.consume()
                             if (isDragged && selector.bar != bar) {
                                 bar = selector.bar
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 currentOnHoldBar(bar)
                             }
                         }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType.Companion.LongPress
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType.Companion.SegmentTick
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType.Companion.TextHandleMove
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -20,7 +21,7 @@ actual fun ForcedHapticFeedback(content: @Composable () -> Unit) {
                 view.performHapticFeedback(
                     when (hapticFeedbackType) {
                         LongPress -> HapticFeedbackConstants.LONG_PRESS
-                        TextHandleMove -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                        SegmentTick, TextHandleMove -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                             HapticFeedbackConstants.TEXT_HANDLE_MOVE
                         } else {
                             return
