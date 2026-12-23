@@ -444,6 +444,7 @@ class PlayerService : Service() {
     private suspend fun obtainMediaSession(sessionActivity: PendingIntent): MediaSession {
         val session = mediaSession ?: MediaSession.Builder(this, mediaSessionPlayer)
             .setId(MEDIA_SESSION_ID)
+            .setCallback(MediaSessionCallback)
             .setMediaButtonPreferences(
                 listOf(
                     CommandButton.Builder(CommandButton.ICON_STOP)
