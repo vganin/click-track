@@ -11,6 +11,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.fittedTo
+import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
@@ -71,12 +72,15 @@ class ClickTrackListViewModelImpl(
         val playedClickTrack = clickTracks.firstOrNull { it.id == playback?.id }
         when {
             playback != null && playedClickTrack != null -> DockState.ClickTrack(playedClickTrack, playback.progress)
-            playback != null && playback.id == TwoLayerPolyrhythmId -> DockState.Polyrhythm(polyrhythm, playback.progress)
+            playback != null && playback.id == TwoLayerPolyrhythmId -> DockState.Polyrhythm(
+                polyrhythm,
+                playback.progressIn(polyrhythm.durationInTime),
+            )
             else -> DockState.Metronome(
                 bpm = bpm,
                 timeSignature = timeSignature,
                 accents = accents.fittedTo(timeSignature.noteCount),
-                progress = playback?.takeIf { it.id is ClickTrackId.Builtin.Metronome }?.progress,
+                progress = playback?.takeIf { it.id is ClickTrackId.Builtin.Metronome }?.progressIn(bpm.interval * timeSignature.noteCount),
             )
         }
     }.stateIn(scope, SharingStarted.Eagerly, null)

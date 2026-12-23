@@ -363,6 +363,7 @@ class Player(
             Stage.RUNNING -> PlayProgress(position = realPosition - latency)
         },
         seekCount = seekCount,
+        duration = duration,
     )
 
     private class Run(val id: PlayableId, val duration: Duration)

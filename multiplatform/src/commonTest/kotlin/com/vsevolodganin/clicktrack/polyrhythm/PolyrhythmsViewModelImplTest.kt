@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 
@@ -51,6 +52,19 @@ class PolyrhythmsViewModelImplTest : MainDispatcherTest() {
         val viewModel = viewModel()
 
         assertEquals(progress, viewModel.state.awaitValue { it?.isPlaying == true }!!.playableProgress)
+    }
+
+    @Test
+    fun `given old tempo still sounding when tempo changes then the hand keeps its place in the cycle`() = runTest {
+        preferences.polyrhythm.value = TwoLayerPolyrhythm(120.bpm, 3, 2)
+        player.playbackState.value =
+            PlaybackState(TwoLayerPolyrhythmId, PlayProgress(750.milliseconds, isPaused = true), duration = 1.5.seconds)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
+
+        viewModel.onBpmChange(60.bpm)
+
+        val state = viewModel.state.awaitValue { it?.twoLayerPolyrhythm?.bpm == 60.bpm }!!
+        assertEquals(1.5.seconds, state.playableProgress?.realPosition)
     }
 
     @Test

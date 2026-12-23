@@ -106,6 +106,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Output latency is around half a second on Bluetooth, so the UI doesn't wait for it: a start, a seek and a pause are reported at once, and the position stands still until the sound is heard (`PlayProgress.notBefore`, `Stage` in `Player`). Only a change that continues from the current position, such as a tempo change, is reported when it's heard.
 - `Player` collects its input and the content on `PlayerDispatcher`. On the main thread every change waited 30 to 40 ms for the UI and the notification to update first.
 - `PlayerService` prepares the selected sounds in advance, because decoding and resampling them would delay the first click. A new `AudioTrack` starts with 100 ms of audio and is filled up right after (Android 12+; older versions need the whole buffer).
+- After a tempo or signature change, the settings are new at once while the playback state still describes the old sound. `PlaybackState.duration` is the length of what is heard, and `progressIn(shownDuration)` stretches the progress to the new length, so the polyrhythm hand and the metronome's beat cells stay in place until the new sound is heard. Use it instead of `progress` wherever the length comes from the settings.
 - `Player.Input.seekCount` makes a seek to the same position count as a new one. Without it the player ignores the second of two jumps to the start of the same cue. A seek while paused moves the reported position and stays paused.
 
 **Export on Android.**
