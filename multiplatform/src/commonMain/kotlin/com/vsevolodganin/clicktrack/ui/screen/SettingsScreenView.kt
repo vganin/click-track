@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,8 +21,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -155,24 +158,18 @@ private fun PlaybackControlsSection(selected: PlaybackControls, onSelect: (Playb
             options = availablePlaybackControls,
             selected = selected,
             onSelect = onSelect,
-            label = { controls ->
-                stringResource(
-                    when (controls) {
-                        PlaybackControls.NOTIFICATION -> texts.notification
-                        PlaybackControls.PLAYER -> texts.player
-                        PlaybackControls.BOTH -> texts.both
-                    },
-                )
-            },
+            label = { stringResource(texts.of(it).label) },
         )
-        if (texts.description != null) {
-            Text(
-                text = stringResource(texts.description),
-                modifier = Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(
+            text = stringResource(texts.of(selected).description),
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .fillMaxWidth()
+                .animateContentSize()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
