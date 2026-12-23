@@ -16,4 +16,6 @@ interface AboutViewModel {
     fun onArtstationClick()
 
     fun onProjectLinkClick()
+
+    fun onPrivacyPolicyClick()
 }

@@ -25,6 +25,8 @@ private val stubViewModel = ScreenViewModel.About(
         override fun onArtstationClick() = Unit
 
         override fun onProjectLinkClick() = Unit
+
+        override fun onPrivacyPolicyClick() = Unit
     },
 )
 

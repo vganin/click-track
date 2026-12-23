@@ -5,6 +5,8 @@
     <string name="about_logo_by">Logo by Varvara Furu</string>
     <string name="about_logo_link">See more work on ArtStation</string>
     <string name="about_photo">Vsevolod Ganin playing the drums</string>
+    <string name="about_privacy_policy">Privacy policy</string>
+    <string name="about_privacy_policy_link">How the app handles your data</string>
     <string name="about_screen_title">About</string>
     <string name="about_source_code">Source code</string>
     <string name="about_source_code_link">The app is open source on GitHub</string>

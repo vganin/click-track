@@ -81,4 +81,13 @@ class AboutViewModelImplTest {
 
         verify { linkOpener.url("https://github.com/vganin/click-track") }
     }
+
+    @Test
+    fun `given about screen when privacy policy is clicked then privacy policy is opened`() {
+        val about = viewModel
+
+        about.onPrivacyPolicyClick()
+
+        verify { linkOpener.url("https://vsevolodganin.com/click-track/privacy/") }
+    }
 }

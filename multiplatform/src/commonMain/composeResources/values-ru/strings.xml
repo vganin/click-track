@@ -6,6 +6,8 @@
     <string name="about_logo_by">Логотип: Варвара Фуру</string>
     <string name="about_logo_link">Другие работы на ArtStation</string>
     <string name="about_photo">Всеволод Ганин играет на барабанах</string>
+    <string name="about_privacy_policy">Политика конфиденциальности</string>
+    <string name="about_privacy_policy_link">Как приложение обращается с данными</string>
     <string name="about_screen_title">О приложении</string>
     <string name="about_source_code">Исходный код</string>
     <string name="about_source_code_link">Код приложения открыт на GitHub</string>

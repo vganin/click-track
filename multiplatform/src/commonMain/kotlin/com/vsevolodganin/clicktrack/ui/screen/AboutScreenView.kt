@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +50,8 @@ import clicktrack.multiplatform.generated.resources.about_email
 import clicktrack.multiplatform.generated.resources.about_logo_by
 import clicktrack.multiplatform.generated.resources.about_logo_link
 import clicktrack.multiplatform.generated.resources.about_photo
+import clicktrack.multiplatform.generated.resources.about_privacy_policy
+import clicktrack.multiplatform.generated.resources.about_privacy_policy_link
 import clicktrack.multiplatform.generated.resources.about_screen_title
 import clicktrack.multiplatform.generated.resources.about_source_code
 import clicktrack.multiplatform.generated.resources.about_source_code_link
@@ -192,14 +196,16 @@ private fun Details(viewModel: AboutViewModel, state: AboutState, contentPadding
             onClick = viewModel::onArtstationClick,
         )
         LinkCard(
-            icon = {
-                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(imageVector = Icons.Default.Code, contentDescription = null, modifier = Modifier.size(26.dp))
-                }
-            },
+            icon = { LinkIcon(Icons.Default.Code) },
             title = stringResource(Res.string.about_source_code),
             description = stringResource(Res.string.about_source_code_link),
             onClick = viewModel::onProjectLinkClick,
+        )
+        LinkCard(
+            icon = { LinkIcon(Icons.Default.PrivacyTip) },
+            title = stringResource(Res.string.about_privacy_policy),
+            description = stringResource(Res.string.about_privacy_policy_link),
+            onClick = viewModel::onPrivacyPolicyClick,
         )
         Spacer(modifier = Modifier.weight(1f))
         Text(
@@ -260,6 +266,13 @@ private fun LinkCard(icon: @Composable () -> Unit, title: String, description: S
     }
 }
 
+@Composable
+private fun LinkIcon(imageVector: ImageVector) {
+    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        Icon(imageVector = imageVector, contentDescription = null, modifier = Modifier.size(26.dp))
+    }
+}
+
 @Preview
 @Composable
 fun AboutScreenPreview() = ClickTrackTheme {
@@ -282,6 +295,8 @@ fun AboutScreenPreview() = ClickTrackTheme {
             override fun onArtstationClick() = Unit
 
             override fun onProjectLinkClick() = Unit
+
+            override fun onPrivacyPolicyClick() = Unit
         },
     )
 }
