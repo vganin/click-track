@@ -15,7 +15,6 @@ import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
-import com.vsevolodganin.clicktrack.utils.grabIf
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -34,10 +33,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.withContext
@@ -62,17 +62,19 @@ class Player(
 
     private val playbackState = MutableStateFlow<InternalPlaybackState?>(null)
     private val pausedState = MutableStateFlow(false)
+    private var currentRun: Run? = null
 
     suspend fun play(input: Flow<Input>) {
         try {
             coroutineScope {
                 input.collectLatest { input ->
-                    play(input.id, input.startAtProgress, input.soundsId)
+                    playInput(input)
                 }
             }
         } catch (_: CancellationException) {
             // Cancelling from inside means normal playback end, hence ignore
         } finally {
+            primitiveAudioPlayer.stop()
             playbackState.value = null
         }
     }
@@ -85,8 +87,9 @@ class Player(
         pausedState.value = false
     }
 
-    private suspend fun CoroutineScope.play(id: PlayableId, startAtProgress: Double?, soundsId: ClickSoundsId?) {
-        val soundsFlow = soundsFlow(soundsId).distinctUntilChanged()
+    private suspend fun CoroutineScope.playInput(input: Input) {
+        val id = input.id
+        val soundsFlow = soundsFlow(input.soundsId).distinctUntilChanged()
         when (id) {
             is ClickTrackId -> {
                 combine(playableContentProvider.clickTrackFlow(id), soundsFlow, ::Pair)
@@ -97,9 +100,10 @@ class Player(
                         pausable(
                             id = id,
                             duration = clickTrack.durationInTime,
-                            startAt = if (index == 0) startAtProgress else null,
-                        ) { progress ->
-                            play(id, clickTrack, progress, sounds)
+                            startAt = if (index == 0) input.startAtProgress else null,
+                            seekCount = input.seekCount,
+                        ) { progress, onHeard ->
+                            play(id, clickTrack, progress, sounds, input.seekCount, onHeard)
                             cancel()
                         }
                     }
@@ -112,9 +116,10 @@ class Player(
                         pausable(
                             id = TwoLayerPolyrhythmId,
                             duration = polyrhythm.durationInTime,
-                            startAt = if (index == 0) startAtProgress else null,
-                        ) { progress ->
-                            play(polyrhythm, progress, sounds)
+                            startAt = if (index == 0) input.startAtProgress else null,
+                            seekCount = input.seekCount,
+                        ) { progress, onHeard ->
+                            play(polyrhythm, progress, sounds, input.seekCount, onHeard)
                             cancel()
                         }
                     }
@@ -126,21 +131,29 @@ class Player(
         id: PlayableId,
         duration: Duration,
         startAt: Double?,
-        crossinline play: suspend (startAt: Double?) -> Unit,
+        seekCount: Int,
+        crossinline play: suspend (startAt: Double?, onHeard: () -> Unit) -> Unit,
     ) {
         var savedProgress: Double? = startAt
         var isSeekPending = startAt != null
         pausedState.collectLatest { isPaused ->
             if (!isPaused) {
-                isSeekPending = false
-                play(savedProgress)
+                play(savedProgress) { isSeekPending = false }
             } else {
                 if (!isSeekPending) {
                     savedProgress = heardProgress(id)
                 }
-                savedProgress?.let { showPausedAt(id, duration, it) }
+                primitiveAudioPlayer.stop()
+                savedProgress?.let { showPausedAt(id, duration, it, seekCount) }
             }
         }
+    }
+
+    private fun continuedProgress(id: PlayableId): Double? {
+        val run = currentRun?.takeIf { it.id == id }
+        val playingPosition = primitiveAudioPlayer.playingPosition()
+        if (run != null && playingPosition != null) return playingPosition / run.duration
+        return playbackState.value?.takeIf { it.id == id }?.realProgress
     }
 
     private fun heardProgress(id: PlayableId): Double? {
@@ -148,17 +161,25 @@ class Player(
         return state.heardPosition(latencyTracker.latencyState.value).coerceAtLeast(Duration.ZERO) / state.duration
     }
 
-    private fun showPausedAt(id: PlayableId, duration: Duration, progress: Double) {
+    private fun showPausedAt(id: PlayableId, duration: Duration, progress: Double, seekCount: Int) {
         if (duration == Duration.ZERO) return
         playbackState.value = InternalPlaybackState(
             id = id,
             duration = duration,
             position = duration * progress,
+            seekCount = seekCount,
             isRunning = false,
         )
     }
 
-    private suspend fun play(id: ClickTrackId, clickTrack: ClickTrack, atProgress: Double?, sounds: ClickSounds?) {
+    private suspend fun play(
+        id: ClickTrackId,
+        clickTrack: ClickTrack,
+        atProgress: Double?,
+        sounds: ClickSounds?,
+        seekCount: Int,
+        onHeard: () -> Unit,
+    ) {
         withContext(playerDispatcher) {
             val duration = clickTrack.durationInTime
 
@@ -167,27 +188,36 @@ class Player(
                 return@withContext
             }
 
-            val currentPlayback = playbackState.value
-            val progress = atProgress
-                ?: grabIf(id == currentPlayback?.id) { currentPlayback?.realProgress }
-                ?: 0.0
+            val soundSourceProvider = SoundSourceProvider(MutableStateFlow(sounds))
+            primitiveAudioPlayer.prepare(soundSourceProvider)
+
+            val progress = atProgress ?: continuedProgress(id) ?: 0.0
             val startAt = duration * progress
+            currentRun = Run(id, duration)
 
             clickTrack.play(
                 startAt = startAt,
                 reportProgress = {
+                    onHeard()
                     playbackState.value = InternalPlaybackState(
                         id = id,
                         duration = duration,
                         position = it,
+                        seekCount = seekCount,
                     )
                 },
-                soundSourceProvider = SoundSourceProvider(MutableStateFlow(sounds)),
+                soundSourceProvider = soundSourceProvider,
             )
         }
     }
 
-    private suspend fun play(twoLayerPolyrhythm: TwoLayerPolyrhythm, atProgress: Double?, sounds: ClickSounds?) {
+    private suspend fun play(
+        twoLayerPolyrhythm: TwoLayerPolyrhythm,
+        atProgress: Double?,
+        sounds: ClickSounds?,
+        seekCount: Int,
+        onHeard: () -> Unit,
+    ) {
         withContext(playerDispatcher) {
             val duration = twoLayerPolyrhythm.durationInTime
 
@@ -196,22 +226,25 @@ class Player(
                 return@withContext
             }
 
-            val currentPlayback = playbackState.value
-            val progress = atProgress
-                ?: grabIf(TwoLayerPolyrhythmId == currentPlayback?.id) { currentPlayback?.realProgress }
-                ?: 0.0
+            val soundSourceProvider = SoundSourceProvider(MutableStateFlow(sounds))
+            primitiveAudioPlayer.prepare(soundSourceProvider)
+
+            val progress = atProgress ?: continuedProgress(TwoLayerPolyrhythmId) ?: 0.0
             val startAt = duration * progress
+            currentRun = Run(TwoLayerPolyrhythmId, duration)
 
             twoLayerPolyrhythm.play(
                 startAt = startAt,
                 reportProgress = {
+                    onHeard()
                     playbackState.value = InternalPlaybackState(
                         id = TwoLayerPolyrhythmId,
                         duration = duration,
                         position = it,
+                        seekCount = seekCount,
                     )
                 },
-                soundSourceProvider = SoundSourceProvider(MutableStateFlow(sounds)),
+                soundSourceProvider = soundSourceProvider,
             )
         }
     }
@@ -219,27 +252,22 @@ class Player(
     fun playbackState(): Flow<PlaybackState?> = externalPlaybackState
 
     @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
-    private val externalPlaybackState = combine(
-        playbackState,
-        pausedState,
-        latencyTracker.latencyState
-            .map { LATENCY_RESOLUTION * (it / LATENCY_RESOLUTION).toInt() }
-            .distinctUntilChanged(),
-    ) { internalPlaybackState, isPaused, latency -> Triple(internalPlaybackState, isPaused, latency) }
-        .mapLatest { (internalPlaybackState, isPaused, latency) ->
-            if (!isPaused) {
-                delay(latency)
-            }
-
-            internalPlaybackState ?: return@mapLatest null
-
-            PlaybackState(
-                id = internalPlaybackState.id,
-                progress = PlayProgress(
-                    position = internalPlaybackState.heardPosition(latency),
-                    isPaused = isPaused,
-                ),
+    private val externalPlaybackState = pausedState
+        .flatMapLatest { isPaused ->
+            combine(
+                playbackState,
+                latencyTracker.latencyState
+                    .map { LATENCY_RESOLUTION * (it / LATENCY_RESOLUTION).toInt() }
+                    .distinctUntilChanged(),
+                ::Pair,
             )
+                .conflate()
+                .map { (internalPlaybackState, latency) ->
+                    if (!isPaused) {
+                        delay(internalPlaybackState?.timeUntilHeard(latency) ?: latency)
+                    }
+                    internalPlaybackState?.toPlaybackState(latency, isPaused)
+                }
         }
         .shareIn(GlobalScope, SharingStarted.Eagerly, 1)
 
@@ -296,10 +324,19 @@ class Player(
         }
     }
 
+    private fun InternalPlaybackState.toPlaybackState(latency: Duration, isPaused: Boolean) = PlaybackState(
+        id = id,
+        progress = PlayProgress(position = heardPosition(latency), isPaused = isPaused),
+        seekCount = seekCount,
+    )
+
+    private class Run(val id: PlayableId, val duration: Duration)
+
     private class InternalPlaybackState(
         val id: PlayableId,
         val duration: Duration,
         val position: Duration,
+        val seekCount: Int,
         val isRunning: Boolean = true,
     ) {
         private val emissionTime: PlayableProgressTimeMark = PlayableProgressTimeSource.markNow()
@@ -307,6 +344,9 @@ class Player(
         val realPosition: Duration get() = if (isRunning) position + emissionTime.elapsedNow() else position
 
         val realProgress: Double get() = realPosition / duration
+
+        fun timeUntilHeard(latency: Duration): Duration =
+            if (isRunning) (latency - emissionTime.elapsedNow()).coerceAtLeast(Duration.ZERO) else latency
 
         fun heardPosition(latency: Duration): Duration = if (isRunning) realPosition - latency else position
     }

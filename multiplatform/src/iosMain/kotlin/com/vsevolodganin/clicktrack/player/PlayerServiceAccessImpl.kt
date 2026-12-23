@@ -63,6 +63,7 @@ class PlayerServiceAccessImpl(
     )
 
     private val state = MutableStateFlow<State?>(null)
+    private var seekCount = 0
     private val isSessionActive = MutableStateFlow(false)
 
     init {
@@ -76,8 +77,13 @@ class PlayerServiceAccessImpl(
         soundsId: ClickSoundsId?,
     ) {
         state.update { previous ->
-            val seekCount = previous?.seekCount ?: 0
-            State(id, atProgress, soundsId, isPaused = false, seekCount = if (atProgress == null) seekCount else seekCount + 1)
+            State(
+                id = id,
+                startAtProgress = atProgress,
+                soundsId = soundsId,
+                isPaused = false,
+                seekCount = if (atProgress == null) previous?.seekCount ?: seekCount else ++seekCount,
+            )
         }
     }
 
@@ -205,7 +211,7 @@ class PlayerServiceAccessImpl(
                 if (current?.id == id) {
                     current.copy(
                         startAtProgress = (position / duration).coerceIn(0.0, MAX_SEEK_PROGRESS),
-                        seekCount = current.seekCount + 1,
+                        seekCount = ++seekCount,
                     )
                 } else {
                     current

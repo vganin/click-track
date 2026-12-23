@@ -8,4 +8,5 @@ import kotlinx.serialization.Serializable
 data class PlaybackState(
     val id: PlayableId,
     val progress: PlayProgress,
+    val seekCount: Int = 0,
 )

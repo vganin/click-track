@@ -23,8 +23,10 @@ import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import com.vsevolodganin.clicktrack.utils.log.Logger
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.registerInstanceFactory
 import io.mockk.slot
@@ -63,13 +65,17 @@ class PlayerTest : PlatformTest() {
     private val calls = MutableStateFlow(emptyList<PlayCall>())
     private val endedCallCount = MutableStateFlow(0)
     private var suspendPlayback = false
+    private var reportsStart = true
     private val startingAtSlot = slot<Duration>()
     private val iterationSlot = slot<Duration>()
     private val audioPlayer = mockk<PrimitiveAudioPlayer> {
         registerInstanceFactory<(Duration) -> Unit> { {} }
+        every { playingPosition() } answers { playingPosition.value }
+        every { prepare(any()) } just Runs
+        every { stop() } just Runs
         coEvery { play(capture(startingAtSlot), capture(iterationSlot), any(), any(), any()) } coAnswers {
             val reportProgress = arg<(Duration) -> Unit>(3)
-            reportProgress(startingAtSlot.captured)
+            if (reportsStart) reportProgress(startingAtSlot.captured)
             calls.value += PlayCall(
                 startingAt = startingAtSlot.captured,
                 singleIterationDuration = iterationSlot.captured,
@@ -83,6 +89,7 @@ class PlayerTest : PlatformTest() {
             }
         }
     }
+    private val playingPosition = MutableStateFlow<Duration?>(null)
     private val latency = MutableStateFlow(Duration.ZERO)
     private val latencyTracker = mockk<LatencyTracker> {
         every { latencyState } returns latency
@@ -403,6 +410,37 @@ class PlayerTest : PlatformTest() {
 
         waitInRealTime(200.milliseconds)
         assertEquals(1, calls.value.size)
+    }
+
+    @Test
+    fun `given playing audio when click track is edited then playback continues from the position being played`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.0, soundsId = null))) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = 3.seconds
+
+        clickTrackRepository.update(id, clickTrack.copy(cues = clickTrack.cues.map { it.copy(bpm = 120.bpm) }, loop = true))
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(1.5.seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given seek that is not heard yet when pausing then it stays paused at the sought position`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        val input = MutableStateFlow(Player.Input(id, startAtProgress = 0.0, soundsId = null))
+        backgroundScope.launch(Dispatchers.Default) { player.play(input) }
+        calls.awaitValue { it.size == 1 }
+        reportsStart = false
+        input.value = Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1)
+        calls.awaitValue { it.size == 2 }
+
+        player.pause()
+
+        val state = player.playbackState().awaitValue { it?.progress?.isPaused == true && it.seekCount == 1 }!!
+        assertEquals(2.seconds, state.progress.realPosition)
     }
 
     private suspend fun Flow<PlaybackState?>.awaitSettledPause(): Duration {

@@ -182,6 +182,12 @@ actual class PrimitiveAudioPlayer(
         NSNotificationCenter.defaultCenter.addObserverForName(notificationName, `object` = null, queue = null) { onReceive() }
     }
 
+    actual fun prepare(soundSourceProvider: SoundSourceProvider) = Unit
+
+    actual fun playingPosition(): Duration? = null
+
+    actual fun stop() = Unit
+
     actual fun getLatencyMs(): Int {
         // TODO: This is too much oversimplified estimation, find a better solution
         val ioBufferDuration = audioSession.IOBufferDuration()

@@ -57,13 +57,18 @@ class PlayClickTrackViewModelImpl(
 
     override val inAppExport get() = exportWorkLauncher.inAppExport
 
+    private class PendingSeek(val position: Duration, val seekCount: Int)
+
     private val seekPosition = MutableStateFlow<Duration?>(null)
+    private val pendingSeek = MutableStateFlow<PendingSeek?>(null)
+    private val heardSeekCount = MutableStateFlow(0)
 
     override val state: StateFlow<PlayClickTrackState?> = combine(
         clickTrackRepository.getById(config.id).filterNotNull(),
         playerServiceAccess.playbackState(),
         seekPosition,
-    ) { clickTrack, playbackState, seekPosition ->
+        pendingSeek,
+    ) { clickTrack, playbackState, seekPosition, pendingSeek ->
         val progress = grabIf(playbackState?.id == clickTrack.id) { playbackState?.progress }
         PlayClickTrackState(
             clickTrack = clickTrack,
@@ -72,6 +77,9 @@ class PlayClickTrackViewModelImpl(
                 seekPosition != null -> PlayProgress(position = seekPosition, isPaused = true)
                 else -> progress
             },
+            pendingSeek = pendingSeek
+                ?.takeIf { progress != null && playbackState != null && playbackState.seekCount < it.seekCount }
+                ?.position,
         )
     }.stateIn(scope, SharingStarted.Eagerly, consumeSavedState())
 
@@ -80,6 +88,8 @@ class PlayClickTrackViewModelImpl(
 
         scope.launch {
             playerServiceAccess.playbackState().collect { playbackState ->
+                heardSeekCount.value = playbackState?.seekCount ?: 0
+                if (playbackState?.id != config.id) pendingSeek.value = null
                 if (playbackState?.id == config.id && !playbackState.progress.isPaused) seekPosition.value = null
             }
         }
@@ -106,6 +116,8 @@ class PlayClickTrackViewModelImpl(
     override fun onSeek(position: Duration) {
         val state = state.value ?: return
         if (state.isSounding) {
+            val seekCount = maxOf(heardSeekCount.value, pendingSeek.value?.seekCount ?: 0) + 1
+            pendingSeek.value = PendingSeek(position, seekCount)
             startAt(position)
         } else {
             seekPosition.value = position
@@ -138,7 +150,7 @@ class PlayClickTrackViewModelImpl(
 
     private fun currentCue(): CuePosition? {
         val state = state.value ?: return null
-        return state.clickTrack.value.cueAt(state.playProgress?.realPosition ?: Duration.ZERO)
+        return state.clickTrack.value.cueAt(state.pendingSeek ?: state.playProgress?.realPosition ?: Duration.ZERO)
     }
 
     private fun isPlayed(): Boolean = state.value?.playProgress != null

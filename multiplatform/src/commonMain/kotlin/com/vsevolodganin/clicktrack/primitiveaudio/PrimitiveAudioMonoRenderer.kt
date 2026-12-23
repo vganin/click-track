@@ -19,6 +19,17 @@ class PrimitiveAudioMonoRenderer(
     }
 
     private val preparedSamples = mutableMapOf<ClickSoundSource, AudioData?>()
+    private val preparedMonoSamples = mutableMapOf<ClickSoundSource, FloatArray?>()
+
+    fun monoSamples(soundSource: ClickSoundSource): FloatArray? = preparedMonoSamples.getOrPut(soundSource) {
+        getAudioData(soundSource)?.let { audioData ->
+            FloatArray(audioData.samples.size / audioData.channelCount) { frame ->
+                var sum = 0f
+                repeat(audioData.channelCount) { channel -> sum += audioData.samples[frame * audioData.channelCount + channel] }
+                sum / audioData.channelCount
+            }
+        }
+    }
 
     fun renderToMonoSamples(events: Sequence<PlayerEvent>, soundSourceProvider: SoundSourceProvider): Sequence<Float> {
         return events
