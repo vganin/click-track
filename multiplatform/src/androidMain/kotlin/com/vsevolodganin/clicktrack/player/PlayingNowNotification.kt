@@ -4,11 +4,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.DisplayMetrics
@@ -16,11 +12,8 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.createBitmap
 import com.vsevolodganin.clicktrack.multiplatform.R
-import com.vsevolodganin.clicktrack.ui.piece.cueStripSegments
-import kotlin.math.min
-import kotlin.math.roundToInt
+import com.vsevolodganin.clicktrack.notification.cueStripBitmap
 
 fun playingNowNotificationBuilder(
     context: Context,
@@ -76,7 +69,7 @@ fun playingNowNotificationBuilder(
 
 fun playingNowNotificationView(context: Context, content: PlayingNowNotificationContent, isExpanded: Boolean): RemoteViews {
     val next = content.next.takeIf { isExpanded }
-    val strip = content.track.takeIf { isExpanded }?.let { cueStripBitmap(context.resources.displayMetrics, it) }
+    val strip = content.track.takeIf { isExpanded }?.toBitmap(context.resources.displayMetrics)
 
     return RemoteViews(context.packageName, R.layout.notification_playing_now).apply {
         setTextViewText(R.id.notification_title, content.title)
@@ -88,33 +81,13 @@ fun playingNowNotificationView(context: Context, content: PlayingNowNotification
     }
 }
 
-private fun cueStripBitmap(metrics: DisplayMetrics, track: PlayingNowNotificationContent.Track): Bitmap? {
-    val segments = track.clickTrack.cueStripSegments().ifEmpty { return null }
-    val screenWidth = min(metrics.widthPixels, metrics.heightPixels) / metrics.density
-    val width = min(screenWidth, MAX_STRIP_WIDTH_DP) * metrics.density
-    val height = STRIP_HEIGHT_DP * metrics.density
-    val gap = min(STRIP_GAP_DP * metrics.density, width / segments.size / 4)
-    val bitmap = createBitmap(width.roundToInt(), height.roundToInt())
-    val canvas = Canvas(bitmap)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    segments.forEachIndexed { index, segment ->
-        val left = segment.start * width
-        val right = segment.end * width - if (index == segments.lastIndex) 0f else gap
-        if (right <= left) return@forEachIndexed
-
-        val radius = min(STRIP_CORNER_RADIUS_DP * metrics.density, (right - left) / 3)
-        val shape = Path().apply { addRoundRect(RectF(left, 0f, right, height), radius, radius, Path.Direction.CW) }
-        val fill = Path().apply { addRect(left, height * (1f - segment.fillLevel), right, height, Path.Direction.CW) }
-        fill.op(shape, Path.Op.INTERSECT)
-
-        paint.color = STRIP_TRACK_COLOR
-        canvas.drawPath(shape, paint)
-        paint.color = if (index == track.cueIndex) Color.WHITE else STRIP_IDLE_COLOR
-        canvas.drawPath(fill, paint)
-    }
-
-    return bitmap
+private fun PlayingNowNotificationContent.Track.toBitmap(metrics: DisplayMetrics): Bitmap? {
+    return cueStripBitmap(
+        metrics = metrics,
+        clickTrack = clickTrack,
+        trackColor = STRIP_TRACK_COLOR,
+        fillColor = { index -> if (index == cueIndex) Color.WHITE else STRIP_IDLE_COLOR },
+    )
 }
 
 @get:DrawableRes
@@ -130,9 +103,5 @@ private val PlayingNowAction.icon: Int
     }
 
 private val COMPACT_ACTIONS = setOf(PlayingNowAction.PAUSE, PlayingNowAction.RESUME, PlayingNowAction.STOP)
-private const val STRIP_HEIGHT_DP = 32f
-private const val MAX_STRIP_WIDTH_DP = 400f
-private const val STRIP_GAP_DP = 2f
-private const val STRIP_CORNER_RADIUS_DP = 3f
 private const val STRIP_TRACK_COLOR = 0x29FFFFFF
 private const val STRIP_IDLE_COLOR = 0x6BFFFFFF

@@ -1,7 +1,14 @@
 <resources>
-    <string name="export_worker_notification_finished">Finished exporting \"%1$s\"</string>
-    <string name="export_worker_notification_in_process">Exporting \"%1$s\"…</string>
-    <string name="export_worker_notification_open">Tap to open</string>
+    <string name="export_notification_failed">Couldn’t export “%1$s”</string>
+    <string name="export_notification_failed_storage">Not enough storage. Free up some space, then try again.</string>
+    <string name="export_notification_failed_unknown">The audio file couldn’t be created.</string>
+    <string name="export_notification_finished">“%1$s” exported</string>
+    <string name="export_notification_finished_text">%1$s, saved in %2$s</string>
+    <string name="export_notification_in_progress">Exporting “%1$s”</string>
+    <string name="export_notification_in_progress_text">%1$s of audio</string>
+    <string name="export_notification_play">Play</string>
+    <string name="export_notification_share">Share</string>
+    <string name="export_notification_try_again">Try again</string>
     <string name="general_app_name" translatable="false">Click Track</string>
     <string name="notification_channel_export">Export</string>
     <string name="notification_channel_playing_now">Playing Now</string>

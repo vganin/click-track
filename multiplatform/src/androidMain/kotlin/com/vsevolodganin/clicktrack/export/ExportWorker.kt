@@ -1,17 +1,14 @@
 package com.vsevolodganin.clicktrack.export
 
 import android.Manifest
-import android.app.PendingIntent
+import android.app.Notification
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.res.ResourcesCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequest
@@ -19,17 +16,20 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.vsevolodganin.clicktrack.IntentFactory
 import com.vsevolodganin.clicktrack.applicationComponent
 import com.vsevolodganin.clicktrack.common.MediaStoreAccess
-import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.multiplatform.R
-import com.vsevolodganin.clicktrack.notification.NotificationChannels
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
+import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.firstOrNull
 
 class ExportWorker(private val appContext: Context, workerParams: WorkerParameters) : CoroutineWorker(appContext, workerParams) {
@@ -43,10 +43,13 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
                 )
                 .build()
         }
+
+        private const val TAG = "ExportWorker"
+        private val PROGRESS_UPDATE_INTERVAL = 500.milliseconds
     }
 
     // Need unique id to show multiple progress notifications and we can't use string tags
-    private val foregroundNotificationId = id.leastSignificantBits.toInt()
+    private val progressNotificationId = id.leastSignificantBits.toInt()
 
     @Inject
     private lateinit var workManager: WorkManager
@@ -64,10 +67,10 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
     private lateinit var notificationManager: NotificationManagerCompat
 
     @Inject
-    private lateinit var notificationChannels: NotificationChannels
+    private lateinit var exportNotifications: ExportNotifications
 
     @Inject
-    private lateinit var intentFactory: IntentFactory
+    private lateinit var logger: Logger
 
     init {
         appContext.applicationComponent
@@ -85,99 +88,89 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
         val clickTrack = clickTrackRepository.getById(clickTrackId).firstOrNull()
             ?: return Result.failure()
 
-        setForeground(foregroundInfo(clickTrack, 0f))
+        notificationManager.cancelExportResult(clickTrackId)
+
+        val audioUri = try {
+            showProgressInForeground(clickTrack)
+            export(clickTrack)
+        } finally {
+            notificationManager.cancel(progressNotificationId)
+        }
+
+        currentCoroutineContext().ensureActive()
+
+        return if (audioUri != null) {
+            notifyResult(clickTrackId, exportNotifications.finished(clickTrack, audioUri, mediaStoreAccess.audioFolder))
+            Result.success()
+        } else {
+            val reason = ExportFailureReason.of(clickTrack.value.durationInTime, appContext.cacheDir.usableSpace)
+            notifyResult(clickTrackId, exportNotifications.failed(clickTrack, reason))
+            Result.failure()
+        }
+    }
+
+    private suspend fun export(clickTrack: ClickTrackWithDatabaseId): Uri? {
+        var lastPercent = 0
+        var lastUpdate = TimeSource.Monotonic.markNow()
 
         val temporaryFile = exportToAudioFile.export(
             clickTrack = clickTrack.value,
-            reportProgress = {
-                setForeground(foregroundInfo(clickTrack, it))
+            reportProgress = { progress ->
+                val percent = (progress * 100).roundToInt().coerceIn(0, 100)
+                if (percent != lastPercent && lastUpdate.elapsedNow() >= PROGRESS_UPDATE_INTERVAL) {
+                    lastPercent = percent
+                    lastUpdate = TimeSource.Monotonic.markNow()
+                    notify(tag = null, progressNotificationId, progressNotification(clickTrack, percent))
+                }
             },
-        ) ?: return Result.failure()
+        ) ?: return null
 
-        val accessUri = mediaStoreAccess.addAudioFile(temporaryFile)
-            ?: return Result.failure()
-
-        // Just speeding things up, this file will be deleted by system anyway
-        temporaryFile.delete()
-
-        notificationManager.cancel(foregroundNotificationId)
-        notifyFinished(clickTrack.value, accessUri)
-
-        return Result.success()
+        return try {
+            mediaStoreAccess.addAudioFile(temporaryFile, clickTrack.value.name)
+        } finally {
+            temporaryFile.delete()
+        }
     }
 
-    private fun foregroundInfo(clickTrack: ClickTrackWithDatabaseId, progress: Float): ForegroundInfo {
-        val tapIntent = intentFactory.navigateClickTrack(clickTrack.id)
-
-        val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
-
-        val progressResolution = 100
-
-        return ForegroundInfo(
-            foregroundNotificationId,
-            NotificationCompat.Builder(appContext, notificationChannels.export)
-                .setContentTitle(appContext.getString(R.string.export_worker_notification_in_process, clickTrack.value.name))
-                .setSmallIcon(R.drawable.ic_notification)
-                .setColor(ResourcesCompat.getColor(appContext.resources, R.color.blood_red, null))
-                .setOngoing(true)
-                .setContentIntent(PendingIntent.getActivity(appContext, 0, tapIntent, pendingIntentFlags))
-                .addAction(
-                    android.R.drawable.ic_delete,
-                    appContext.getString(android.R.string.cancel),
-                    workManager.createCancelPendingIntent(id),
-                )
-                .setGroup(NotificationGroups.EXPORTING)
-                .setProgress(progressResolution, (progress * progressResolution).roundToInt(), false)
-                .build(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            } else {
-                0
-            },
+    private suspend fun showProgressInForeground(clickTrack: ClickTrackWithDatabaseId) {
+        val notification = progressNotification(clickTrack, percent = 0)
+        val foregroundInfo = ForegroundInfo(
+            progressNotificationId,
+            notification,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
         )
+
+        try {
+            setForeground(foregroundInfo)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            logger.logError(TAG, "Failed to export in the foreground", e)
+            notify(tag = null, progressNotificationId, notification)
+        }
     }
 
-    private fun notifyFinished(clickTrack: ClickTrack, accessUri: Uri) {
-        val tapIntent = Intent.createChooser(
-            Intent(Intent.ACTION_VIEW).apply {
-                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
-                setDataAndType(accessUri, "audio/*")
-            },
-            null,
-        )
+    private fun progressNotification(clickTrack: ClickTrackWithDatabaseId, percent: Int): Notification {
+        return exportNotifications.inProgress(clickTrack, percent, cancelIntent = workManager.createCancelPendingIntent(id))
+    }
 
-        val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
+    private fun notifyResult(clickTrackId: ClickTrackId.Database, notification: Notification) {
+        notify(clickTrackId.exportResultTag(), R.id.notification_export_result, notification)
+    }
 
+    private fun notify(tag: String?, notificationId: Int, notification: Notification) {
         if (ActivityCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            notificationManager.notify(
-                clickTrack.name,
-                R.id.notification_export_finished,
-                NotificationCompat.Builder(appContext, notificationChannels.export)
-                    .setContentTitle(appContext.getString(R.string.export_worker_notification_finished, clickTrack.name))
-                    .setContentText(appContext.getString(R.string.export_worker_notification_open))
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setColor(ResourcesCompat.getColor(appContext.resources, R.color.blood_red, null))
-                    .setContentIntent(PendingIntent.getActivity(appContext, 0, tapIntent, pendingIntentFlags))
-                    .setGroup(NotificationGroups.EXPORT_FINISHED)
-                    .build(),
-            )
+            notificationManager.notify(tag, notificationId, notification)
         }
     }
 
     private object InputKeys {
         const val CLICK_TRACK_ID = "click_track_id"
     }
-
-    private object NotificationGroups {
-        const val EXPORTING = "com.vsevolodganin.clicktrack.exporting"
-        const val EXPORT_FINISHED = "com.vsevolodganin.clicktrack.export_finished"
-    }
 }
+
+fun NotificationManagerCompat.cancelExportResult(clickTrackId: ClickTrackId.Database) {
+    cancel(clickTrackId.exportResultTag(), R.id.notification_export_result)
+}
+
+private fun ClickTrackId.Database.exportResultTag() = value.toString()

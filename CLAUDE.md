@@ -93,6 +93,13 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - The notification changes when the cue changes, not on every beat: `currentCueIndex` waits until the end of the current cue. Android drops notification updates that come too often.
 - `Player.Input.seekCount` makes a seek to the same position count as a new one. Without it the player ignores the second of two jumps to the start of the same cue. A seek while paused moves the reported position and stays paused.
 
+**Export on Android.**
+- `ExportWorker` shows progress as a foreground service notification and then replaces it with a result: finished (play, share) or failed (the reason, try again). It enters the foreground once and updates the notification with `notify`, at most twice a second, because Android 12+ can refuse to start a foreground service from the background. If it refuses the first time too, the export goes on with an ordinary notification.
+- The result notification is tagged with the click track's id, so exports don't replace each other's results. Starting an export removes the click track's previous result.
+- `ExportToAudioFile` rethrows cancellation and returns `null` only for a failure, so a cancelled export doesn't report one. It stops the muxer before returning, because that writes the end of the file and can fail.
+- `MediaMuxer` doesn't say why it failed, so `ExportFailureReason` compares the free space with the size of two copies: the temporary file and the one in the media library.
+- The progress view uses the system's notification text styles and translucent colors, so it fits the light and the dark theme. Only the playing now notification is red. `notification/CueStripBitmap.kt` draws the track shape for both.
+
 **Metronome accents.**
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.

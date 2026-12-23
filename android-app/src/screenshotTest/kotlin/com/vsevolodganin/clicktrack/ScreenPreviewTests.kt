@@ -4,6 +4,7 @@ import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
@@ -327,6 +328,16 @@ fun DarkLandscapeEditCueScreen() = EditCuePreview()
 @Preview(device = DEVICE)
 @Composable
 fun PlayingNowNotification() = PlayingNowNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun ExportNotification() = ExportNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkExportNotification() = ExportNotificationPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)
