@@ -7,6 +7,8 @@ import clicktrack.multiplatform.generated.resources.settings_playback_controls_b
 import clicktrack.multiplatform.generated.resources.settings_playback_controls_notification
 import clicktrack.multiplatform.generated.resources.settings_playback_controls_system_player
 
+actual val defaultPlaybackControls: PlaybackControls = PlaybackControls.NOTIFICATION
+
 actual val availablePlaybackControls: List<PlaybackControls>
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         PlaybackControls.entries

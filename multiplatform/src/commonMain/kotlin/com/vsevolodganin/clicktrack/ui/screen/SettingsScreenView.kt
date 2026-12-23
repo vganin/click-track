@@ -42,6 +42,7 @@ import clicktrack.multiplatform.generated.resources.settings_theme_system_descri
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.player.availablePlaybackControls
+import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
 import com.vsevolodganin.clicktrack.player.playbackControlsTexts
 import com.vsevolodganin.clicktrack.settings.SettingsState
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
@@ -239,7 +240,7 @@ fun SettingsScreenPreview() = ClickTrackTheme {
                 SettingsState(
                     theme = Theme.SYSTEM,
                     ignoreAudioFocus = false,
-                    playbackControls = PlaybackControls.NOTIFICATION,
+                    playbackControls = defaultPlaybackControls,
                     language = AppLanguage.SYSTEM,
                     showCrashSimulationButtons = false,
                 ),

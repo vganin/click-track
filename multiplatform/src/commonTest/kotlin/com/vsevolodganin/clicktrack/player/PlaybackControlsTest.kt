@@ -5,12 +5,12 @@ import kotlin.test.assertEquals
 
 class PlaybackControlsTest {
     @Test
-    fun `given both without system controls when resolving then the notification is used`() {
+    fun `given both without system controls when resolving then the default is used`() {
         val available = listOf(PlaybackControls.NOTIFICATION, PlaybackControls.PLAYER)
 
         val controls = PlaybackControls.BOTH.orAvailable(available)
 
-        assertEquals(PlaybackControls.NOTIFICATION, controls)
+        assertEquals(defaultPlaybackControls, controls)
     }
 
     @Test

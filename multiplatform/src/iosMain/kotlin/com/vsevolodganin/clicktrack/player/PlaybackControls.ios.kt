@@ -7,7 +7,13 @@ import clicktrack.multiplatform.generated.resources.settings_lock_screen_control
 import clicktrack.multiplatform.generated.resources.settings_lock_screen_controls_player
 import clicktrack.multiplatform.generated.resources.settings_playback_controls_both
 
-actual val availablePlaybackControls: List<PlaybackControls> = PlaybackControls.entries
+actual val defaultPlaybackControls: PlaybackControls = PlaybackControls.PLAYER
+
+actual val availablePlaybackControls: List<PlaybackControls> = listOf(
+    PlaybackControls.PLAYER,
+    PlaybackControls.NOTIFICATION,
+    PlaybackControls.BOTH,
+)
 
 actual val playbackControlsTexts = PlaybackControlsTexts(
     title = Res.string.settings_lock_screen_controls,

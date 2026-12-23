@@ -16,10 +16,12 @@ data class PlaybackControlsTexts(
     val description: StringResource?,
 )
 
+expect val defaultPlaybackControls: PlaybackControls
+
 expect val availablePlaybackControls: List<PlaybackControls>
 
 expect val playbackControlsTexts: PlaybackControlsTexts
 
 fun PlaybackControls.orAvailable(available: List<PlaybackControls> = availablePlaybackControls): PlaybackControls {
-    return if (this in available) this else PlaybackControls.NOTIFICATION
+    return if (this in available) this else defaultPlaybackControls
 }
