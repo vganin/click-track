@@ -213,7 +213,7 @@
     <string name="settings_playback_controls_notification">Notification</string>
     <string name="settings_playback_controls_notification_description">Click Track’s own notification, with the current cue, the track’s shape and what’s next.</string>
     <string name="settings_playback_controls_system_player">System player</string>
-    <string name="settings_playback_controls_system_player_description">The standard Android media player. It doesn’t show the track’s shape or what’s next.</string>
+    <string name="settings_playback_controls_system_player_description">The standard Android media player, with the tempo, the track’s shape and progress. It doesn’t show what’s next.</string>
     <string name="settings_screen_title">Settings</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_auto">Auto</string>

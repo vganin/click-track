@@ -234,7 +234,7 @@
     <string name="settings_playback_controls_notification">Уведомление</string>
     <string name="settings_playback_controls_notification_description">Уведомление Click Track: текущая часть, схема трека и что будет дальше.</string>
     <string name="settings_playback_controls_system_player">Плеер</string>
-    <string name="settings_playback_controls_system_player_description">Стандартный медиаплеер Android. Не показывает схему трека и что будет дальше.</string>
+    <string name="settings_playback_controls_system_player_description">Стандартный медиаплеер Android: темп, схема трека и прогресс. Не показывает, что будет дальше.</string>
     <string name="settings_screen_title">Настройки</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_auto">Авто</string>
