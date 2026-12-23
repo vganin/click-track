@@ -14,7 +14,9 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryOptionMixWithOthers
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
@@ -41,9 +43,18 @@ class AudioSession(
     private val lock = NSLock()
     private val users = mutableSetOf<User>()
     private val session = AVAudioSession.sharedInstance()
+    private val playbackFailures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var mixWithOthers: Boolean? = null
+
+    suspend fun followMixing(mixWithOthers: Flow<Boolean>) = mixWithOthers.distinctUntilChanged().collect(::configure)
+
+    fun configure(mixWithOthers: Boolean) = withLock {
+        this.mixWithOthers = mixWithOthers
+        setCategory(mixWithOthers)
+    }
 
     @OptIn(ExperimentalForeignApi::class)
-    fun configure(mixWithOthers: Boolean) = logFailure("set category") { error ->
+    private fun setCategory(mixWithOthers: Boolean) = logFailure("set category") { error ->
         session.setCategory(
             category = AVAudioSessionCategoryPlayback,
             mode = AVAudioSessionModeDefault,
@@ -55,6 +66,7 @@ class AudioSession(
     @OptIn(ExperimentalForeignApi::class)
     fun activate(user: User) = withLock {
         users += user
+        mixWithOthers?.let(::setCategory)
         logFailure("activate") { error -> session.setActive(true, error = error) }
     }
 
@@ -81,6 +93,12 @@ class AudioSession(
             logger.logError(TAG, "Failed to $action: ${error.value?.localizedDescription}")
         }
     }
+
+    fun reportPlaybackFailure() {
+        playbackFailures.tryEmit(Unit)
+    }
+
+    fun playbackFailures(): Flow<Unit> = playbackFailures
 
     fun interruptions(): Flow<Unit> = events(
         notificationName = AVAudioSessionInterruptionNotification,

@@ -6,7 +6,7 @@ import WidgetKit
 struct PlaybackActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PlaybackActivityAttributes.self) { context in
-            PlaybackView(state: context.state)
+            PlaybackView(state: context.state, isPaused: context.state.isPaused || context.isStale)
                 .padding(14)
                 .activityBackgroundTint(.playbackBackground)
                 .activitySystemActionForegroundColor(.playbackText)
@@ -14,7 +14,7 @@ struct PlaybackActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    PlaybackView(state: context.state)
+                    PlaybackView(state: context.state, isPaused: context.state.isPaused || context.isStale)
                 }
             } compactLeading: {
                 if let track = context.state.track, !track.strip.isEmpty {
@@ -49,6 +49,7 @@ private struct TempoText: View {
 
 private struct PlaybackView: View {
     let state: PlaybackActivityAttributes.ContentState
+    let isPaused: Bool
 
     var body: some View {
         VStack(spacing: 10) {
@@ -68,7 +69,7 @@ private struct PlaybackView: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button(intent: TogglePlaybackIntent()) {
-                    Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
+                    Image(systemName: isPaused ? "play.fill" : "pause.fill")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(Color.playbackText)
                         .frame(width: 46, height: 46)

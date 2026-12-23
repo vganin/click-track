@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.export
 
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
+import com.vsevolodganin.clicktrack.utils.uikit.keepAppRunning
 import com.vsevolodganin.clicktrack.utils.uikit.topViewController
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -11,8 +12,6 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationState
-import platform.UIKit.UIBackgroundTaskIdentifier
-import platform.UIKit.UIBackgroundTaskInvalid
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.popoverPresentationController
 
@@ -52,21 +51,7 @@ class ExportPresenterImpl : ExportPresenter {
         topViewController()?.presentViewController(picker, animated = true, completion = null)
     }
 
-    override suspend fun <T> keepAppRunning(block: suspend () -> T): T {
-        var task: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
-
-        fun end() {
-            if (task != UIBackgroundTaskInvalid) application.endBackgroundTask(task)
-            task = UIBackgroundTaskInvalid
-        }
-
-        task = application.beginBackgroundTaskWithName(BACKGROUND_TASK_NAME, expirationHandler = ::end)
-        return try {
-            block()
-        } finally {
-            end()
-        }
-    }
+    override suspend fun <T> keepAppRunning(block: suspend () -> T): T = keepAppRunning(BACKGROUND_TASK_NAME, block)
 
     private companion object {
         const val BACKGROUND_TASK_NAME = "ExportToAudioFile"

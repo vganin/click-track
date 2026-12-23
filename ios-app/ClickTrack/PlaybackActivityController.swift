@@ -1,6 +1,6 @@
 import ActivityKit
 import ClickTrackMultiplatform
-import Foundation
+import UIKit
 
 final class UnavailablePlaybackActivity: PlaybackActivity {
     func handleToggle(onToggle: @escaping () -> Void) {}
@@ -49,7 +49,7 @@ final class PlaybackActivityController: PlaybackActivity {
     }
 
     func show(state: PlaybackActivityState) -> Bool {
-        let content = ActivityContent(state: contentState(state), staleDate: nil)
+        let content = ActivityContent(state: contentState(state), staleDate: staleDate(state))
         if let activity, activity.activityState == .active || activity.content.state.url == state.url {
             enqueue { await activity.update(content) }
             return true
@@ -71,11 +71,20 @@ final class PlaybackActivityController: PlaybackActivity {
 
     private func enqueue(_ update: @escaping () async -> Void) {
         let previous = updates
+        let runningTime = BackgroundTime()
         updates = Task {
             await previous?.value
             await update()
+            await runningTime.end()
         }
     }
+
+    private func staleDate(_ state: PlaybackActivityState) -> Date? {
+        guard !state.isPaused, let track = state.track else { return nil }
+        return Date().addingTimeInterval(track.cueRemainingSeconds + Self.staleDelay)
+    }
+
+    private static let staleDelay: TimeInterval = 15
 
     private func contentState(_ state: PlaybackActivityState) -> PlaybackActivityAttributes.ContentState {
         PlaybackActivityAttributes.ContentState(
@@ -98,5 +107,24 @@ final class PlaybackActivityController: PlaybackActivity {
                 )
             }
         )
+    }
+}
+
+private final class BackgroundTime {
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        MainActor.assumeIsolated {
+            task = UIApplication.shared.beginBackgroundTask(withName: "UpdatePlaybackActivity") { [weak self] in
+                self?.end()
+            }
+        }
+    }
+
+    @MainActor
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
     }
 }

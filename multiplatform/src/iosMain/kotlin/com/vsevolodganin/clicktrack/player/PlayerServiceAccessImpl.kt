@@ -11,18 +11,22 @@ import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.previousCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
+import com.vsevolodganin.clicktrack.utils.uikit.keepAppRunning
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -95,7 +99,9 @@ class PlayerServiceAccessImpl(
 
     private fun initializePlayer() {
         scope.apply {
+            launch { audioSession.followMixing(userPreferences.ignoreAudioFocus.flow) }
             launch { interruptionComponent() }
+            launch { pauseDisplayComponent() }
             launch { nowPlayingComponent() }
             launch { remoteCommandsComponent() }
             launch { playbackComponent() }
@@ -103,8 +109,14 @@ class PlayerServiceAccessImpl(
     }
 
     private suspend fun interruptionComponent() {
-        merge(audioSession.interruptions(), audioSession.outputDisconnections()).collect {
+        merge(audioSession.interruptions(), audioSession.outputDisconnections(), audioSession.playbackFailures()).collect {
             pause()
+        }
+    }
+
+    private suspend fun pauseDisplayComponent() {
+        state.map { it != null && !it.isPaused }.distinctUntilChanged().drop(1).collectLatest { isPlaying ->
+            if (!isPlaying) keepAppRunning("ShowPausedPlayback") { delay(PAUSE_DISPLAY_TIME) }
         }
     }
 
@@ -193,7 +205,6 @@ class PlayerServiceAccessImpl(
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay) {
-                    audioSession.configure(mixWithOthers = userPreferences.ignoreAudioFocus.value)
                     audioSession.activate(AudioSession.User.PLAYER)
                     isSessionActive.value = true
                     player.play(
@@ -215,5 +226,6 @@ class PlayerServiceAccessImpl(
 
     private companion object {
         const val MAX_SEEK_PROGRESS = 0.999
+        val PAUSE_DISPLAY_TIME = 3.seconds
     }
 }

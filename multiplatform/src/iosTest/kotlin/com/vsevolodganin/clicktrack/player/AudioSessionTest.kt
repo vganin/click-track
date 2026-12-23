@@ -4,6 +4,7 @@ import com.vsevolodganin.clicktrack.testutil.RecordingLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -92,5 +93,29 @@ class AudioSessionTest {
         runCurrent()
 
         assertEquals(1, disconnections)
+    }
+
+    @Test
+    fun `given followed setting when it changes then the category follows it`() = runTest {
+        val mixWithOthers = MutableStateFlow(false)
+        backgroundScope.launch { audioSession.followMixing(mixWithOthers) }
+        runCurrent()
+
+        mixWithOthers.value = true
+        runCurrent()
+
+        assertEquals(AVAudioSessionCategoryOptionMixWithOthers, session.categoryOptions and AVAudioSessionCategoryOptionMixWithOthers)
+    }
+
+    @Test
+    fun `given observed failures when playback fails then it is reported`() = runTest {
+        var failures = 0
+        backgroundScope.launch { audioSession.playbackFailures().collect { failures++ } }
+        runCurrent()
+
+        audioSession.reportPlaybackFailure()
+        runCurrent()
+
+        assertEquals(1, failures)
     }
 }
