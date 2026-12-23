@@ -12,7 +12,7 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.theme.Theme
-import com.vsevolodganin.clicktrack.training.TrainingEditState
+import com.vsevolodganin.clicktrack.training.TrainingMode
 import com.vsevolodganin.clicktrack.training.TrainingValidState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,7 +38,6 @@ class UserPreferencesRepositoryTest {
         assertEquals(ClickSoundsId.Builtin(BuiltinClickSounds.BEEP), repository.selectedSoundsId.value)
         assertEquals(TwoLayerPolyrhythm(120.bpm, 3, 2), repository.polyrhythm.value)
         assertEquals(false, repository.ignoreAudioFocus.value)
-        assertEquals(true, repository.playTrackingMode.value)
     }
 
     @Test
@@ -48,7 +47,7 @@ class UserPreferencesRepositoryTest {
         val state = preferences.repository.trainingState.value
 
         assertEquals(120.bpm, state.startingTempo)
-        assertEquals(TrainingEditState.TrainingMode.INCREASE_TEMPO, state.mode)
+        assertEquals(TrainingMode.INCREASE_TEMPO, state.mode)
         assertEquals(CueDuration.Measures(4), state.segmentLength)
         assertEquals(5.bpm, state.tempoChange)
         assertEquals(160.bpm, assertIs<TrainingValidState.Ending.ByTempo>(state.ending).endingTempo)
@@ -156,7 +155,7 @@ class UserPreferencesRepositoryTest {
         val preferences = TestUserPreferences()
         preferences.repository.trainingState.value = TrainingValidState(
             startingTempo = 80.bpm,
-            mode = TrainingEditState.TrainingMode.DECREASE_TEMPO,
+            mode = TrainingMode.DECREASE_TEMPO,
             segmentLength = CueDuration.Beats(8),
             tempoChange = 2.bpm,
             ending = TrainingValidState.Ending.ByTime(3.minutes),
@@ -166,7 +165,7 @@ class UserPreferencesRepositoryTest {
         val restored = TestUserPreferences(mapOf("training_state" to stored)).repository.trainingState.value
 
         assertEquals(80.bpm, restored.startingTempo)
-        assertEquals(TrainingEditState.TrainingMode.DECREASE_TEMPO, restored.mode)
+        assertEquals(TrainingMode.DECREASE_TEMPO, restored.mode)
         assertEquals(CueDuration.Beats(8), restored.segmentLength)
         assertEquals(2.bpm, restored.tempoChange)
         assertEquals(3.minutes, assertIs<TrainingValidState.Ending.ByTime>(restored.ending).duration)

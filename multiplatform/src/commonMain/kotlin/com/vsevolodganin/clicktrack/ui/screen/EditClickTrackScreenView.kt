@@ -1,363 +1,912 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Card
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Alignment.Companion.Bottom
-import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.click_track_removed
+import clicktrack.multiplatform.generated.resources.cues_removed
+import clicktrack.multiplatform.generated.resources.delete_confirmation
+import clicktrack.multiplatform.generated.resources.delete_cues_confirmation
+import clicktrack.multiplatform.generated.resources.edit_click_track_add_cue
+import clicktrack.multiplatform.generated.resources.edit_click_track_all_tempos
+import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_all_tempos
+import clicktrack.multiplatform.generated.resources.edit_click_track_delete_cue
+import clicktrack.multiplatform.generated.resources.edit_click_track_duplicate_cue
+import clicktrack.multiplatform.generated.resources.edit_click_track_increase_all_tempos
+import clicktrack.multiplatform.generated.resources.edit_click_track_last_cue
+import clicktrack.multiplatform.generated.resources.edit_click_track_leave_description
+import clicktrack.multiplatform.generated.resources.edit_click_track_leave_discard
+import clicktrack.multiplatform.generated.resources.edit_click_track_leave_title
 import clicktrack.multiplatform.generated.resources.edit_click_track_loop
-import clicktrack.multiplatform.generated.resources.edit_click_track_options
 import clicktrack.multiplatform.generated.resources.edit_click_track_screen_title
 import clicktrack.multiplatform.generated.resources.edit_click_track_title_hint
+import clicktrack.multiplatform.generated.resources.edit_click_track_undo
+import clicktrack.multiplatform.generated.resources.general_save
+import clicktrack.multiplatform.generated.resources.general_undo
+import clicktrack.multiplatform.generated.resources.play_click_track_cue_position
+import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
+import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
+import com.vsevolodganin.clicktrack.common.collapsed
 import com.vsevolodganin.clicktrack.edit.EditClickTrackState
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModel
 import com.vsevolodganin.clicktrack.edit.EditCueState
+import com.vsevolodganin.clicktrack.edit.RemovedCues
+import com.vsevolodganin.clicktrack.edit.toClickTrack
 import com.vsevolodganin.clicktrack.edit.toEditState
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
-import com.vsevolodganin.clicktrack.ui.piece.BpmInputField
-import com.vsevolodganin.clicktrack.ui.piece.Checkbox
-import com.vsevolodganin.clicktrack.ui.piece.CueView
+import com.vsevolodganin.clicktrack.ui.piece.CueEditor
+import com.vsevolodganin.clicktrack.ui.piece.CueEditorStates
+import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
-import com.vsevolodganin.clicktrack.ui.piece.ExpandableChevron
+import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
+import com.vsevolodganin.clicktrack.ui.piece.DragHandle
+import com.vsevolodganin.clicktrack.ui.piece.KeepDraggedItemInPlace
+import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
+import com.vsevolodganin.clicktrack.ui.piece.NumberInputFormat
+import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
+import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
+import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
+import com.vsevolodganin.clicktrack.ui.piece.Stepper
+import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
+import com.vsevolodganin.clicktrack.ui.piece.description
+import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.plainTextFieldColors
+import com.vsevolodganin.clicktrack.ui.piece.tempoFillLevel
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.compose.SwipeToDelete
-import com.vsevolodganin.clicktrack.utils.compose.withFabPadding
-import kotlin.math.roundToInt
+import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 fun EditClickTrackScreenView(viewModel: EditClickTrackViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
-    val coroutineScope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val editorStates = remember { EditClickTrackEditorStates() }
 
     Scaffold(
         topBar = {
-            DarkTopAppBarWithBack(
-                onBackClick = viewModel::onBackClick,
-                title = { Text(stringResource(Res.string.edit_click_track_screen_title)) },
-                actions = {
-                    if (state?.showForwardButton == true) {
-                        IconButton(onClick = viewModel::onForwardClick) {
-                            Icon(imageVector = Icons.Default.Check, contentDescription = null)
-                        }
-                    }
-                },
-            )
-        },
-        floatingActionButtonPosition = FabPosition.Center,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    viewModel.onAddNewCueClick()
-                    coroutineScope.launch {
-                        listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
-                    }
-                },
-                shape = CircleShape,
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null)
+            val selectionIds by viewModel.selectionIds.collectAsState()
+            if (selectionIds.isEmpty()) {
+                TopBar(viewModel)
+            } else {
+                SelectionBar(
+                    viewModel = viewModel,
+                    selectionIds = selectionIds,
+                    cues = state?.cues.orEmpty(),
+                    snackbarHostState = snackbarHostState,
+                )
             }
         },
-        modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = modifier
+            .imePadding()
+            .finishNumberEditingOnOutsideTouch(editorStates.tempoOffset, editorStates.cue.tempo, editorStates.cue.length),
     ) { paddingValues ->
-        Content(
-            viewModel = viewModel,
-            state = state ?: return@Scaffold,
-            listState = listState,
-            paddingValues = paddingValues,
+        val loadedState = state ?: return@Scaffold
+        if (isSystemInLandscape()) {
+            LandscapeContent(viewModel, loadedState, editorStates, Modifier.padding(paddingValues))
+        } else {
+            PortraitContent(viewModel, loadedState, editorStates, paddingValues)
+        }
+    }
+
+    RemovedMessage(viewModel, snackbarHostState)
+    LeaveConfirmation(viewModel)
+}
+
+@Composable
+private fun LeaveConfirmation(viewModel: EditClickTrackViewModel) {
+    val isShown by viewModel.isLeaveConfirmationShown.collectAsState()
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(isShown) {
+        if (isShown) focusManager.clearFocus()
+    }
+
+    if (isShown) {
+        AlertDialog(
+            onDismissRequest = viewModel::onLeaveCancel,
+            title = { Text(stringResource(Res.string.edit_click_track_leave_title)) },
+            text = { Text(stringResource(Res.string.edit_click_track_leave_description)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::onLeaveSave) { Text(stringResource(Res.string.general_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::onLeaveDiscard) { Text(stringResource(Res.string.edit_click_track_leave_discard)) }
+            },
+        )
+    }
+}
+
+private class EditClickTrackEditorStates {
+    val tempoOffset = NumberEditorState()
+    val cue = CueEditorStates()
+}
+
+@Composable
+private fun TopBar(viewModel: EditClickTrackViewModel) {
+    DarkTopAppBarWithBack(
+        onBackClick = viewModel::onBackClick,
+        title = { Text(stringResource(Res.string.edit_click_track_screen_title)) },
+        actions = {
+            UndoButton(canUndo = viewModel.canUndo, onClick = viewModel::onUndoClick)
+            IconButton(onClick = viewModel::onDoneClick) {
+                Icon(imageVector = Icons.Default.Check, contentDescription = stringResource(Res.string.general_save))
+            }
+        },
+    )
+}
+
+@Composable
+private fun SelectionBar(
+    viewModel: EditClickTrackViewModel,
+    selectionIds: Set<String>,
+    cues: List<EditCueState>,
+    snackbarHostState: SnackbarHostState,
+) {
+    val scope = rememberCoroutineScope()
+    val lastCueMessage = stringResource(Res.string.edit_click_track_last_cue)
+    val selectedCount = selectionIds.size
+    val isEverythingSelected = selectedCount == cues.size
+    val singleIndex = cues.indexOfFirst { it.id in selectionIds }.takeIf { selectedCount == 1 && it >= 0 }
+    val showLastCueMessage: () -> Unit = { scope.launch { snackbarHostState.showSnackbar(lastCueMessage) } }
+
+    SelectionTopBar(
+        count = selectedCount,
+        isEverythingSelected = isEverythingSelected,
+        onClose = viewModel::onSelectionClose,
+        onToggleAll = viewModel::onSelectionToggleAll,
+        deleteConfirmation = singleIndex
+            ?.let { stringResource(Res.string.delete_confirmation, cueDisplayName(cues[it].cue.name, it)) }
+            ?: pluralStringResource(Res.plurals.delete_cues_confirmation, selectedCount, selectedCount),
+        onDelete = viewModel::onSelectionRemove,
+        onDeleteUnavailable = showLastCueMessage.takeIf { isEverythingSelected },
+        extraAction = { UndoButton(canUndo = viewModel.canUndo, onClick = viewModel::onUndoClick) },
+    )
+}
+
+@Composable
+private fun UndoButton(canUndo: StateFlow<Boolean>, onClick: () -> Unit) {
+    val isEnabled by canUndo.collectAsState()
+
+    IconButton(onClick = onClick, enabled = isEnabled) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.Undo,
+            contentDescription = stringResource(Res.string.edit_click_track_undo),
+            modifier = Modifier.alpha(if (isEnabled) 1f else 0.38f),
         )
     }
 }
 
 @Composable
-private fun Content(
+private fun RemovedMessage(viewModel: EditClickTrackViewModel, snackbarHostState: SnackbarHostState) {
+    val removedCues = viewModel.removedCues.collectAsState().value ?: return
+    val message = if (removedCues.count == 1) {
+        stringResource(Res.string.click_track_removed, cueDisplayName(removedCues.firstName, removedCues.firstIndex))
+    } else {
+        pluralStringResource(Res.plurals.cues_removed, removedCues.count, removedCues.count)
+    }
+    val undo = stringResource(Res.string.general_undo)
+
+    LaunchedEffect(removedCues, message, undo) {
+        val result = snackbarHostState.showSnackbar(message = message, actionLabel = undo, duration = SnackbarDuration.Long)
+        when (result) {
+            SnackbarResult.ActionPerformed -> viewModel.onUndoClick()
+            SnackbarResult.Dismissed -> viewModel.onRemovedMessageDismiss()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PortraitContent(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
-    listState: LazyListState,
+    editorStates: EditClickTrackEditorStates,
     paddingValues: PaddingValues,
 ) {
-    // This is a number of non draggable items before cues to offset indices correctly
-    val numberOfNonDraggableItems = 3
+    var isCueOpened by rememberSaveable { mutableStateOf(false) }
 
-    val reorderableLazyColumnState = rememberReorderableLazyListState(listState) { from, to ->
-        viewModel.onItemMove(from.index - numberOfNonDraggableItems, to.index - numberOfNonDraggableItems)
+    CueList(
+        viewModel = viewModel,
+        state = state,
+        tempoOffsetEditorState = editorStates.tempoOffset,
+        activeCueIndex = state.selectedCueIndex.takeIf { isCueOpened },
+        onCueOpen = {
+            viewModel.onCueSheetOpened()
+            isCueOpened = true
+        },
+        contentPadding = paddingValues,
+    )
+
+    if (isCueOpened) {
+        ModalBottomSheet(
+            onDismissRequest = { isCueOpened = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        ) {
+            val scrollState = rememberScrollState()
+            CuePanel(
+                viewModel = viewModel,
+                state = state,
+                editorStates = editorStates.cue,
+                onRemoved = { isCueOpened = false },
+                hasUndo = true,
+                scrollState = scrollState,
+                modifier = Modifier
+                    .finishNumberEditingOnOutsideTouch(editorStates.cue.tempo, editorStates.cue.length)
+                    .verticalScroll(scrollState)
+                    .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
+                    .navigationBarsPadding(),
+            )
+        }
     }
+}
+
+@Composable
+private fun LandscapeContent(
+    viewModel: EditClickTrackViewModel,
+    state: EditClickTrackState,
+    editorStates: EditClickTrackEditorStates,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.fillMaxSize()) {
+        CueList(
+            viewModel = viewModel,
+            state = state,
+            tempoOffsetEditorState = editorStates.tempoOffset,
+            activeCueIndex = state.selectedCueIndex,
+            onCueOpen = {},
+            contentPadding = PaddingValues(),
+            modifier = Modifier.weight(1f),
+        )
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            val scrollState = rememberScrollState()
+            CuePanel(
+                viewModel = viewModel,
+                state = state,
+                editorStates = editorStates.cue,
+                onRemoved = {},
+                hasUndo = false,
+                scrollState = scrollState,
+                modifier = Modifier
+                    .verticalScroll(scrollState)
+                    .padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CueList(
+    viewModel: EditClickTrackViewModel,
+    state: EditClickTrackState,
+    tempoOffsetEditorState: NumberEditorState,
+    activeCueIndex: Int?,
+    onCueOpen: () -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val selectionIds by viewModel.selectionIds.collectAsState()
+    val isSelecting = selectionIds.isNotEmpty()
+    val stackLeadId by viewModel.stackLeadId.collectAsState()
+    val cues = state.cues.collapsed(stackLeadId, selectionIds) { it.id }
+    var stackLeadOffset by remember { mutableStateOf(0) }
+    val listState = rememberLazyListState()
+    val reorderableListState = rememberReorderableLazyListState(listState) { from, to ->
+        viewModel.onItemMove(from.index - NUMBER_OF_ITEMS_BEFORE_CUES, to.index - NUMBER_OF_ITEMS_BEFORE_CUES)
+    }
+
+    LaunchedEffect(state.selectedCueId) {
+        val itemIndex = state.selectedCueIndex + NUMBER_OF_ITEMS_BEFORE_CUES
+        if (state.selectedCueId != null && listState.layoutInfo.visibleItemsInfo.none { it.index == itemIndex }) {
+            listState.animateScrollToItem(itemIndex)
+        }
+    }
+
+    KeepDraggedItemInPlace(
+        listState = listState,
+        stackLead = stackLeadId,
+        leadIndex = cues.indexOfFirst { it.id == stackLeadId } + NUMBER_OF_ITEMS_BEFORE_CUES,
+        leadOffset = stackLeadOffset,
+    )
+
+    val slowest = state.cues.minOfOrNull { it.cue.bpm.value } ?: 0
+    val fastest = state.cues.maxOfOrNull { it.cue.bpm.value } ?: 0
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = paddingValues.withFabPadding(),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = contentPadding,
     ) {
-        stickyHeader {
-            Surface {
-                TextField(
-                    value = state.name,
-                    onValueChange = viewModel::onNameChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(text = stringResource(Res.string.edit_click_track_title_hint)) },
-                    textStyle = MaterialTheme.typography.headlineSmall,
-                )
-            }
+        item {
+            TextField(
+                value = state.name,
+                onValueChange = viewModel::onNameChange,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth(),
+                placeholder = { Text(text = stringResource(Res.string.edit_click_track_title_hint)) },
+                textStyle = MaterialTheme.typography.headlineSmall,
+                singleLine = true,
+                colors = plainTextFieldColors(),
+            )
         }
 
         item {
-            Spacer(modifier = Modifier.size(8.dp))
+            CueStrip(
+                clickTrack = remember(state) { state.toClickTrack() },
+                selectedCueIndex = activeCueIndex,
+                modifier = Modifier
+                    .padding(start = 16.dp, top = 14.dp, end = 16.dp)
+                    .fillMaxWidth()
+                    .height(56.dp),
+            )
         }
 
         item {
-            OptionsItem(
+            Options(
                 viewModel = viewModel,
-                loop = state.loop,
-                tempoOffset = state.tempoOffset,
+                state = state,
+                tempoOffsetEditorState = tempoOffsetEditorState,
+                modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 10.dp),
             )
         }
 
-        itemsIndexed(items = state.cues, key = { _, cue -> cue.id }) { index, cue ->
-            ReorderableItem(state = reorderableLazyColumnState, key = cue.id) { isDragging ->
-                CueListItem(
-                    viewModel = viewModel,
-                    cue = cue,
-                    index = index,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun OptionsItem(viewModel: EditClickTrackViewModel, loop: Boolean, tempoOffset: BeatsPerMinuteOffset) {
-    var optionsExpanded by rememberSaveable { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(8.dp),
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = stringResource(Res.string.edit_click_track_options),
-                    modifier = Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-
-                IconButton(
-                    onClick = { optionsExpanded = !optionsExpanded },
-                    modifier = Modifier.align(Alignment.CenterEnd),
+        itemsIndexed(items = cues, key = { _, cue -> cue.id }) { index, cue ->
+            ReorderableItem(state = reorderableListState, key = cue.id) { isDragging ->
+                RemovableItem(
+                    isRemovable = state.cues.size > 1,
+                    isSwipeEnabled = !isSelecting,
+                    onRemove = { viewModel.onCueRemove(cue.id) },
                 ) {
-                    ExpandableChevron(isExpanded = optionsExpanded)
-                }
-            }
-
-            AnimatedVisibility(
-                visible = optionsExpanded,
-                enter = fadeIn() + expandVertically(expandFrom = Bottom),
-                exit = fadeOut() + shrinkVertically(shrinkTowards = Bottom),
-            ) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    LoopItem(viewModel, loop)
-                    TempoOffsetItem(viewModel, tempoOffset)
+                    CueListItem(
+                        cue = cue.cue,
+                        index = if (cues.size == state.cues.size) index else state.cues.indexOf(cue),
+                        tempoOffset = state.tempoOffset,
+                        fillLevel = tempoFillLevel(tempo = cue.cue.bpm.value, slowest = slowest, fastest = fastest),
+                        isActive = index == activeCueIndex && !isSelecting,
+                        isDragging = isDragging,
+                        isSelecting = isSelecting,
+                        isSelected = cue.id in selectionIds,
+                        onToggleSelection = { viewModel.onCueSelectionToggle(cue.id) },
+                        onClick = {
+                            viewModel.onCueSelect(cue.id)
+                            onCueOpen()
+                        },
+                        stackSize = if (cue.id == stackLeadId) selectionIds.size else 1,
+                        dragHandleModifier = Modifier.draggableHandle(
+                            onDragStarted = {
+                                stackLeadOffset = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == cue.id }?.offset ?: 0
+                                viewModel.onItemMoveStarted(cue.id)
+                            },
+                            onDragStopped = { viewModel.onItemMoveFinished() },
+                        ),
+                    )
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun LoopItem(viewModel: EditClickTrackViewModel, loop: Boolean) {
-    Row {
-        Text(
-            text = stringResource(Res.string.edit_click_track_loop),
-            modifier = Modifier
-                .align(CenterVertically)
-                .weight(1f),
-        )
-
-        Checkbox(
-            checked = loop,
-            onCheckedChange = viewModel::onLoopChange,
-        )
-    }
-}
-
-@Composable
-private fun TempoOffsetItem(viewModel: EditClickTrackViewModel, tempoOffset: BeatsPerMinuteOffset) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = CenterVertically,
-    ) {
-        val sliderState = remember(tempoOffset) {
-            SliderState(
-                value = tempoOffset.value.toFloat(),
-                steps = TEMPO_OFFSET_RANGE.count() - 2,
-                trackRange = TEMPO_OFFSET_RANGE.first.toFloat()..TEMPO_OFFSET_RANGE.last.toFloat(),
+        item {
+            WideButton(
+                icon = Icons.Default.Add,
+                text = stringResource(Res.string.edit_click_track_add_cue),
+                onClick = {
+                    viewModel.onAddCueClick()
+                    onCueOpen()
+                },
+                height = 56.dp,
+                modifier = Modifier
+                    .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp)
+                    .fillMaxWidth(),
             )
         }
-
-        Slider(
-            state = sliderState,
-            onValueChange = { sliderState.value = it },
-            modifier = Modifier.weight(1f),
-            onValueChangeFinished = { viewModel.onTempoOffsetChange(sliderState.value.roundToInt()) },
-            colors = SliderDefaults.colors(
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.primary,
-                activeTickColor = contentColorFor(MaterialTheme.colorScheme.primary),
-                inactiveTickColor = contentColorFor(MaterialTheme.colorScheme.primary),
-            ),
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        BpmInputField(
-            value = sliderState.value.roundToInt(),
-            onValueChange = viewModel::onTempoOffsetChange,
-            showSign = true,
-            allowedNumbersRange = -999..999,
-            fallbackNumber = 0,
-        )
     }
 }
 
 @Composable
-private fun ReorderableCollectionItemScope.CueListItem(
+private fun Options(
     viewModel: EditClickTrackViewModel,
-    cue: EditCueState,
-    index: Int,
+    state: EditClickTrackState,
+    tempoOffsetEditorState: NumberEditorState,
     modifier: Modifier = Modifier,
 ) {
-    SwipeToDelete(
-        onDeleted = { viewModel.onCueRemove(index) },
-        modifier = modifier,
-        contentPadding = 8.dp,
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Card(
-            modifier = Modifier.padding(8.dp),
+        LoopChip(isLooped = state.loop, onToggle = viewModel::onToggleLoop, modifier = Modifier.padding(end = 8.dp))
+        TempoOffset(viewModel, state.tempoOffset.value, tempoOffsetEditorState)
+    }
+}
+
+@Composable
+private fun TempoOffset(viewModel: EditClickTrackViewModel, offset: Int, editorState: NumberEditorState) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!editorState.isEditing) {
+            Text(
+                text = stringResource(Res.string.edit_click_track_all_tempos),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Stepper(
+            value = signedNumber(offset),
+            onValueSet = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(it.coerceIn(TEMPO_OFFSET_RANGE))) },
+            onDecrease = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(offset - 1)) },
+            onIncrease = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(offset + 1)) },
+            decreaseDescription = stringResource(Res.string.edit_click_track_decrease_all_tempos),
+            increaseDescription = stringResource(Res.string.edit_click_track_increase_all_tempos),
+            editorState = editorState,
+            format = NumberInputFormat.SIGNED,
+            canDecrease = offset > TEMPO_OFFSET_RANGE.first,
+            canIncrease = offset < TEMPO_OFFSET_RANGE.last,
+            minValueWidth = 44.dp,
+        )
+    }
+}
+
+private fun signedNumber(value: Int): String = when {
+    value > 0 -> "+$value"
+    value < 0 -> "−${-value}"
+    else -> "±0"
+}
+
+@Composable
+private fun LoopChip(isLooped: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+        checked = isLooped,
+        onCheckedChange = { onToggle() },
+        modifier = modifier,
+        shape = CircleShape,
+        color = if (isLooped) colors.inverseSurface else colors.controlContainer,
+        contentColor = if (isLooped) colors.inverseOnSurface else colors.onSurface,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(44.dp)
+                .padding(start = 12.dp, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            CueView(
-                value = cue,
-                onNameChange = { viewModel.onCueNameChange(index, it) },
-                onBpmChange = { viewModel.onCueBpmChange(index, it) },
-                onTimeSignatureChange = { viewModel.onCueTimeSignatureChange(index, it) },
-                onDurationChange = { viewModel.onCueDurationChange(index, it) },
-                onDurationTypeChange = { viewModel.onCueDurationTypeChange(index, it) },
-                onPatternChange = { viewModel.onCuePatternChange(index, it) },
-                dragHandleModifier = Modifier.draggableHandle(
-                    onDragStopped = { viewModel.onItemMoveFinished() },
-                ),
+            Icon(imageVector = Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(text = stringResource(Res.string.edit_click_track_loop), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun RemovableItem(isRemovable: Boolean, isSwipeEnabled: Boolean, onRemove: () -> Unit, content: @Composable () -> Unit) {
+    val modifier = Modifier.padding(horizontal = 16.dp - CUE_PADDING)
+    if (isRemovable) {
+        SwipeToDelete(
+            onDeleted = onRemove,
+            modifier = modifier,
+            contentPadding = CUE_PADDING,
+            isEnabled = isSwipeEnabled,
+            content = content,
+        )
+    } else {
+        Box(modifier = modifier) { content() }
+    }
+}
+
+@Composable
+private fun CueListItem(
+    cue: Cue,
+    index: Int,
+    tempoOffset: BeatsPerMinuteOffset,
+    fillLevel: Float,
+    isActive: Boolean,
+    isDragging: Boolean,
+    isSelecting: Boolean,
+    isSelected: Boolean,
+    onToggleSelection: () -> Unit,
+    onClick: () -> Unit,
+    stackSize: Int,
+    dragHandleModifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+
+    SelectableCard(
+        isSelecting = isSelecting,
+        isSelected = isSelected,
+        onClick = onClick,
+        onToggleSelection = onToggleSelection,
+        modifier = Modifier
+            .padding(CUE_PADDING)
+            .fillMaxWidth(),
+        isHighlighted = isActive || isSelected,
+        shadowElevation = if (isDragging) 6.dp else 0.dp,
+        stackSize = stackSize,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 3.dp, top = 10.dp, end = if (isSelecting) 9.dp else 16.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DragHandle(modifier = dragHandleModifier, isVisible = !isSelecting || isSelected)
+            TempoCell(fillLevel = fillLevel, isActive = isActive, modifier = Modifier.padding(start = 3.dp, end = 12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = cueDisplayName(cue.name, index),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = cue.description(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                text = (cue.bpm + tempoOffset).value.toString(),
+                modifier = Modifier.padding(start = 12.dp),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+            )
+            if (isSelecting) {
+                SelectionMark(isSelected = isSelected, stackSize = stackSize, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TempoCell(fillLevel: Float, isActive: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = modifier
+            .size(width = 32.dp, height = 44.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(colors.controlContainer),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(fillLevel)
+                .background(colors.primary.copy(alpha = if (isActive) 1f else 0.3f)),
+        )
+    }
+}
+
+@Composable
+private fun CuePanel(
+    viewModel: EditClickTrackViewModel,
+    state: EditClickTrackState,
+    editorStates: CueEditorStates,
+    onRemoved: () -> Unit,
+    hasUndo: Boolean,
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier,
+) {
+    val (id, cue) = state.selectedCue ?: return
+    val index = state.selectedCueIndex
+    var isConfirmingDeletion by rememberSaveable(id) { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        CuePanelHeader(
+            index = index,
+            count = state.cues.size,
+            onSelect = { viewModel.onCueSelect(state.cues[it].id) },
+        )
+
+        key(id) {
+            CueEditor(
+                cue = cue,
+                onNameChange = { viewModel.onCueNameChange(id, it) },
+                onBpmChange = { viewModel.onCueBpmChange(id, it) },
+                onTimeSignatureChange = { viewModel.onCueTimeSignatureChange(id, it) },
+                onPatternChange = { viewModel.onCuePatternChange(id, it) },
+                onDurationChange = { viewModel.onCueDurationChange(id, it) },
+                onDurationTypeChange = { viewModel.onCueDurationTypeChange(id, it) },
+                editorStates = editorStates,
+                scrollState = scrollState,
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (hasUndo) {
+                UndoButton(canUndo = viewModel.canUndoInCueSheet, onClick = viewModel::onCueSheetUndoClick)
+            }
+            WideButton(
+                icon = Icons.Default.ContentCopy,
+                text = stringResource(Res.string.edit_click_track_duplicate_cue),
+                onClick = { viewModel.onCueDuplicate(id) },
+                height = 48.dp,
+                modifier = Modifier.weight(1f),
+            )
+            WideButton(
+                icon = Icons.Default.Delete,
+                text = stringResource(Res.string.edit_click_track_delete_cue),
+                onClick = { isConfirmingDeletion = true },
+                height = 48.dp,
+                enabled = state.cues.size > 1,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+
+    if (isConfirmingDeletion) {
+        DeleteConfirmationDialog(
+            title = stringResource(Res.string.delete_confirmation, cueDisplayName(cue.name, index)),
+            onConfirm = {
+                onRemoved()
+                viewModel.onCueRemove(id)
+            },
+            onDismiss = { isConfirmingDeletion = false },
+        )
+    }
+}
+
+@Composable
+private fun CuePanelHeader(index: Int, count: Int, onSelect: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onSelect(index - 1) }, enabled = index > 0) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = stringResource(Res.string.play_click_track_previous_cue),
+            )
+        }
+        Text(
+            text = stringResource(Res.string.play_click_track_cue_position, index + 1, count),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        IconButton(onClick = { onSelect(index + 1) }, enabled = index < count - 1) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(Res.string.play_click_track_next_cue),
             )
         }
     }
 }
 
-private val TEMPO_OFFSET_RANGE = -20..20
+@Composable
+private fun WideButton(
+    icon: ImageVector,
+    text: String,
+    onClick: () -> Unit,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(height),
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.controlContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(
+            text = text,
+            modifier = Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private const val NUMBER_OF_ITEMS_BEFORE_CUES = 3
+private val TEMPO_OFFSET_RANGE = -998..998
+private val CUE_PADDING = 4.dp
+
+private fun previewViewModel(selectedCueIndices: Set<Int> = emptySet()): EditClickTrackViewModel = object : EditClickTrackViewModel {
+    override val state: StateFlow<EditClickTrackState?> = MutableStateFlow(PREVIEW_CLICK_TRACK_1.value.toEditState())
+
+    override val canUndo: StateFlow<Boolean> = MutableStateFlow(true)
+
+    override val canUndoInCueSheet: StateFlow<Boolean> = MutableStateFlow(true)
+
+    override val removedCues: StateFlow<RemovedCues?> = MutableStateFlow(null)
+
+    override val selectionIds: StateFlow<Set<String>> = MutableStateFlow(
+        state.value?.cues.orEmpty().filterIndexed { index, _ -> index in selectedCueIndices }.map { it.id }.toSet(),
+    )
+
+    override val stackLeadId: StateFlow<String?> = MutableStateFlow(null)
+
+    override val isLeaveConfirmationShown: StateFlow<Boolean> = MutableStateFlow(false)
+
+    override fun onBackClick() = Unit
+
+    override fun onDoneClick() = Unit
+
+    override fun onLeaveSave() = Unit
+
+    override fun onLeaveDiscard() = Unit
+
+    override fun onLeaveCancel() = Unit
+
+    override fun onUndoClick() = Unit
+
+    override fun onCueSheetOpened() = Unit
+
+    override fun onCueSheetUndoClick() = Unit
+
+    override fun onRemovedMessageDismiss() = Unit
+
+    override fun onNameChange(name: String) = Unit
+
+    override fun onToggleLoop() = Unit
+
+    override fun onTempoOffsetChange(offset: BeatsPerMinuteOffset) = Unit
+
+    override fun onAddCueClick() = Unit
+
+    override fun onCueSelect(id: String) = Unit
+
+    override fun onCueRemove(id: String) = Unit
+
+    override fun onCueSelectionToggle(id: String) = Unit
+
+    override fun onSelectionToggleAll() = Unit
+
+    override fun onSelectionClose() = Unit
+
+    override fun onSelectionRemove() = Unit
+
+    override fun onCueDuplicate(id: String) = Unit
+
+    override fun onCueNameChange(id: String, name: String) = Unit
+
+    override fun onCueBpmChange(id: String, bpm: BeatsPerMinute) = Unit
+
+    override fun onCueTimeSignatureChange(id: String, timeSignature: TimeSignature) = Unit
+
+    override fun onCueDurationChange(id: String, duration: CueDuration) = Unit
+
+    override fun onCueDurationTypeChange(id: String, durationType: CueDuration.Type) = Unit
+
+    override fun onCuePatternChange(id: String, pattern: NotePattern) = Unit
+
+    override fun onItemMoveStarted(id: String) = Unit
+
+    override fun onItemMove(from: Int, to: Int) = Unit
+
+    override fun onItemMoveFinished() = Unit
+}
 
 @Preview
 @Composable
 fun EditClickTrackScreenPreview() = ClickTrackTheme {
-    EditClickTrackScreenView(
-        viewModel = object : EditClickTrackViewModel {
-            override val state: StateFlow<EditClickTrackState?> = MutableStateFlow(
-                PREVIEW_CLICK_TRACK_1.toEditState(showForwardButton = true),
-            )
+    EditClickTrackScreenView(viewModel = remember { previewViewModel() })
+}
 
-            override fun onBackClick() = Unit
+@Preview
+@Composable
+fun SelectingEditClickTrackScreenPreview() = ClickTrackTheme {
+    EditClickTrackScreenView(viewModel = remember { previewViewModel(selectedCueIndices = setOf(1, 2)) })
+}
 
-            override fun onForwardClick() = Unit
+@Preview
+@Composable
+fun EditCuePreview() = ClickTrackTheme {
+    val viewModel = remember { previewViewModel() }
+    val scrollState = rememberScrollState()
 
-            override fun onNameChange(name: String) = Unit
-
-            override fun onLoopChange(loop: Boolean) = Unit
-
-            override fun onTempoOffsetChange(offset: Int) = Unit
-
-            override fun onAddNewCueClick() = Unit
-
-            override fun onCueRemove(index: Int) = Unit
-
-            override fun onCueNameChange(index: Int, name: String) = Unit
-
-            override fun onCueBpmChange(index: Int, bpm: Int) = Unit
-
-            override fun onCueTimeSignatureChange(index: Int, timeSignature: TimeSignature) = Unit
-
-            override fun onCueDurationChange(index: Int, duration: CueDuration) = Unit
-
-            override fun onCueDurationTypeChange(index: Int, durationType: CueDuration.Type) = Unit
-
-            override fun onCuePatternChange(index: Int, pattern: NotePattern) = Unit
-
-            override fun onItemMove(from: Int, to: Int) = Unit
-
-            override fun onItemMoveFinished() = Unit
-        },
-    )
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        CuePanel(
+            viewModel = viewModel,
+            state = checkNotNull(viewModel.state.value),
+            editorStates = remember { CueEditorStates() },
+            onRemoved = {},
+            hasUndo = true,
+            scrollState = scrollState,
+            modifier = Modifier
+                .verticalScroll(scrollState)
+                .padding(20.dp),
+        )
+    }
 }

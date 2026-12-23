@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack
 
 import android.app.Application
+import android.app.PendingIntent
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
@@ -57,6 +58,20 @@ class IntentProcessorTest : PlatformTest() {
 
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertEquals(Intent.ACTION_VIEW, intent.action)
+    }
+
+    @Test
+    fun `given intents to different places when making pending intents then they are kept apart`() {
+        val intents = listOf(
+            intentFactory.navigateClickTrack(ClickTrackId.Database(4)),
+            intentFactory.navigateClickTrack(ClickTrackId.Database(5)),
+            intentFactory.navigateMetronome(),
+            intentFactory.navigatePolyrhythms(),
+        )
+
+        val pendingIntents = intents.map { PendingIntent.getActivity(application, 0, it, PendingIntent.FLAG_IMMUTABLE) }
+
+        assertEquals(intents.size, pendingIntents.toSet().size)
     }
 
     @Test

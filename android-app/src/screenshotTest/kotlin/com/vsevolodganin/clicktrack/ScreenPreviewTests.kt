@@ -4,18 +4,27 @@ import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
+import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
+import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
+import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingSoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenEndingAfterTimePreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
+import kotlin.time.Duration.Companion.milliseconds
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -30,22 +39,22 @@ fun ClickTrackListScreen() = ClickTrackListScreenPreview()
 @PreviewTest
 @Preview(device = DEVICE)
 @Composable
-fun Drawer() = DrawerPreview()
+fun EmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
 
 @PreviewTest
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun DarkDrawer() = DrawerPreview()
+fun DarkEmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
 
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE)
 @Composable
-fun LandscapeDrawer() = DrawerPreview()
+fun LandscapeEmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
 
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun DarkLandscapeDrawer() = DrawerPreview()
+fun DarkLandscapeEmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -73,6 +82,36 @@ fun SmallMetronomeScreen() = MetronomeScreenPreview()
 fun PlayClickTrackScreen() = PlayClickTrackScreenPreview()
 
 @PreviewTest
+@Preview(device = SHORT_DEVICE)
+@Composable
+fun ShortPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = SMALL_DEVICE)
+@Composable
+fun SmallPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
 @Preview(device = DEVICE)
 @Composable
 fun PolyrhythmsScreen() = PolyrhythmsScreenPreview()
@@ -91,6 +130,11 @@ fun SoundLibraryScreen() = SoundLibraryScreenPreview()
 @Preview(device = DEVICE)
 @Composable
 fun TrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun TrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -145,6 +189,11 @@ fun LandscapeTrainingScreen() = TrainingScreenPreview()
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE)
 @Composable
+fun LandscapeTrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
 fun LandscapeTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
 
 @PreviewTest
@@ -191,6 +240,11 @@ fun DarkSoundLibraryScreen() = SoundLibraryScreenPreview()
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkTrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkTrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
 
 @PreviewTest
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
@@ -245,7 +299,107 @@ fun DarkLandscapeTrainingScreen() = TrainingScreenPreview()
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
+fun DarkLandscapeTrainingScreenEndingAfterTime() = TrainingScreenEndingAfterTimePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
 fun DarkLandscapeTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun EditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkEditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeEditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeEditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayingNowNotification() = PlayingNowNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun ExportNotification() = ExportNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkExportNotification() = ExportNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun Drawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkDrawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeDrawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeDrawer() = DrawerPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -266,6 +420,26 @@ fun LandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview(
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun DeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"

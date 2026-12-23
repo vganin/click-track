@@ -8,8 +8,6 @@ import kotlinx.serialization.Serializable
 data class PlayClickTrackState(
     val clickTrack: ClickTrackWithDatabaseId,
     val playProgress: PlayProgress?,
-    val playTrackingMode: Boolean,
 )
 
-val PlayClickTrackState.isPlaying: Boolean get() = playProgress != null
-val PlayClickTrackState.isPaused: Boolean get() = playProgress?.isPaused == true
+val PlayClickTrackState.isSounding: Boolean get() = playProgress?.isPaused == false

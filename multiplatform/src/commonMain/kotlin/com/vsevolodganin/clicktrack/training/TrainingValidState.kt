@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class TrainingValidState(
     val startingTempo: BeatsPerMinute,
-    val mode: TrainingEditState.TrainingMode,
+    val mode: TrainingMode,
     val segmentLength: CueDuration,
     val tempoChange: BeatsPerMinute,
     val ending: Ending,

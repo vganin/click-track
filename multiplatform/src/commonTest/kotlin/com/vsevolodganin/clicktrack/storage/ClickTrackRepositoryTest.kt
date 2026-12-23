@@ -66,7 +66,7 @@ class ClickTrackRepositoryTest {
         repository.getById(id).test {
             skipItems(1)
 
-            repository.remove(id)
+            repository.remove(listOf(id))
 
             assertNull(awaitItem())
         }
@@ -107,5 +107,15 @@ class ClickTrackRepositoryTest {
         repository.migrate(fromVersion, 10)
 
         assertEquals(emptyList(), repository.getAll().first())
+    }
+
+    @Test
+    fun `given removed click track whose id is taken when restoring it then both click tracks are kept`() = runTest {
+        val removed = repository.remove(listOf(repository.insert(first)))
+        repository.insert(second)
+
+        repository.restore(removed)
+
+        assertEquals(setOf(first, second), repository.getAll().first().map { it.value }.toSet())
     }
 }

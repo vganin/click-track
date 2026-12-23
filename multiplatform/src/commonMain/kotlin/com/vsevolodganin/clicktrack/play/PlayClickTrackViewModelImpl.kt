@@ -4,10 +4,16 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.pop
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
+import com.vsevolodganin.clicktrack.common.ClickTrackRemover
 import com.vsevolodganin.clicktrack.export.ExportWorkLauncher
+import com.vsevolodganin.clicktrack.model.CuePosition
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.previousCueIndex
+import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
-import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.decompose.consumeSavedState
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
 import com.vsevolodganin.clicktrack.utils.decompose.pushIfUnique
@@ -16,11 +22,14 @@ import com.vsevolodganin.clicktrack.utils.grabIf
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,8 +40,8 @@ class PlayClickTrackViewModelImpl(
     @Assisted private val config: ScreenConfiguration.PlayClickTrack,
     private val navigation: ScreenStackNavigation,
     private val clickTrackRepository: ClickTrackRepository,
+    private val clickTrackRemover: ClickTrackRemover,
     private val playerServiceAccess: PlayerServiceAccess,
-    private val userPreferences: UserPreferencesRepository,
     private val exportWorkLauncher: ExportWorkLauncher,
 ) : PlayClickTrackViewModel, ComponentContext by componentContext {
 
@@ -46,58 +55,98 @@ class PlayClickTrackViewModelImpl(
 
     private val scope = coroutineScope()
 
+    private val seekPosition = MutableStateFlow<Duration?>(null)
+
     override val state: StateFlow<PlayClickTrackState?> = combine(
         clickTrackRepository.getById(config.id).filterNotNull(),
-        userPreferences.playTrackingMode.flow,
         playerServiceAccess.playbackState(),
-    ) { clickTrack, playTrackingMode, playbackState ->
+        seekPosition,
+    ) { clickTrack, playbackState, seekPosition ->
+        val progress = grabIf(playbackState?.id == clickTrack.id) { playbackState?.progress }
         PlayClickTrackState(
             clickTrack = clickTrack,
-            playProgress = grabIf(playbackState?.id == clickTrack.id) { playbackState?.progress },
-            playTrackingMode = playTrackingMode,
+            playProgress = when {
+                progress?.isPaused == false -> progress
+                seekPosition != null -> PlayProgress(position = seekPosition, isPaused = true)
+                else -> progress
+            },
         )
     }.stateIn(scope, SharingStarted.Eagerly, consumeSavedState())
 
     init {
         registerSaveStateFor(state)
+
+        scope.launch {
+            playerServiceAccess.playbackState().collect { playbackState ->
+                if (playbackState?.id == config.id && !playbackState.progress.isPaused) seekPosition.value = null
+            }
+        }
     }
 
     override fun onBackClick() = navigation.pop()
 
-    override fun onTogglePlayStop() {
+    override fun onTogglePlay() {
         val state = state.value ?: return
-        if (state.isPlaying) {
-            playerServiceAccess.stop()
+        val seekPosition = seekPosition.value
+        when {
+            state.isSounding -> playerServiceAccess.pause()
+            seekPosition != null -> startAt(seekPosition)
+            state.playProgress != null -> playerServiceAccess.resume()
+            else -> playerServiceAccess.start(config.id)
+        }
+    }
+
+    override fun onStop() {
+        seekPosition.value = null
+        if (isPlayed()) playerServiceAccess.stop()
+    }
+
+    override fun onSeek(position: Duration) {
+        val state = state.value ?: return
+        if (state.isSounding) {
+            startAt(position)
         } else {
-            playerServiceAccess.start(config.id)
+            seekPosition.value = position
         }
     }
 
-    override fun onTogglePlayPause() {
-        val state = state.value ?: return
-        if (state.isPaused) {
-            playerServiceAccess.resume()
-        } else {
-            playerServiceAccess.pause()
+    override fun onPreviousCue() {
+        val clickTrack = state.value?.clickTrack?.value ?: return
+        val cue = currentCue() ?: return
+        onSeek(clickTrack.startOfCue(cue.previousCueIndex()))
+    }
+
+    override fun onNextCue() {
+        val clickTrack = state.value?.clickTrack?.value ?: return
+        val nextIndex = clickTrack.nextCueIndex(currentCue()?.index ?: return) ?: return
+        onSeek(clickTrack.startOfCue(nextIndex))
+    }
+
+    override fun onToggleLoop() {
+        scope.launch {
+            val clickTrack = clickTrackRepository.getById(config.id).first()?.value ?: return@launch
+            clickTrackRepository.update(config.id, clickTrack.copy(loop = !clickTrack.loop))
         }
     }
 
-    override fun onTogglePlayTrackingMode() = userPreferences.playTrackingMode.edit { !it }
-
-    override fun onProgressDragStart() = playerServiceAccess.pause()
-
-    override fun onProgressDrop(progress: Double) {
-        val state = state.value ?: return
-        if (state.isPlaying) {
-            playerServiceAccess.start(config.id, progress)
-        }
+    private fun startAt(position: Duration) {
+        val duration = state.value?.clickTrack?.value?.durationInTime?.takeIf(Duration::isPositive) ?: return
+        playerServiceAccess.start(config.id, position / duration)
     }
 
-    override fun onEditClick() = navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(config.id, isInitialEdit = false))
+    private fun currentCue(): CuePosition? {
+        val state = state.value ?: return null
+        return state.clickTrack.value.cueAt(state.playProgress?.realPosition ?: Duration.ZERO)
+    }
+
+    private fun isPlayed(): Boolean = state.value?.playProgress != null
+
+    override fun onEditClick() = navigation.pushIfUnique(ScreenConfiguration.EditClickTrack(config.id))
 
     override fun onRemoveClick() {
+        if (isPlayed()) playerServiceAccess.stop()
         scope.launch {
-            clickTrackRepository.remove(config.id)
+            clickTrackRemover.remove(listOf(config.id))
             withContext(Dispatchers.Main) {
                 navigation.pop()
             }
