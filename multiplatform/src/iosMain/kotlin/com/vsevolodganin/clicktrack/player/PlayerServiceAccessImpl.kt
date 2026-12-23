@@ -133,7 +133,7 @@ class PlayerServiceAccessImpl(
             .distinctUntilChanged()
             .collectLatest { (content, settings) ->
                 if (content != null) {
-                    playbackDisplay.show(content, content.toActivityState(), settings.controls, settings.isMixingWithOthers)
+                    playbackDisplay.show(content, content.toActivityState(), settings.controls)
                 } else {
                     playbackDisplay.hide()
                 }
@@ -142,7 +142,6 @@ class PlayerServiceAccessImpl(
 
     private fun displaySettings(): Flow<DisplaySettings> = combine(
         userPreferences.playbackControls.flow,
-        userPreferences.ignoreAudioFocus.flow,
         playbackDisplay.isActivityAvailable,
         ::DisplaySettings,
     )
@@ -256,7 +255,6 @@ class PlayerServiceAccessImpl(
 
     private data class DisplaySettings(
         val controls: PlaybackControls,
-        val isMixingWithOthers: Boolean,
         val isActivityAvailable: Boolean,
     )
 

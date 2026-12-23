@@ -201,11 +201,11 @@
     <string name="settings_language_system_english">English</string>
     <string name="settings_language_system_russian">Русский</string>
     <string name="settings_lock_screen_controls">Lock Screen controls</string>
-    <string name="settings_lock_screen_controls_both_description">The player and the Live Activity together. Headphone buttons work. With “Play with other audio” on, only the Live Activity is shown.</string>
+    <string name="settings_lock_screen_controls_both_description">The player and the Live Activity together. Headphone buttons work. With “Play with other audio” on, iOS shows only the Live Activity.</string>
     <string name="settings_lock_screen_controls_live_activity">Live Activity</string>
-    <string name="settings_lock_screen_controls_live_activity_description">Shows the current cue, tempo and what’s next. It doesn’t update while the phone is locked. Its buttons ask you to unlock the phone first. Headphone buttons may start your music app and stop the click.</string>
+    <string name="settings_lock_screen_controls_live_activity_description">Shows the current cue, tempo and what’s next. While the phone is locked, it may not update, and its buttons may ask you to unlock. Headphone buttons may start your music app and stop the click.</string>
     <string name="settings_lock_screen_controls_player">Player</string>
-    <string name="settings_lock_screen_controls_player_description">The system player on the Lock Screen. Headphone buttons work. With “Play with other audio” on, the Live Activity is shown instead.</string>
+    <string name="settings_lock_screen_controls_player_description">The system player on the Lock Screen. Headphone buttons work. With “Play with other audio” on, iOS doesn’t show the player.</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_playback_controls">Playback controls</string>
     <string name="settings_playback_controls_both">Both</string>
