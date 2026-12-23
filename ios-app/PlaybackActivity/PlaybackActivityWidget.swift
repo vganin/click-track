@@ -6,7 +6,7 @@ import WidgetKit
 struct PlaybackActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PlaybackActivityAttributes.self) { context in
-            PlaybackView(state: context.state, isFinished: context.isStale)
+            PlaybackView(state: context.state, isStale: context.isStale)
                 .padding(14)
                 .activityBackgroundTint(.playbackBackground)
                 .activitySystemActionForegroundColor(.playbackText)
@@ -14,39 +14,25 @@ struct PlaybackActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    PlaybackView(state: context.state, isFinished: context.isStale)
+                    PlaybackView(state: context.state, isStale: context.isStale)
                 }
             } compactLeading: {
-                if context.state.strip.isEmpty {
-                    PlaybackIcon()
-                } else {
-                    CueStripView(strip: context.state.strip)
+                if let track = context.state.track, !track.strip.isEmpty {
+                    CueStripView(track: track)
                         .frame(width: 36, height: 14)
+                } else {
+                    Image(systemName: "metronome.fill")
+                        .foregroundStyle(Color.playbackCurrentCue)
                 }
             } compactTrailing: {
-                if let bpm = context.state.bpm {
-                    TempoText(bpm: bpm)
-                } else {
-                    PlaybackIcon()
-                }
+                TempoText(bpm: context.state.bpm)
             } minimal: {
-                if let bpm = context.state.bpm {
-                    TempoText(bpm: bpm)
-                        .minimumScaleFactor(0.6)
-                } else {
-                    PlaybackIcon()
-                }
+                TempoText(bpm: context.state.bpm)
+                    .minimumScaleFactor(0.6)
             }
             .widgetURL(URL(string: context.state.url))
             .keylineTint(.playbackCurrentCue)
         }
-    }
-}
-
-private struct PlaybackIcon: View {
-    var body: some View {
-        Image(systemName: "metronome.fill")
-            .foregroundStyle(Color.playbackCurrentCue)
     }
 }
 
@@ -63,17 +49,15 @@ private struct TempoText: View {
 
 private struct PlaybackView: View {
     let state: PlaybackActivityAttributes.ContentState
-    let isFinished: Bool
+    let isStale: Bool
 
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                if let bpm = state.bpm {
-                    Text(verbatim: "\(bpm)")
-                        .font(.system(size: 46, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.playbackText)
-                }
+                Text(verbatim: "\(state.bpm)")
+                    .font(.system(size: 46, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.playbackText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: state.title)
                         .font(.system(size: 17, weight: .semibold))
@@ -84,44 +68,62 @@ private struct PlaybackView: View {
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                ToggleButton(label: state.toggleLabel)
+                Button(intent: TogglePlaybackIntent()) {
+                    Image(systemName: toggleSymbol)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(Color.playbackText)
+                        .frame(width: 46, height: 46)
+                        .background(Color.playbackButton, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: isStale ? state.staleToggleLabel : state.toggleLabel))
             }
-            if !state.strip.isEmpty {
-                CueStripView(strip: state.strip)
-                    .frame(height: 24)
-                    .opacity(isFinished ? 0.38 : 1)
+            if let track = state.track {
+                if !track.strip.isEmpty {
+                    CueStripView(track: track)
+                        .frame(height: 24)
+                }
+                HStack(spacing: 8) {
+                    Text(verbatim: track.nextLabel)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !isStale {
+                        remainingTime(track)
+                            .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 64, alignment: .trailing)
+                    }
+                }
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Color.playbackSecondaryText)
             }
         }
     }
-}
 
-private struct ToggleButton: View {
-    let label: String
+    private var toggleSymbol: String {
+        if isStale { return "playpause.fill" }
+        return state.isPaused ? "play.fill" : "pause.fill"
+    }
 
-    var body: some View {
-        Button(intent: TogglePlaybackIntent()) {
-            Image(systemName: "playpause.fill")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Color.playbackText)
-                .frame(width: 46, height: 46)
-                .background(Color.playbackButton, in: Circle())
+    private func remainingTime(_ track: PlaybackActivityAttributes.ContentState.Track) -> Text {
+        if let seconds = track.pausedRemainingSeconds {
+            return Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: label))
+        return Text(timerInterval: track.cueStart...track.cueEnd, countsDown: true)
     }
 }
 
 private struct CueStripView: View {
-    let strip: [Int]
+    let track: PlaybackActivityAttributes.ContentState.Track
 
     var body: some View {
         Canvas { context, size in
-            let count = strip.count / 3
+            let count = track.strip.count / 3
             let gap = min(2, size.width / CGFloat(max(count, 1)) / 4)
             for index in 0..<count {
-                let start = CGFloat(strip[index * 3]) / 1000
-                let end = CGFloat(strip[index * 3 + 1]) / 1000
-                let fill = CGFloat(strip[index * 3 + 2]) / 1000
+                let start = CGFloat(track.strip[index * 3]) / 1000
+                let end = CGFloat(track.strip[index * 3 + 1]) / 1000
+                let fill = CGFloat(track.strip[index * 3 + 2]) / 1000
                 let width = (end - start) * size.width - (index == count - 1 ? 0 : gap)
                 guard width > 0 else { continue }
 
@@ -131,7 +133,7 @@ private struct CueStripView: View {
                 segment.fill(Path(frame), with: .color(.playbackText.opacity(0.12)))
                 segment.fill(
                     Path(CGRect(x: frame.minX, y: size.height * (1 - fill), width: width, height: size.height * fill)),
-                    with: .color(.playbackCurrentCue)
+                    with: .color(.playbackCurrentCue.opacity(index == track.cueIndex ? 1 : 0.38))
                 )
             }
         }

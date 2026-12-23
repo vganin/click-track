@@ -1,13 +1,12 @@
 package com.vsevolodganin.clicktrack.player
 
-import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.bpm_value
-import clicktrack.multiplatform.generated.resources.cue_count
 import clicktrack.multiplatform.generated.resources.cue_default_name
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
-import clicktrack.multiplatform.generated.resources.now_playing_click_track_summary
 import clicktrack.multiplatform.generated.resources.now_playing_metronome
 import clicktrack.multiplatform.generated.resources.player_service_notification_cue
+import clicktrack.multiplatform.generated.resources.player_service_notification_next_cue
+import clicktrack.multiplatform.generated.resources.player_service_notification_next_end
 import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
 import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
 import com.vsevolodganin.clicktrack.model.ClickTrack
@@ -18,6 +17,7 @@ import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.ui.piece.cueStripSegments
 import com.vsevolodganin.clicktrack.utils.MultiplatformRes
 import com.vsevolodganin.clicktrack.utils.string
@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
 @SingleIn(PlayerServiceScope::class)
@@ -69,6 +68,7 @@ class NowPlayingContentProvider(
         val cue = clickTrack.cues.getOrNull(cueIndex) ?: return null
         val bpm = cue.bpm + clickTrack.tempoOffset
         val nextCueIndex = clickTrack.nextCueIndex(cueIndex)
+        val cueDuration = cue.durationAsTimeWithBpmOffset(clickTrack.tempoOffset)
         return NowPlayingContent(
             id = id,
             title = clickTrack.name,
@@ -84,20 +84,15 @@ class NowPlayingContentProvider(
                 position = position.coerceIn(Duration.ZERO, clickTrack.durationInTime),
                 cueIndex = cueIndex,
                 hasNextCue = nextCueIndex != null,
-                isLooping = clickTrack.loop,
-                summary = clickTrack.summary(),
+                cueName = clickTrack.cueName(cueIndex),
+                nextLabel = if (nextCueIndex != null) {
+                    getString(MultiplatformRes.string.player_service_notification_next_cue, clickTrack.cueDescription(nextCueIndex))
+                } else {
+                    getString(MultiplatformRes.string.player_service_notification_next_end)
+                },
+                cueDuration = cueDuration,
+                cueRemaining = (clickTrack.startOfCue(cueIndex) + cueDuration - position).coerceIn(Duration.ZERO, cueDuration),
             ),
-        )
-    }
-
-    private suspend fun ClickTrack.summary(): String {
-        val tempos = cues.map { (it.bpm + tempoOffset).value }
-        val slowest = tempos.min()
-        val fastest = tempos.max()
-        return getString(
-            MultiplatformRes.string.now_playing_click_track_summary,
-            getPluralString(Res.plurals.cue_count, cues.size, cues.size),
-            if (slowest == fastest) "$slowest" else "$slowest–$fastest",
         )
     }
 

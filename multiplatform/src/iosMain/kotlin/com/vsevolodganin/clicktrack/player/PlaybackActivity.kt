@@ -11,11 +11,20 @@ interface PlaybackActivity {
 }
 
 data class PlaybackActivityState(
-    val bpm: Int?,
+    val bpm: Int,
     val title: String,
     val caption: String,
+    val isPaused: Boolean,
     val toggleLabel: String,
+    val staleToggleLabel: String,
     val url: String,
-    val strip: List<Int>,
-    val remainingSeconds: Double?,
-)
+    val track: Track?,
+) {
+    data class Track(
+        val strip: List<Int>,
+        val cueIndex: Int,
+        val nextLabel: String,
+        val cueDurationSeconds: Double,
+        val cueRemainingSeconds: Double,
+    )
+}
