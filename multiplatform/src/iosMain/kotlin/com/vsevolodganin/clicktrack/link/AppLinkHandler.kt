@@ -23,7 +23,10 @@ class AppLinkHandler(
         when (link) {
             is AppLink.Export -> {
                 navigation.resetTo(ScreenConfiguration.PlayClickTrack(link.id))
-                if (link.id !in inAppExport.states.value) inAppExport.start(link.id)
+                when {
+                    link.fileName != null -> inAppExport.restore(link.id, link.fileName)
+                    link.id !in inAppExport.states.value -> inAppExport.start(link.id)
+                }
                 inAppExport.openSheet(link.id)
             }
             is AppLink.Playable -> when (val id = link.id) {

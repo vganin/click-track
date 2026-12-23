@@ -32,18 +32,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.export_again
 import clicktrack.multiplatform.generated.resources.export_close
 import clicktrack.multiplatform.generated.resources.export_failed
 import clicktrack.multiplatform.generated.resources.export_failed_storage
 import clicktrack.multiplatform.generated.resources.export_failed_unknown
 import clicktrack.multiplatform.generated.resources.export_finished
+import clicktrack.multiplatform.generated.resources.export_finished_hint
 import clicktrack.multiplatform.generated.resources.export_finished_text
 import clicktrack.multiplatform.generated.resources.export_in_progress
 import clicktrack.multiplatform.generated.resources.export_in_progress_hint
 import clicktrack.multiplatform.generated.resources.export_in_progress_text
 import clicktrack.multiplatform.generated.resources.export_listen
-import clicktrack.multiplatform.generated.resources.export_save_to_files
+import clicktrack.multiplatform.generated.resources.export_missing
+import clicktrack.multiplatform.generated.resources.export_missing_text
 import clicktrack.multiplatform.generated.resources.export_share
+import clicktrack.multiplatform.generated.resources.export_show_in_files
 import clicktrack.multiplatform.generated.resources.export_try_again
 import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_stop
@@ -69,7 +73,7 @@ fun ExportSheetContent(inAppExport: InAppExport, clickTrack: ClickTrackWithDatab
             onDismiss()
         },
         onListenToggle = { inAppExport.toggleListening(clickTrack.id) },
-        onSaveToFiles = { inAppExport.saveToFiles(clickTrack.id) },
+        onShowInFiles = inAppExport::showInFiles,
         onShare = { inAppExport.share(clickTrack.id) },
         onRetry = { inAppExport.start(clickTrack.id) },
         onDismiss = onDismiss,
@@ -81,7 +85,7 @@ private fun ExportSheetContent(
     state: ExportState,
     onCancel: () -> Unit,
     onListenToggle: () -> Unit,
-    onSaveToFiles: () -> Unit,
+    onShowInFiles: () -> Unit,
     onShare: () -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
@@ -89,7 +93,8 @@ private fun ExportSheetContent(
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when (state) {
             is ExportState.InProgress -> InProgress(state, onCancel)
-            is ExportState.Finished -> Finished(state, onListenToggle, onSaveToFiles, onShare)
+            is ExportState.Finished -> Finished(state, onListenToggle, onShowInFiles, onShare)
+            is ExportState.Missing -> Missing(state, onRetry, onDismiss)
             is ExportState.Failed -> Failed(state, onRetry, onDismiss)
         }
     }
@@ -108,16 +113,12 @@ private fun InProgress(state: ExportState.InProgress, onCancel: () -> Unit) {
         style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
     )
     ExportStrip(state, filledFraction = progress)
-    Text(
-        text = stringResource(Res.string.export_in_progress_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Details(stringResource(Res.string.export_in_progress_hint))
     SecondaryButton(stringResource(Res.string.general_cancel), onCancel, Modifier.fillMaxWidth())
 }
 
 @Composable
-private fun Finished(state: ExportState.Finished, onListenToggle: () -> Unit, onSaveToFiles: () -> Unit, onShare: () -> Unit) {
+private fun Finished(state: ExportState.Finished, onListenToggle: () -> Unit, onShowInFiles: () -> Unit, onShare: () -> Unit) {
     Column {
         Title(stringResource(Res.string.export_finished, state.clickTrack.name))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -141,9 +142,22 @@ private fun Finished(state: ExportState.Finished, onListenToggle: () -> Unit, on
         }
     }
     ExportStrip(state, filledFraction = 1f)
+    Details(stringResource(Res.string.export_finished_hint))
     ButtonRow {
-        SecondaryButton(stringResource(Res.string.export_save_to_files), onSaveToFiles, Modifier.weight(1f))
+        SecondaryButton(stringResource(Res.string.export_show_in_files), onShowInFiles, Modifier.weight(1f))
         PrimaryButton(stringResource(Res.string.export_share), onShare, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun Missing(state: ExportState.Missing, onRetry: () -> Unit, onDismiss: () -> Unit) {
+    Header(
+        title = stringResource(Res.string.export_missing, state.clickTrack.name),
+        text = stringResource(Res.string.export_missing_text),
+    )
+    ButtonRow {
+        SecondaryButton(stringResource(Res.string.export_close), onDismiss, Modifier.weight(1f))
+        PrimaryButton(stringResource(Res.string.export_again), onRetry, Modifier.weight(1f))
     }
 }
 
@@ -235,7 +249,7 @@ private fun ExportSheetPreview(state: ExportState) = ClickTrackTheme {
             state = state,
             onCancel = {},
             onListenToggle = {},
-            onSaveToFiles = {},
+            onShowInFiles = {},
             onShare = {},
             onRetry = {},
             onDismiss = {},
@@ -250,8 +264,12 @@ fun ExportSheetInProgressPreview() = ExportSheetPreview(ExportState.InProgress(P
 @Preview
 @Composable
 fun ExportSheetFinishedPreview() = ExportSheetPreview(
-    ExportState.Finished(PREVIEW_CLICK_TRACK_1.value, fileSize = "1.6 MB", isListening = false),
+    ExportState.Finished(PREVIEW_CLICK_TRACK_1.value, fileName = "Song.m4a", fileSize = "1.6 MB", isListening = false),
 )
+
+@Preview
+@Composable
+fun ExportSheetMissingPreview() = ExportSheetPreview(ExportState.Missing(PREVIEW_CLICK_TRACK_1.value))
 
 @Preview
 @Composable

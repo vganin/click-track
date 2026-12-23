@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 sealed interface AppLink {
     data class Playable(val id: PlayableId) : AppLink
 
-    data class Export(val id: ClickTrackId.Database) : AppLink
+    data class Export(val id: ClickTrackId.Database, val fileName: String? = null) : AppLink
 }
 
 @SingleIn(ApplicationScope::class)
@@ -33,7 +33,7 @@ class AppLinks {
 }
 
 fun AppLink.toUrl(): String = SCHEME + when (this) {
-    is AppLink.Export -> "$EXPORT/${id.value}"
+    is AppLink.Export -> listOfNotNull(EXPORT, id.value, fileName).joinToString("/")
     is AppLink.Playable -> when (val id = id) {
         is ClickTrackId.Database -> "$CLICK_TRACK/${id.value}"
         is ClickTrackId.Builtin -> METRONOME
@@ -43,11 +43,11 @@ fun AppLink.toUrl(): String = SCHEME + when (this) {
 
 fun parseAppLink(url: String): AppLink? {
     if (!url.startsWith(SCHEME)) return null
-    val parts = url.removePrefix(SCHEME).split('/')
+    val parts = url.removePrefix(SCHEME).split('/', limit = 3)
     val id = parts.getOrNull(1)?.toLongOrNull()?.let(ClickTrackId::Database)
     return when (parts.first()) {
         CLICK_TRACK -> id?.let(AppLink::Playable)
-        EXPORT -> id?.let(AppLink::Export)
+        EXPORT -> id?.let { AppLink.Export(it, fileName = parts.getOrNull(2)) }
         METRONOME -> AppLink.Playable(ClickTrackId.Builtin.Metronome)
         POLYRHYTHMS -> AppLink.Playable(TwoLayerPolyrhythmId)
         else -> null

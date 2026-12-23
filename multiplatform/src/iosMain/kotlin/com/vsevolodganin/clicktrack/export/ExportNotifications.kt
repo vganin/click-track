@@ -56,7 +56,7 @@ class ExportNotificationsImpl(
 
     override suspend fun show(id: ClickTrackId.Database, state: ExportState) {
         val body = when (state) {
-            is ExportState.InProgress -> return
+            is ExportState.InProgress, is ExportState.Missing -> return
             is ExportState.Finished -> getString(
                 MultiplatformRes.string.export_notification_finished,
                 state.clickTrack.durationInTime.toClockString(),
@@ -75,14 +75,16 @@ class ExportNotificationsImpl(
         val content = UNMutableNotificationContent()
         content.setTitle(state.clickTrack.name)
         content.setBody(body)
-        val url = AppLink.Export(id).toUrl()
-        content.setUserInfo(mapOf(LINK_KEY to url))
-        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(url, content, trigger = null), null)
+        val link = AppLink.Export(id, (state as? ExportState.Finished)?.fileName)
+        content.setUserInfo(mapOf(LINK_KEY to link.toUrl()))
+        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(identifier(id), content, trigger = null), null)
     }
 
     override fun remove(id: ClickTrackId.Database) {
-        center.removeDeliveredNotificationsWithIdentifiers(listOf(AppLink.Export(id).toUrl()))
+        center.removeDeliveredNotificationsWithIdentifiers(listOf(identifier(id)))
     }
+
+    private fun identifier(id: ClickTrackId.Database) = "export/${id.value}"
 
     private class Delegate(private val appLinks: AppLinks) : NSObject(), UNUserNotificationCenterDelegateProtocol {
         override fun userNotificationCenter(

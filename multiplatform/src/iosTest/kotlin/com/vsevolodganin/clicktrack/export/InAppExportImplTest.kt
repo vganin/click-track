@@ -21,6 +21,8 @@ import com.vsevolodganin.clicktrack.testutil.RecordingLogger
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
+import com.vsevolodganin.clicktrack.testutil.temporaryFileUrl
+import com.vsevolodganin.clicktrack.testutil.writeTemporaryFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -70,7 +72,7 @@ class InAppExportImplTest : MainDispatcherTest() {
             shared += file
         }
 
-        override fun saveToFiles(file: NSURL) = Unit
+        override fun showInFiles(directory: NSURL) = Unit
 
         override suspend fun <T> keepAppRunning(block: suspend () -> T): T = block()
     }
@@ -88,6 +90,8 @@ class InAppExportImplTest : MainDispatcherTest() {
 
     private val preferences = TestUserPreferences().repository
 
+    private val savedExports = SavedExports(temporaryFileUrl("Documents"))
+
     private val export = InAppExportImpl(
         clickTrackRepository = repository,
         exportToAudioFile = ExportToAudioFile(
@@ -96,6 +100,7 @@ class InAppExportImplTest : MainDispatcherTest() {
             },
             userSelectedSounds = UserSelectedSounds(preferences, ClickSoundsRepository(database, Json)),
         ),
+        savedExports = savedExports,
         backgroundTasks = backgroundTasks,
         notifications = notifications,
         presenter = presenter,
@@ -165,6 +170,67 @@ class InAppExportImplTest : MainDispatcherTest() {
         val file = shared.single()
         assertEquals("Song.m4a", file.lastPathComponent)
         assertTrue(NSFileManager.defaultManager.fileExistsAtPath(file.path!!))
+    }
+
+    @Test
+    fun `given saved export when exporting the same track again then both files are kept`() = runTest {
+        val id = insertTrack()
+        export.start(id)
+        export.messages.first()
+
+        export.start(id)
+        export.messages.first()
+
+        assertNotNull(savedExports.find("Song.m4a"))
+        assertNotNull(savedExports.find("Song 2.m4a"))
+    }
+
+    @Test
+    fun `given saved export when exports start over after a relaunch then the file is kept`() = runTest {
+        val id = insertTrack()
+        export.start(id)
+        awaitResult(id)
+
+        ExportFiles.removeAll()
+
+        assertNotNull(savedExports.find("Song.m4a"))
+    }
+
+    @Test
+    fun `given export deleted in Files when sharing then it is reported as missing`() = runTest {
+        val id = insertTrack()
+        export.start(id)
+        awaitResult(id)
+        export.messages.first()
+        NSFileManager.defaultManager.removeItemAtURL(savedExports.find("Song.m4a")!!, error = null)
+
+        export.share(id)
+
+        assertTrue(shared.isEmpty())
+        assertIs<ExportState.Missing>(export.messages.first().state)
+    }
+
+    @Test
+    fun `given saved export when restoring it then it is finished without another export`() = runTest {
+        val id = insertTrack()
+        savedExports.save(writeTemporaryFile("Song.m4a", ByteArray(10)))
+
+        export.restore(id, "Song.m4a")
+
+        assertEquals("Song.m4a", assertIs<ExportState.Finished>(awaitResult(id)).fileName)
+        assertNull(savedExports.find("Song 2.m4a"))
+    }
+
+    @Test
+    fun `given running export when it is cancelled then nothing is saved`() = runTest {
+        val id = insertTrack(duration = 2.hours)
+        export.start(id)
+        export.states.awaitValue { id in it }
+
+        export.cancel(id)
+
+        backgroundTask.results.awaitValue { it.isNotEmpty() }
+        assertNull(savedExports.find("Song.m4a"))
     }
 
     @Test

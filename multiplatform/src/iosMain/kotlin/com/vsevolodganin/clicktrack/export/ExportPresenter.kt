@@ -9,18 +9,20 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLComponents
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.popoverPresentationController
+import platform.UniformTypeIdentifiers.UTTypeAudio
 
 interface ExportPresenter {
     val isAppInBackground: Boolean
 
     fun share(file: NSURL)
 
-    fun saveToFiles(file: NSURL)
+    fun showInFiles(directory: NSURL)
 
     suspend fun <T> keepAppRunning(block: suspend () -> T): T
 }
@@ -46,14 +48,23 @@ class ExportPresenterImpl : ExportPresenter {
         presenter.presentViewController(activityViewController, animated = true, completion = null)
     }
 
-    override fun saveToFiles(file: NSURL) {
-        val picker = UIDocumentPickerViewController(forExportingURLs = listOf(file), asCopy = true)
+    override fun showInFiles(directory: NSURL) {
+        val url = NSURLComponents(uRL = directory, resolvingAgainstBaseURL = false).apply { scheme = FILES_APP_SCHEME }.URL
+            ?: return showFilePicker(directory)
+        application.openURL(url, options = emptyMap<Any?, Any?>()) { isOpened ->
+            if (!isOpened) showFilePicker(directory)
+        }
+    }
+
+    private fun showFilePicker(directory: NSURL) {
+        val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeAudio)).apply { directoryURL = directory }
         topViewController()?.presentViewController(picker, animated = true, completion = null)
     }
 
     override suspend fun <T> keepAppRunning(block: suspend () -> T): T = keepAppRunning(BACKGROUND_TASK_NAME, block)
 
     private companion object {
+        const val FILES_APP_SCHEME = "shareddocuments"
         const val BACKGROUND_TASK_NAME = "ExportToAudioFile"
     }
 }

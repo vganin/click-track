@@ -39,6 +39,7 @@ import platform.Foundation.NSURL
 class InAppExportImpl(
     private val clickTrackRepository: ClickTrackRepository,
     private val exportToAudioFile: ExportToAudioFile,
+    private val savedExports: SavedExports,
     private val backgroundTasks: ExportBackgroundTasks,
     private val notifications: ExportNotifications,
     private val presenter: ExportPresenter,
@@ -81,9 +82,21 @@ class InAppExportImpl(
         if (openedSheet.value == id) closeSheet()
     }
 
+    override fun restore(id: ClickTrackId.Database, fileName: String) {
+        if (id in states.value) return
+        scope.launch {
+            val clickTrack = clickTrackRepository.getById(id).firstOrNull()?.value ?: return@launch
+            if (id in states.value) return@launch
+            val file = savedExports.find(fileName)
+            if (file != null) files[id] = file
+            states.update { it + (id to (file?.let { finished(clickTrack, file) } ?: ExportState.Missing(clickTrack))) }
+        }
+    }
+
     override fun openSheet(id: ClickTrackId.Database) {
         notifications.remove(id)
         openedSheet.value = id
+        savedFile(id)
     }
 
     override fun closeSheet() {
@@ -94,7 +107,8 @@ class InAppExportImpl(
     override fun toggleListening(id: ClickTrackId.Database) {
         val isListening = (states.value[id] as? ExportState.Finished)?.isListening == true
         stopListening()
-        val file = files[id]?.takeUnless { isListening } ?: return
+        if (isListening) return
+        val file = savedFile(id) ?: return
         listening = scope.launch {
             setListening(id, true)
             try {
@@ -112,13 +126,26 @@ class InAppExportImpl(
         }
     }
 
-    override fun saveToFiles(id: ClickTrackId.Database) {
-        files[id]?.let(presenter::saveToFiles)
+    override fun showInFiles() {
+        stopListening()
+        presenter.showInFiles(savedExports.directory)
     }
 
     override fun share(id: ClickTrackId.Database) {
         stopListening()
-        files[id]?.let(presenter::share)
+        savedFile(id)?.let(presenter::share)
+    }
+
+    private fun savedFile(id: ClickTrackId.Database): NSURL? {
+        val file = files[id] ?: return null
+        if (savedExports.exists(file)) return file
+
+        files -= id
+        val clickTrack = states.value[id]?.clickTrack ?: return null
+        val state = ExportState.Missing(clickTrack)
+        states.update { it + (id to state) }
+        if (openedSheet.value != id) messageChannel.trySend(ExportMessage(id, state))
+        return null
     }
 
     private suspend fun export(id: ClickTrackId.Database) {
@@ -148,7 +175,7 @@ class InAppExportImpl(
             ExportFiles.remove(id)
             val exportJob = currentCoroutineContext()[Job]
             var reportedPercent = 0
-            val file = exportToAudioFile.export(clickTrack, ExportFiles.createDirectory(id)) { progress ->
+            val temporaryFile = exportToAudioFile.export(clickTrack, ExportFiles.createDirectory(id)) { progress ->
                 val percent = (progress * 100).roundToInt()
                 if (percent > reportedPercent) {
                     reportedPercent = percent
@@ -159,14 +186,23 @@ class InAppExportImpl(
                     }
                 }
             }
+            currentCoroutineContext().ensureActive()
+            val file = savedExports.save(temporaryFile)
             files[id] = file
-            ExportState.Finished(clickTrack, ExportFiles.formattedSize(file), isListening = false)
+            finished(clickTrack, file)
         } catch (t: Throwable) {
             currentCoroutineContext().ensureActive()
             logger.logError(TAG, "Failed to export track", t)
             ExportState.Failed(clickTrack, ExportFailureReason.of(clickTrack.durationInTime, ExportFiles.usableBytes()))
         }
     }
+
+    private fun finished(clickTrack: ClickTrack, file: NSURL) = ExportState.Finished(
+        clickTrack = clickTrack,
+        fileName = file.lastPathComponent!!,
+        fileSize = ExportFiles.formattedSize(file),
+        isListening = false,
+    )
 
     private suspend fun announce(id: ClickTrackId.Database, state: ExportState) {
         when {
