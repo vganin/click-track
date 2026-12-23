@@ -108,14 +108,16 @@
     <string name="export_finished">“%1$s” exported</string>
     <string name="export_finished_message">“%1$s” is saved in Files</string>
     <string name="export_finished_hint">Saved in Files, in the Click Track folder.</string>
+    <string name="export_finished_hint_folder">Saved in %1$s.</string>
     <string name="export_finished_text">%1$s, %2$s, M4A</string>
     <string name="export_in_progress">Exporting “%1$s”</string>
     <string name="export_in_progress_hint">You can close this. The export will go on.</string>
     <string name="export_in_progress_text">%1$s of audio</string>
     <string name="export_listen">Listen</string>
     <string name="export_missing">“%1$s” isn’t in Files anymore</string>
+    <string name="export_missing_folder">“%1$s” isn’t in the folder anymore</string>
     <string name="export_missing_text">The file was deleted, moved or renamed.</string>
-    <string name="export_notification_failed">Couldn’t export. %1$s</string>
+    <string name="export_open_folder">Open folder</string>
     <string name="export_notification_finished">Saved in Files. %1$s, %2$s, M4A</string>
     <string name="export_share">Share</string>
     <string name="export_show_in_files">Show in Files</string>
@@ -177,7 +179,6 @@
     </plurals>
     <string name="play_click_track_position">Position in the click track</string>
     <string name="play_click_track_previous_cue">Previous cue</string>
-    <string name="play_click_track_started_export">Started exporting "%1$s"</string>
     <string name="player_service_notification_cue">%1$s, %2$d BPM, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Faster by %1$d</string>
     <string name="player_service_notification_next_cue">Then %1$s</string>

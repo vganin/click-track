@@ -37,6 +37,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
@@ -50,16 +51,24 @@ class InAppExportImplTest : MainDispatcherTest() {
     private val logger = RecordingLogger()
     private val playerServiceAccess = FakePlayerServiceAccess()
     private val notified = MutableStateFlow<ExportState?>(null)
+    private val silentlyNotified = MutableStateFlow<ExportState?>(null)
     private val shared = mutableListOf<NSURL>()
     private val backgroundTask = RecordingBackgroundTask()
     private var isInBackground = false
+    private var isIslandPresent = false
+    private var areNotificationsAllowed = false
     private val cancelFromSystem = MutableStateFlow<(() -> Unit)?>(null)
 
     private val notifications = object : ExportNotifications {
         override fun requestAuthorization() = Unit
 
-        override suspend fun show(id: ClickTrackId.Database, state: ExportState) {
+        override suspend fun show(id: ClickTrackId.Database, state: ExportState): Boolean {
             notified.value = state
+            return areNotificationsAllowed
+        }
+
+        override suspend fun addSilently(id: ClickTrackId.Database, state: ExportState) {
+            silentlyNotified.value = state
         }
 
         override fun remove(id: ClickTrackId.Database) = Unit
@@ -67,6 +76,8 @@ class InAppExportImplTest : MainDispatcherTest() {
 
     private val presenter = object : ExportPresenter {
         override val isAppInBackground get() = isInBackground
+
+        override val hasDynamicIsland get() = isIslandPresent
 
         override fun share(file: NSURL) {
             shared += file
@@ -111,11 +122,18 @@ class InAppExportImplTest : MainDispatcherTest() {
 
     private class RecordingBackgroundTask : ExportBackgroundTask {
         val results = MutableStateFlow<List<Boolean>>(emptyList())
+        val isCancelled = MutableStateFlow(false)
+        var showsResult = false
 
         override fun update(progress: Float) = Unit
 
-        override fun finish(isSuccessful: Boolean) {
+        override fun finish(title: String, subtitle: String, isSuccessful: Boolean): Boolean {
             results.value += isSuccessful
+            return showsResult
+        }
+
+        override fun cancel() {
+            isCancelled.value = true
         }
     }
 
@@ -137,16 +155,39 @@ class InAppExportImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given closed sheet when export finishes in the app then a message is sent`() = runTest {
+    fun `given notifications not allowed when export finishes in the app then a message is sent`() = runTest {
         val id = insertTrack()
 
         export.start(id)
 
-        val message = export.messages.first()
+        val message = assertIs<ExportMessage.Result>(export.messages.first())
         assertEquals(id, message.id)
         assertIs<ExportState.Finished>(message.state)
-        assertNull(notified.value)
+        assertEquals(message.state, notified.awaitValue { it != null })
         assertEquals(listOf(true), backgroundTask.results.awaitValue { it.isNotEmpty() })
+    }
+
+    @Test
+    fun `given notifications allowed when export finishes in the app then no message is sent`() = runTest {
+        val id = insertTrack()
+        areNotificationsAllowed = true
+
+        export.start(id)
+
+        assertIs<ExportState.Finished>(notified.awaitValue { it != null })
+        assertNull(withTimeoutOrNull(100) { export.messages.first() })
+    }
+
+    @Test
+    fun `given system progress hidden behind the app when export finishes then a message is sent`() = runTest {
+        val id = insertTrack()
+        backgroundTask.showsResult = true
+        isIslandPresent = true
+
+        export.start(id)
+
+        assertIs<ExportState.Finished>(assertIs<ExportMessage.Result>(export.messages.first()).state)
+        assertNull(notified.value)
     }
 
     @Test
@@ -157,6 +198,32 @@ class InAppExportImplTest : MainDispatcherTest() {
         export.start(id)
 
         assertIs<ExportState.Finished>(notified.awaitValue { it != null })
+        assertNull(withTimeoutOrNull(100) { export.messages.first() })
+    }
+
+    @Test
+    fun `given open sheet when export finishes then a notification is shown without a message`() = runTest {
+        val id = insertTrack()
+        export.openSheet(id)
+
+        export.start(id)
+
+        assertIs<ExportState.Finished>(notified.awaitValue { it != null })
+        assertNull(withTimeoutOrNull(100) { export.messages.first() })
+    }
+
+    @Test
+    fun `given result shown by the system when export finishes then the notification is silent`() = runTest {
+        val id = insertTrack()
+        backgroundTask.showsResult = true
+
+        export.start(id)
+
+        assertIs<ExportState.Finished>(awaitResult(id))
+        assertEquals(listOf(true), backgroundTask.results.awaitValue { it.isNotEmpty() })
+        assertIs<ExportState.Finished>(silentlyNotified.awaitValue { it != null })
+        assertNull(notified.value)
+        assertNull(withTimeoutOrNull(100) { export.messages.first() })
     }
 
     @Test
@@ -207,7 +274,7 @@ class InAppExportImplTest : MainDispatcherTest() {
         export.share(id)
 
         assertTrue(shared.isEmpty())
-        assertIs<ExportState.Missing>(export.messages.first().state)
+        assertIs<ExportState.Missing>(assertIs<ExportMessage.Result>(export.messages.first()).state)
     }
 
     @Test
@@ -229,7 +296,7 @@ class InAppExportImplTest : MainDispatcherTest() {
 
         export.cancel(id)
 
-        backgroundTask.results.awaitValue { it.isNotEmpty() }
+        backgroundTask.isCancelled.awaitValue { it }
         assertNull(savedExports.find("Song.m4a"))
     }
 
@@ -255,7 +322,8 @@ class InAppExportImplTest : MainDispatcherTest() {
 
         cancelExport()
 
-        assertEquals(listOf(false), backgroundTask.results.awaitValue { it.isNotEmpty() })
+        backgroundTask.isCancelled.awaitValue { it }
+        assertTrue(backgroundTask.results.value.isEmpty())
         assertTrue(export.states.value.isEmpty())
         assertNull(export.openedSheet.value)
     }

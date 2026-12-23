@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface PlayClickTrackViewModel {
     val state: StateFlow<PlayClickTrackState?>
-    val inAppExport: InAppExport? get() = null
+    val inAppExport: InAppExport
 
     fun onBackClick()
 
@@ -27,6 +27,4 @@ interface PlayClickTrackViewModel {
     fun onRemoveClick()
 
     fun onExportClick()
-
-    fun onCancelExportClick()
 }

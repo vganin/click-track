@@ -11,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.ByteArrayOutputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
 import kotlin.test.assertEquals
@@ -120,6 +121,24 @@ class MediaStoreAccessTest : PlatformTest() {
 
         assertEquals(true, mayHaveFiles)
         verify(exactly = 0) { resolver.query(any(), any(), any(), any(), null) }
+    }
+
+    @Test
+    fun `given saved file when checking it then it exists`() {
+        every { resolver.openFileDescriptor(accessUri, "r") } returns mockk(relaxed = true)
+
+        val hasFile = access.hasAudioFile(accessUri)
+
+        assertEquals(true, hasFile)
+    }
+
+    @Test
+    fun `given deleted file when checking it then it does not exist`() {
+        every { resolver.openFileDescriptor(accessUri, "r") } throws FileNotFoundException()
+
+        val hasFile = access.hasAudioFile(accessUri)
+
+        assertEquals(false, hasFile)
     }
 
     @Test

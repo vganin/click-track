@@ -15,13 +15,6 @@ class MediaStoreAccess(
     private val resolver: ContentResolver,
     private val logger: Logger,
 ) {
-    val audioFolder: String
-        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            "${Environment.DIRECTORY_MUSIC}${File.separator}$CATEGORY_NAME"
-        } else {
-            Environment.DIRECTORY_MUSIC
-        }
-
     fun mayHaveAudioFiles(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
 
@@ -37,6 +30,13 @@ class MediaStoreAccess(
             logger.logError(TAG, "Failed to look for audio files", e)
             true
         }
+    }
+
+    fun hasAudioFile(uri: Uri): Boolean = try {
+        resolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+    } catch (e: Exception) {
+        logger.logError(TAG, "Failed to open audio file", e)
+        false
     }
 
     fun addAudioFile(file: File, name: String): Uri? {
@@ -101,9 +101,17 @@ class MediaStoreAccess(
 
     private companion object {
         const val TAG = "MediaStoreAccess"
-        const val CATEGORY_NAME = "ClickTrack"
         const val DEFAULT_FILE_NAME = "Click Track"
         const val MAX_FILE_NAME_LENGTH = 80
         val FORBIDDEN_FILE_NAME_CHARACTERS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
     }
 }
+
+val audioFolder: String
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        "${Environment.DIRECTORY_MUSIC}${File.separator}$CATEGORY_NAME"
+    } else {
+        Environment.DIRECTORY_MUSIC
+    }
+
+private const val CATEGORY_NAME = "ClickTrack"

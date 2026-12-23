@@ -13,7 +13,7 @@ fun createApplicationComponent(
 ): ApplicationComponent {
     return createGraphFactory<ApplicationComponent.Factory>()
         .create(playbackActivity, exportBackgroundTasks)
-        .also { it.exportNotifications.handleTaps() }
+        .also { it.exportNotifications.setUp() }
 }
 
 fun createMainViewController(

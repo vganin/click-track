@@ -15,7 +15,6 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -23,13 +22,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 import platform.Foundation.NSURL
 
@@ -44,18 +40,19 @@ class InAppExportImpl(
     private val notifications: ExportNotifications,
     private val presenter: ExportPresenter,
     private val previewPlayer: ExportPreviewPlayer,
-    private val playerServiceAccess: PlayerServiceAccess,
+    playerServiceAccess: PlayerServiceAccess,
     private val logger: Logger,
 ) : InAppExport {
     private val scope = MainScope()
     private val jobs = mutableMapOf<ClickTrackId.Database, Job>()
     private val files = mutableMapOf<ClickTrackId.Database, NSURL>()
-    private var listening: Job? = null
     private val messageChannel = Channel<ExportMessage>(Channel.CONFLATED)
 
     override val states = MutableStateFlow<Map<ClickTrackId.Database, ExportState>>(emptyMap())
     override val openedSheet = MutableStateFlow<ClickTrackId.Database?>(null)
     override val messages = messageChannel.receiveAsFlow()
+
+    private val listening = ExportListening(scope, states, playerServiceAccess)
 
     init {
         ExportFiles.removeAll()
@@ -63,10 +60,9 @@ class InAppExportImpl(
 
     override fun start(id: ClickTrackId.Database) {
         if (jobs[id]?.isActive == true) return
-        stopListening()
+        listening.stop()
         states.update { it - id }
         files -= id
-        notifications.requestAuthorization()
         notifications.remove(id)
         val job = scope.launch(start = CoroutineStart.LAZY) { export(id) }
         jobs[id] = job
@@ -82,7 +78,7 @@ class InAppExportImpl(
         if (openedSheet.value == id) closeSheet()
     }
 
-    override fun restore(id: ClickTrackId.Database, fileName: String) {
+    fun restore(id: ClickTrackId.Database, fileName: String) {
         if (id in states.value) return
         scope.launch {
             val clickTrack = clickTrackRepository.getById(id).firstOrNull()?.value ?: return@launch
@@ -94,45 +90,27 @@ class InAppExportImpl(
     }
 
     override fun openSheet(id: ClickTrackId.Database) {
-        notifications.remove(id)
         openedSheet.value = id
         savedFile(id)
     }
 
     override fun closeSheet() {
-        stopListening()
+        listening.stop()
         openedSheet.value = null
     }
 
     override fun toggleListening(id: ClickTrackId.Database) {
-        val isListening = (states.value[id] as? ExportState.Finished)?.isListening == true
-        stopListening()
-        if (isListening) return
-        val file = savedFile(id) ?: return
-        listening = scope.launch {
-            setListening(id, true)
-            try {
-                playerServiceAccess.pause()
-                withTimeoutOrNull(PAUSE_TIMEOUT) { isClickTrackPlaying().first { !it } } ?: return@launch
-                val stopOnPlayback = launch {
-                    isClickTrackPlaying().first { it }
-                    stopListening()
-                }
-                previewPlayer.play(file)
-                stopOnPlayback.cancel()
-            } finally {
-                setListening(id, false)
-            }
-        }
+        val file = savedFile(id) ?: return listening.stop()
+        listening.toggle(id) { previewPlayer.play(file) }
     }
 
     override fun showInFiles() {
-        stopListening()
+        listening.stop()
         presenter.showInFiles(savedExports.directory)
     }
 
     override fun share(id: ClickTrackId.Database) {
-        stopListening()
+        listening.stop()
         savedFile(id)?.let(presenter::share)
     }
 
@@ -141,10 +119,11 @@ class InAppExportImpl(
         if (savedExports.exists(file)) return file
 
         files -= id
+        notifications.remove(id)
         val clickTrack = states.value[id]?.clickTrack ?: return null
         val state = ExportState.Missing(clickTrack)
         states.update { it + (id to state) }
-        if (openedSheet.value != id) messageChannel.trySend(ExportMessage(id, state))
+        if (openedSheet.value != id) messageChannel.trySend(ExportMessage.Result(id, state))
         return null
     }
 
@@ -157,16 +136,15 @@ class InAppExportImpl(
             subtitle = getString(MultiplatformRes.string.export_in_progress_text, clickTrack.durationInTime.toClockString()),
             onCancel = { scope.launch { cancel(id) } },
         )
-        var result: ExportState? = null
+        if (backgroundTask == null) notifications.requestAuthorization()
         try {
             presenter.keepAppRunning {
-                val finalState = write(id, clickTrack, backgroundTask)
-                result = finalState
-                states.update { it + (id to finalState) }
-                announce(id, finalState)
+                val result = write(id, clickTrack, backgroundTask)
+                states.update { it + (id to result) }
+                announce(id, result, backgroundTask)
             }
         } finally {
-            backgroundTask?.finish(isSuccessful = result is ExportState.Finished)
+            backgroundTask?.cancel()
         }
     }
 
@@ -204,29 +182,27 @@ class InAppExportImpl(
         isListening = false,
     )
 
-    private suspend fun announce(id: ClickTrackId.Database, state: ExportState) {
-        when {
-            presenter.isAppInBackground -> notifications.show(id, state)
-            openedSheet.value != id -> messageChannel.send(ExportMessage(id, state))
+    private suspend fun announce(id: ClickTrackId.Database, state: ExportState, backgroundTask: ExportBackgroundTask?) {
+        val text = exportResultText(state) ?: return
+        if (backgroundTask?.finish(text.title, text.details, isSuccessful = state is ExportState.Finished) == true) {
+            if (presenter.hasDynamicIsland) showMessage(id, state)
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                presenter.keepAppRunning { notifications.addSilently(id, state) }
+            }
+            return
+        }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            presenter.keepAppRunning {
+                if (!notifications.show(id, state)) showMessage(id, state)
+            }
         }
     }
 
-    private fun isClickTrackPlaying() = playerServiceAccess.playbackState().map { it?.progress?.isPaused == false }
-
-    private fun stopListening() {
-        listening?.cancel()
-        listening = null
-    }
-
-    private fun setListening(id: ClickTrackId.Database, isListening: Boolean) {
-        states.update { states ->
-            val state = states[id] as? ExportState.Finished ?: return@update states
-            states + (id to state.copy(isListening = isListening))
-        }
+    private fun showMessage(id: ClickTrackId.Database, state: ExportState) {
+        if (!presenter.isAppInBackground && openedSheet.value != id) messageChannel.trySend(ExportMessage.Result(id, state))
     }
 
     private companion object {
         const val TAG = "InAppExport"
-        val PAUSE_TIMEOUT = 2.seconds
     }
 }

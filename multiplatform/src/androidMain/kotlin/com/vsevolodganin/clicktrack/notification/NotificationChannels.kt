@@ -16,12 +16,14 @@ class NotificationChannels(
     private val notificationManager: NotificationManagerCompat,
 ) {
     val playingNow = "playing_now"
-    val export = "export"
+    val export = "exports"
 
     init {
+        notificationManager.deleteNotificationChannel(QUIET_EXPORT_CHANNEL)
         createChannel(
             id = export,
             nameRes = R.string.notification_channel_export,
+            importance = NotificationManagerCompat.IMPORTANCE_HIGH,
         )
         createChannel(
             id = playingNow,
@@ -36,5 +38,9 @@ class NotificationChannels(
             .setSound(null, null)
             .build()
         notificationManager.createNotificationChannel(channel)
+    }
+
+    private companion object {
+        const val QUIET_EXPORT_CHANNEL = "export"
     }
 }

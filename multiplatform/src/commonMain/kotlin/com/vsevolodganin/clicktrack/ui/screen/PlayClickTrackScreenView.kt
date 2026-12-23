@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -38,12 +39,10 @@ import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -53,7 +52,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -82,7 +80,6 @@ import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.bpm_value
 import clicktrack.multiplatform.generated.resources.delete_confirmation
 import clicktrack.multiplatform.generated.resources.edit_click_track_loop
-import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_pause
 import clicktrack.multiplatform.generated.resources.general_play
 import clicktrack.multiplatform.generated.resources.general_stop
@@ -103,7 +100,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
 import clicktrack.multiplatform.generated.resources.play_click_track_next_in_bars
 import clicktrack.multiplatform.generated.resources.play_click_track_position
 import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
-import clicktrack.multiplatform.generated.resources.play_click_track_started_export
+import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
@@ -129,21 +126,21 @@ import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
+import com.vsevolodganin.clicktrack.ui.preview.PreviewInAppExport
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
+import com.vsevolodganin.clicktrack.utils.compose.sheetContentTransform
 import com.vsevolodganin.clicktrack.utils.time.toClockString
 import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -152,11 +149,9 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PlayClickTrackScreenView(viewModel: PlayClickTrackViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
-        topBar = { TopBar(viewModel, state ?: return@Scaffold, snackbarHostState) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = { TopBar(viewModel, state ?: return@Scaffold) },
         modifier = modifier,
     ) { paddingValues ->
         val currentState = state ?: return@Scaffold
@@ -585,10 +580,9 @@ private fun BarPosition(playback: Playback, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, snackbarHostState: SnackbarHostState) {
-    val messageScope = rememberCoroutineScope()
+private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState) {
     var isMoreSheetOpened by rememberSaveable { mutableStateOf(false) }
-    val openedExportSheet = viewModel.inAppExport?.openedSheet?.collectAsState()?.value
+    val openedExportSheet = viewModel.inAppExport.openedSheet.collectAsState().value
     val isExportSheetOpened = openedExportSheet == state.clickTrack.id
     var isConfirmingDeletion by rememberSaveable { mutableStateOf(false) }
 
@@ -613,20 +607,22 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
         },
     )
 
-    if (isMoreSheetOpened || isExportSheetOpened) {
-        MoreSheet(
-            viewModel = viewModel,
-            clickTrack = state.clickTrack,
-            isExporting = isExportSheetOpened,
-            snackbarHostState = snackbarHostState,
-            messageScope = messageScope,
-            onDismiss = {
-                isMoreSheetOpened = false
-                viewModel.inAppExport?.closeSheet()
-            },
-            onDelete = { isConfirmingDeletion = true },
-        )
+    LaunchedEffect(isExportSheetOpened) {
+        if (isExportSheetOpened) isMoreSheetOpened = false
     }
+
+    MoreSheet(
+        isOpened = isMoreSheetOpened || isExportSheetOpened,
+        viewModel = viewModel,
+        clickTrack = state.clickTrack,
+        isExporting = isExportSheetOpened,
+        onExport = viewModel::onExportClick,
+        onDismiss = {
+            isMoreSheetOpened = false
+            viewModel.inAppExport.closeSheet()
+        },
+        onDelete = { isConfirmingDeletion = true },
+    )
 
     if (isConfirmingDeletion) {
         DeleteConfirmationDialog(
@@ -640,64 +636,90 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreSheet(
+    isOpened: Boolean,
     viewModel: PlayClickTrackViewModel,
     clickTrack: ClickTrackWithDatabaseId,
     isExporting: Boolean,
-    snackbarHostState: SnackbarHostState,
-    messageScope: CoroutineScope,
+    onExport: () -> Unit,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val startedExportMessage = stringResource(Res.string.play_click_track_started_export, clickTrack.value.name)
-    val cancelActionLabel = stringResource(Res.string.general_cancel)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
+    var isShown by remember { mutableStateOf(isOpened) }
+
+    LaunchedEffect(isOpened) {
+        if (isOpened) {
+            isShown = true
+            sheetState.expand()
+        } else {
+            try {
+                sheetState.hide()
+            } finally {
+                isShown = false
+            }
+        }
+    }
+
+    if (!isOpened && !isShown) return
+
+    val exports by viewModel.inAppExport.states.collectAsState()
+    var shownExport by remember { mutableStateOf<ExportState?>(null) }
+    if (isOpened) {
+        shownExport = when {
+            isExporting -> exports[clickTrack.id] ?: shownExport ?: ExportState.InProgress(clickTrack.value, progress = 0f)
+            else -> null
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        AnimatedContent(
+            targetState = shownExport,
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val inAppExport = viewModel.inAppExport
-            if (isExporting && inAppExport != null) {
-                ExportSheetContent(inAppExport = inAppExport, clickTrack = clickTrack, onDismiss = onDismiss)
-                return@Column
+            transitionSpec = { sheetContentTransform() },
+            contentKey = { export -> export?.let { it::class } },
+        ) { export ->
+            if (export == null) {
+                MoreOptions(
+                    onExport = onExport,
+                    onDelete = {
+                        onDismiss()
+                        onDelete()
+                    },
+                )
+            } else {
+                ExportSheetContent(
+                    state = export,
+                    inAppExport = viewModel.inAppExport,
+                    id = clickTrack.id,
+                    onDismiss = onDismiss,
+                )
             }
-
-            OptionRow(
-                icon = Icons.Default.FileUpload,
-                title = stringResource(Res.string.play_click_track_export_to_audio_file),
-                description = stringResource(Res.string.play_click_track_export_to_audio_file_description),
-                onClick = {
-                    viewModel.onExportClick()
-                    if (inAppExport != null) {
-                        inAppExport.openSheet(clickTrack.id)
-                        return@OptionRow
-                    }
-                    onDismiss()
-                    messageScope.launch {
-                        val result = snackbarHostState.showSnackbar(
-                            message = startedExportMessage,
-                            duration = SnackbarDuration.Short,
-                            actionLabel = cancelActionLabel,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            viewModel.onCancelExportClick()
-                        }
-                    }
-                },
-            )
-            OptionRow(
-                icon = Icons.Default.Delete,
-                title = stringResource(Res.string.play_click_track_delete),
-                description = stringResource(Res.string.play_click_track_delete_description),
-                onClick = {
-                    onDismiss()
-                    onDelete()
-                },
-            )
         }
+    }
+}
+
+@Composable
+private fun MoreOptions(onExport: () -> Unit, onDelete: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OptionRow(
+            icon = Icons.Default.FileUpload,
+            title = stringResource(Res.string.play_click_track_export_to_audio_file),
+            description = stringResource(Res.string.play_click_track_export_to_audio_file_description),
+            onClick = onExport,
+        )
+        OptionRow(
+            icon = Icons.Default.Delete,
+            title = stringResource(Res.string.play_click_track_delete),
+            description = stringResource(Res.string.play_click_track_delete_description),
+            onClick = onDelete,
+        )
     }
 }
 
@@ -787,6 +809,7 @@ fun PlayClickTrackScreenPreview(position: Duration = 1200.milliseconds) = ClickT
                     playProgress = PlayProgress(position = position, isPaused = true),
                 ),
             )
+            override val inAppExport = PreviewInAppExport
 
             override fun onBackClick() = Unit
 
@@ -807,8 +830,6 @@ fun PlayClickTrackScreenPreview(position: Duration = 1200.milliseconds) = ClickT
             override fun onRemoveClick() = Unit
 
             override fun onExportClick() = Unit
-
-            override fun onCancelExportClick() = Unit
         },
     )
 }

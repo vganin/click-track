@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.DocumentsContract
 import com.vsevolodganin.clicktrack.common.MediaStoreAccess
+import com.vsevolodganin.clicktrack.common.audioFolder
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.ContributesBinding
@@ -23,7 +24,7 @@ class ExportsFolderImpl(
     override suspend fun isEmpty(): Boolean = withContext(Dispatchers.IO) { !mediaStoreAccess.mayHaveAudioFiles() }
 
     override suspend fun open(): ExportsFolder.Result {
-        val path = mediaStoreAccess.audioFolder
+        val path = audioFolder
         val uri = DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, "$PRIMARY_VOLUME:$path")
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
         return try {

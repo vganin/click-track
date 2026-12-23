@@ -5,7 +5,7 @@ import com.arkivanov.decompose.router.stack.pop
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ClickTrackRemover
-import com.vsevolodganin.clicktrack.export.ExportWorkLauncher
+import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.model.CuePosition
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.cueAt
@@ -42,7 +42,7 @@ class PlayClickTrackViewModelImpl(
     private val clickTrackRepository: ClickTrackRepository,
     private val clickTrackRemover: ClickTrackRemover,
     private val playerServiceAccess: PlayerServiceAccess,
-    private val exportWorkLauncher: ExportWorkLauncher,
+    override val inAppExport: InAppExport,
 ) : PlayClickTrackViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -54,8 +54,6 @@ class PlayClickTrackViewModelImpl(
     }
 
     private val scope = coroutineScope()
-
-    override val inAppExport get() = exportWorkLauncher.inAppExport
 
     private val seekPosition = MutableStateFlow<Duration?>(null)
 
@@ -156,14 +154,7 @@ class PlayClickTrackViewModelImpl(
     }
 
     override fun onExportClick() {
-        scope.launch {
-            exportWorkLauncher.launchExportToAudioFile(config.id)
-        }
-    }
-
-    override fun onCancelExportClick() {
-        scope.launch {
-            exportWorkLauncher.stopExportToAudioFile(config.id)
-        }
+        inAppExport.start(config.id)
+        inAppExport.openSheet(config.id)
     }
 }
