@@ -5,9 +5,13 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 
 fun ScreenStackNavigation.resetTo(config: ScreenConfiguration) {
-    navigate { stack -> listOf(stack.first(), config) }
+    navigate { stack ->
+        val editIndex = stack.indexOfLast { it is ScreenConfiguration.EditClickTrack }
+        val keptScreens = stack.take(editIndex.coerceAtLeast(0) + 1)
+        keptScreens - config + config
+    }
 }
 
 fun ScreenStackNavigation.pushIfUnique(config: ScreenConfiguration) {
-    navigate(transformer = { stack -> if (stack.last() == config) stack else stack + config })
+    navigate(transformer = { stack -> stack - config + config })
 }

@@ -19,6 +19,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
+class RemovedClickTrack internal constructor(internal val row: StorageClickTrack) {
+    val name: String get() = row.name
+}
+
 @SingleIn(ApplicationScope::class)
 @Inject
 class ClickTrackRepository(
@@ -85,8 +89,32 @@ class ClickTrackRepository(
         }
     }
 
-    fun remove(id: ClickTrackId.Database) {
-        database.sqlClickTrackQueries.removeById(id.value)
+    fun remove(ids: Collection<ClickTrackId.Database>): List<RemovedClickTrack> {
+        return database.sqlClickTrackQueries.run {
+            transactionWithResult {
+                ids.mapNotNull { id ->
+                    val clickTrack = getById(id.value).executeAsOneOrNull()
+                    removeById(id.value)
+                    clickTrack?.let(::RemovedClickTrack)
+                }
+            }
+        }
+    }
+
+    fun restore(clickTracks: List<RemovedClickTrack>) {
+        database.sqlClickTrackQueries.run {
+            transaction {
+                for (clickTrack in clickTracks) {
+                    val row = clickTrack.row
+                    val isIdTaken = getById(row.id).executeAsOneOrNull() != null
+                    if (isIdTaken) {
+                        insert(name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                    } else {
+                        restore(id = row.id, name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                    }
+                }
+            }
+        }
     }
 
     private fun StorageClickTrack.toCommon(): ClickTrackWithDatabaseId {

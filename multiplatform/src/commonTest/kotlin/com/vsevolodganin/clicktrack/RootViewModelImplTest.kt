@@ -1,5 +1,7 @@
 package com.vsevolodganin.clicktrack
 
+import com.arkivanov.decompose.childContext
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigationImpl
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModelImpl
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
@@ -15,6 +17,9 @@ import kotlin.test.assertTrue
 
 class RootViewModelImplTest {
     private val componentContext = TestComponentContext()
+    private val screenBackPresses = mutableListOf<Unit>()
+    private val screenBackCallback = BackCallback(isEnabled = false) { screenBackPresses += Unit }
+        .also { componentContext.context.childContext("screen").backHandler.register(it) }
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About))
     private val drawerNavigation = DrawerNavigationImpl()
     private val screenStack = mutableScreenStackOf(ScreenConfiguration.ClickTrackList)
@@ -73,5 +78,27 @@ class RootViewModelImplTest {
         assertTrue(handled)
         assertFalse(drawerViewModel.state.value.isOpened)
         assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About), navigation.stack)
+    }
+
+    @Test
+    fun `given screen that handles back when back is pressed then screen is not popped`() {
+        screenStack.value = screenStackOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About)
+        screenBackCallback.isEnabled = true
+
+        componentContext.backDispatcher.back()
+
+        assertEquals(1, screenBackPresses.size)
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About), navigation.stack)
+    }
+
+    @Test
+    fun `given opened drawer over screen that handles back when back is pressed then drawer closes first`() {
+        screenBackCallback.isEnabled = true
+        drawerViewModel.openDrawer()
+
+        componentContext.backDispatcher.back()
+
+        assertFalse(drawerViewModel.state.value.isOpened)
+        assertEquals(0, screenBackPresses.size)
     }
 }

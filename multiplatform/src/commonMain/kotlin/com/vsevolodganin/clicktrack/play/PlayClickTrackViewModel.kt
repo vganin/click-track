@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.play
 
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
 
 interface PlayClickTrackViewModel {
@@ -7,15 +8,17 @@ interface PlayClickTrackViewModel {
 
     fun onBackClick()
 
-    fun onTogglePlayStop()
+    fun onTogglePlay()
 
-    fun onTogglePlayPause()
+    fun onStop()
 
-    fun onTogglePlayTrackingMode()
+    fun onSeek(position: Duration)
 
-    fun onProgressDragStart()
+    fun onPreviousCue()
 
-    fun onProgressDrop(progress: Double)
+    fun onNextCue()
+
+    fun onToggleLoop()
 
     fun onEditClick()
 

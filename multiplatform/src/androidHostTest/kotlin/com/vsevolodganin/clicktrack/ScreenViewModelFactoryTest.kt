@@ -37,7 +37,7 @@ class ScreenViewModelFactoryTest {
     @Test
     fun `given edit click track config when creating view model then corresponding factory is invoked`() {
         test<(ComponentContext, ScreenConfiguration.EditClickTrack) -> EditClickTrackViewModelImpl, _, _>(
-            config = ScreenConfiguration.EditClickTrack(mockk(), true),
+            config = ScreenConfiguration.EditClickTrack(mockk()),
             screenViewModelFactoryProvider = { screenViewModelFactory(editClickTrackViewModelFactory = it) },
             viewModelFactoryInvoke = { componentContext, config -> invoke(componentContext, config) },
         )

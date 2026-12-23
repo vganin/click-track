@@ -100,7 +100,7 @@ class DrawerViewModelImplTest {
             ScreenConfiguration.About to DrawerState.SelectedItem.ABOUT,
             ScreenConfiguration.Polyrhythms to DrawerState.SelectedItem.POLYRHYTHMS,
             ScreenConfiguration.PlayClickTrack(ClickTrackId.Database(1)) to null,
-            ScreenConfiguration.EditClickTrack(ClickTrackId.Database(1), isInitialEdit = false) to null,
+            ScreenConfiguration.EditClickTrack(ClickTrackId.Database(1)) to null,
             ScreenConfiguration.ClickTrackList to null,
         )
 

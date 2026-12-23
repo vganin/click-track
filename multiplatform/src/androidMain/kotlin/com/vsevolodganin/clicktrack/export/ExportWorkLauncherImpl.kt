@@ -23,11 +23,7 @@ class ExportWorkLauncherImpl(
             return
         }
 
-        workManager.enqueueUniqueWork(
-            clickTrackId.toUniqueWorkName(),
-            ExistingWorkPolicy.REPLACE,
-            ExportWorker.createWorkRequest(clickTrackId),
-        )
+        workManager.enqueueExport(clickTrackId)
     }
 
     override fun stopExportToAudioFile(clickTrackId: ClickTrackId.Database) {
@@ -39,6 +35,10 @@ class ExportWorkLauncherImpl(
             permissionsHelper.requestPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)!!
         }
     }
-
-    private fun ClickTrackId.Database.toUniqueWorkName() = toString()
 }
+
+fun WorkManager.enqueueExport(clickTrackId: ClickTrackId.Database) {
+    enqueueUniqueWork(clickTrackId.toUniqueWorkName(), ExistingWorkPolicy.REPLACE, ExportWorker.createWorkRequest(clickTrackId))
+}
+
+private fun ClickTrackId.Database.toUniqueWorkName() = toString()

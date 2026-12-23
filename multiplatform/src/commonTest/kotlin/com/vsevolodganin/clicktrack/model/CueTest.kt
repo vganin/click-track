@@ -6,7 +6,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 
@@ -96,17 +95,15 @@ class CueTest {
     fun `given defaults when reading them then default cue is one measure of 4 4 at 120 bpm`() {
         val cue = DefaultCue
 
-        val values = listOf(cue.name, cue.bpm, cue.timeSignature, cue.duration, cue.pattern, DefaultBeatsDuration, DefaultTimeDuration)
+        val values = listOf(cue.name, cue.bpm, cue.timeSignature, cue.duration, cue.pattern)
 
         assertEquals(
             listOf(
                 null,
                 120.bpm,
                 TimeSignature(4, 4),
-                DefaultMeasuresDuration,
+                CueDuration.Measures(1),
                 NotePattern.STRAIGHT_X1,
-                CueDuration.Beats(4),
-                CueDuration.Time(1.minutes),
             ),
             values,
         )

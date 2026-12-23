@@ -58,6 +58,7 @@ class Player(
         val id: PlayableId,
         val startAtProgress: Double?,
         val soundsId: ClickSoundsId?,
+        val seekCount: Int = 0,
     )
 
     private val playbackState = MutableStateFlow<InternalPlaybackState?>(null)
@@ -66,8 +67,8 @@ class Player(
     suspend fun play(input: Flow<Input>) {
         try {
             coroutineScope {
-                input.collectLatest { (id, startAtProgress, soundsId) ->
-                    play(id, startAtProgress, soundsId)
+                input.collectLatest { input ->
+                    play(input.id, input.startAtProgress, input.soundsId)
                 }
             }
         } catch (_: CancellationException) {
@@ -92,7 +93,10 @@ class Player(
                     .withIndex()
                     .collectLatest inner@{ (index, clickTrack) ->
                         clickTrack ?: return@inner
-                        pausable(if (index == 0) startAtProgress else null) { progress ->
+                        pausable(
+                            startAt = if (index == 0) startAtProgress else null,
+                            onSeekWhilePaused = { showPausedAt(id, clickTrack.durationInTime, it) },
+                        ) { progress ->
                             play(id, clickTrack, progress, soundsId)
                             cancel()
                         }
@@ -102,7 +106,10 @@ class Player(
                 playableContentProvider.twoLayerPolyrhythmFlow()
                     .withIndex()
                     .collectLatest { (index, polyrhythm) ->
-                        pausable(if (index == 0) startAtProgress else null) { progress ->
+                        pausable(
+                            startAt = if (index == 0) startAtProgress else null,
+                            onSeekWhilePaused = { showPausedAt(TwoLayerPolyrhythmId, polyrhythm.durationInTime, it) },
+                        ) { progress ->
                             play(polyrhythm, progress, soundsId)
                             cancel()
                         }
@@ -111,15 +118,32 @@ class Player(
         }
     }
 
-    private suspend inline fun pausable(startAt: Double?, crossinline play: suspend (startAt: Double?) -> Unit) {
+    private suspend inline fun pausable(
+        startAt: Double?,
+        crossinline onSeekWhilePaused: (startAt: Double) -> Unit,
+        crossinline play: suspend (startAt: Double?) -> Unit,
+    ) {
         var savedProgress: Double? = startAt
+        var isSeekPending = startAt != null
         pausedState.collectLatest { isPaused ->
-            if (isPaused) {
-                savedProgress = playbackState.value?.realProgress
-            } else {
+            if (!isPaused) {
+                isSeekPending = false
                 play(savedProgress)
+            } else if (isSeekPending) {
+                savedProgress?.let(onSeekWhilePaused)
+            } else {
+                savedProgress = playbackState.value?.realProgress
             }
         }
+    }
+
+    private fun showPausedAt(id: PlayableId, duration: Duration, progress: Double) {
+        playbackState.value = InternalPlaybackState(
+            id = id,
+            duration = duration,
+            position = duration * progress,
+            hasLatency = false,
+        )
     }
 
     private suspend fun play(id: ClickTrackId, clickTrack: ClickTrack, atProgress: Double?, soundsId: ClickSoundsId?) {
@@ -200,7 +224,11 @@ class Player(
             PlaybackState(
                 id = internalPlaybackState.id,
                 progress = PlayProgress(
-                    position = internalPlaybackState.realPosition - latency,
+                    position = if (internalPlaybackState.hasLatency) {
+                        internalPlaybackState.realPosition - latency
+                    } else {
+                        internalPlaybackState.position
+                    },
                     isPaused = isPaused,
                 ),
             )
@@ -267,6 +295,7 @@ class Player(
         val id: PlayableId,
         val duration: Duration,
         val position: Duration,
+        val hasLatency: Boolean = true,
     ) {
         private val emissionTime: PlayableProgressTimeMark = PlayableProgressTimeSource.markNow()
 
