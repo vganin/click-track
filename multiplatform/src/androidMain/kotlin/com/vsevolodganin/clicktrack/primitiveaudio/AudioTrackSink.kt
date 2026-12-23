@@ -8,6 +8,7 @@ internal class AudioTrackSink(val audioTrack: AudioTrack) : AudioSink {
     override val firstFillFrames = if (supportsStartThreshold) FIRST_FILL_FRAMES else null
     override val headFrame: Int get() = audioTrack.playbackHeadPosition
     override val outputLatencyFrames = 0
+    override val swapDelayFrames = 0
 
     init {
         lowerStartThreshold()
@@ -15,7 +16,7 @@ internal class AudioTrackSink(val audioTrack: AudioTrack) : AudioSink {
 
     override fun write(samples: FloatArray): Int = audioTrack.write(samples, 0, samples.size, AudioTrack.WRITE_NON_BLOCKING)
 
-    override fun play() = audioTrack.play()
+    override fun play(delayFrames: Int) = audioTrack.play()
 
     override fun stop() {
         audioTrack.pause()

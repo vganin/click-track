@@ -24,10 +24,10 @@ actual class PrimitiveAudioPlayer(
 
     private val primitiveAudioMonoRenderer = primitiveAudioMonoRendererFactory.create(SAMPLE_RATE)
 
-    private val sinks = List(AudioSwitcher.SINK_COUNT) { lazy { AudioTrackSink(createAudioTrack()) } }
+    private val sinks = List(TRACK_COUNT) { lazy { AudioTrackSink(createAudioTrack()) } }
     private val switcher = AudioSwitcher(sinks, primitiveAudioMonoRenderer, logger)
 
-    actual fun prepare(soundSourceProvider: SoundSourceProvider) = switcher.prepare(soundSourceProvider)
+    actual fun prepare(soundSourceProvider: SoundSourceProvider) = primitiveAudioMonoRenderer.prepare(soundSourceProvider)
 
     actual suspend fun play(
         startingAt: Duration,
@@ -71,6 +71,7 @@ actual class PrimitiveAudioPlayer(
         const val TAG = "PrimitiveAudioPlayer"
 
         const val SAMPLE_RATE = AudioSwitcher.SAMPLE_RATE
+        const val TRACK_COUNT = 3
         const val BUFFER_LENGTH_IN_SECONDS = 4
         const val BUFFER_LENGTH_IN_FRAMES = SAMPLE_RATE * BUFFER_LENGTH_IN_SECONDS
     }

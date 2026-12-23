@@ -1,11 +1,12 @@
 package com.vsevolodganin.clicktrack.primitiveaudio
 
-import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.player.PlayerEvent
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 
 internal class AudioSwitcher(
@@ -15,11 +16,8 @@ internal class AudioSwitcher(
 ) {
     private val outputs = sinks.map { sink -> lazy { AudioOutput(sink.value, logger) } }
     private var current: AudioOutput? = null
-    private var ringing: AudioOutput? = null
-
-    fun prepare(soundSourceProvider: SoundSourceProvider) {
-        ClickSoundType.entries.forEach { type -> soundSourceProvider.provide(type)?.let(renderer::monoSamples) }
-    }
+    private val ringing = ArrayDeque<AudioOutput>()
+    private var swapPositionReadAt: TimeMark? = null
 
     suspend fun play(
         startingAt: Duration,
@@ -28,10 +26,16 @@ internal class AudioSwitcher(
         reportProgress: (Duration) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     ) {
-        val output = outputs.first { it.value !== current && it.value !== ringing }.value
-        val sharedClickStart = (ringing?.framesUntilKeptClick() ?: current?.framesUntilImminentClick())
-            ?.let { it - SAME_CLICK_TOLERANCE_FRAMES..it + SAME_CLICK_TOLERANCE_FRAMES }
-            ?: IntRange.EMPTY
+        val output = outputs.first { it.value !== current && it.value !in ringing }.value
+        val readAt = swapPositionReadAt
+        swapPositionReadAt = null
+        fun swapDelay() =
+            readAt?.let { output.swapDelayFrames - convertDurationToFramesNumber(it.elapsedNow(), SAMPLE_RATE) }?.coerceAtLeast(0) ?: 0
+        val delayFrames = swapDelay()
+        val sharedClickStart =
+            (ringing.firstNotNullOfOrNull { it.framesToKeptClick(delayFrames) } ?: current?.framesToImminentClick(delayFrames))
+                ?.let { it - SAME_CLICK_TOLERANCE_FRAMES..it + SAME_CLICK_TOLERANCE_FRAMES }
+                ?: IntRange.EMPTY
         val stream = PlaybackStream(
             playerEvents = playerEvents,
             soundSourceProvider = soundSourceProvider,
@@ -42,50 +46,56 @@ internal class AudioSwitcher(
             skippedClickStart = sharedClickStart,
         )
         output.load(stream, singleIterationDuration)
-        replaceCurrentWith(output, isClickShared = stream.hasSkippedClick)
-        reportProgress(startingAt)
+        replaceCurrentWith(output, swapDelay(), isClickShared = stream.hasSkippedClick)
+        var isStartReported = output.isStarted
+        if (isStartReported) reportProgress(startingAt)
         if (!output.fill()) return
 
         while (!output.isEnded) {
-            delay(minOf(REFILL_INTERVAL, output.timeUntilNextIteration(), ringing?.timeUntilSilenced() ?: REFILL_INTERVAL))
-            silenceFinishedClick()
+            val checks = ringing.map { it.timeUntilSilenced() } + output.timeUntilNextIteration() + REFILL_INTERVAL
+            delay(if (isStartReported) checks.min() else minOf(checks.min(), output.timeUntilStarted()))
+            silenceFinishedClicks()
+            if (!isStartReported && output.isStarted) {
+                isStartReported = true
+                reportProgress(startingAt)
+            }
             output.reportIterations(reportProgress)
             if (!output.fill()) return
         }
     }
 
-    private fun replaceCurrentWith(next: AudioOutput, isClickShared: Boolean) {
+    private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, isClickShared: Boolean) {
         val previous = current
-        if (previous != null && !next.startsWithClick && previous.letClickFinish(includeImminent = isClickShared)) {
-            ringing?.stop()
-            ringing = previous
+        next.start(delayFrames)
+        val isPreviousKept = previous != null &&
+            if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, isClickShared)
+        if (previous != null && isPreviousKept) {
+            if (ringing.size == outputs.size - 2) ringing.removeFirst().stop()
+            ringing += previous
         } else {
             previous?.stop()
         }
-        next.start()
         current = next
     }
 
-    private fun silenceFinishedClick() {
-        val output = ringing ?: return
-        if (output.timeUntilSilenced() == Duration.ZERO) {
-            output.stop()
-            ringing = null
-        }
+    private fun silenceFinishedClicks() {
+        val finished = ringing.filter { it.timeUntilSilenced() == Duration.ZERO }
+        finished.forEach(AudioOutput::stop)
+        ringing -= finished
     }
 
-    fun playingPosition(): Duration? = current?.position()
+    fun playingPosition(): Duration? = current?.positionAtSwap()?.also { swapPositionReadAt = TimeSource.Monotonic.markNow() }
 
     fun stop() {
         current?.stop()
         current = null
-        ringing?.stop()
-        ringing = null
+        ringing.forEach(AudioOutput::stop)
+        ringing.clear()
+        swapPositionReadAt = null
     }
 
     companion object {
         const val SAMPLE_RATE = 44100
-        const val SINK_COUNT = 3
         private const val SAME_CLICK_TOLERANCE_FRAMES = SAMPLE_RATE / 100
         private val REFILL_INTERVAL = 500.milliseconds
     }

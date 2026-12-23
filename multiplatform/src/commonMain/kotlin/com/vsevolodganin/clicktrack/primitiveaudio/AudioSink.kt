@@ -5,10 +5,11 @@ internal interface AudioSink {
     val firstFillFrames: Int?
     val headFrame: Int
     val outputLatencyFrames: Int
+    val swapDelayFrames: Int
 
     fun write(samples: FloatArray): Int
 
-    fun play()
+    fun play(delayFrames: Int)
 
     fun stop()
 }

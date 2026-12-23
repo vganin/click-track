@@ -107,6 +107,7 @@ class PlayerServiceAccessImpl(
         handleRemoteCommands()
         scope.apply {
             launch { audioSession.followMixing(userPreferences.playsWithOtherAudioFlow) }
+            launch { player.keepSelectedSoundsReady() }
             launch { interruptionComponent() }
             launch { pauseDisplayComponent() }
             launch { nowPlayingComponent() }

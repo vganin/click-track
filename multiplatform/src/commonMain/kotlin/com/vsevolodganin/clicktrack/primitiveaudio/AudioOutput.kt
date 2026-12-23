@@ -17,6 +17,10 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
 
     val startsWithClick: Boolean get() = clicks.firstOrNull()?.let { it.first < CLICK_START_TOLERANCE_FRAMES } == true
 
+    val isStarted: Boolean get() = sink.headFrame >= 0
+
+    val swapDelayFrames: Int get() = sink.swapDelayFrames
+
     val isEnded: Boolean get() = endFrame?.let { framesUntil(it) <= -sink.outputLatencyFrames } == true
 
     fun load(stream: PlaybackStream, iterationDuration: Duration) {
@@ -25,7 +29,7 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
         fill(maxFrames = sink.firstFillFrames)
     }
 
-    fun start() = sink.play()
+    fun start(delayFrames: Int) = sink.play(delayFrames)
 
     fun stop() {
         sink.stop()
@@ -53,31 +57,40 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
         return true
     }
 
-    fun position(): Duration? {
+    fun positionAtSwap(): Duration? {
         val position = stream?.position ?: return null
-        val framesAhead = framesUntil(endFrame ?: (framesWritten + unwrittenSamples.size))
+        val framesAhead = framesUntil(endFrame ?: (framesWritten + unwrittenSamples.size)) - swapDelayFrames
         val heard = position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
         val remainder = (heard.inWholeNanoseconds % iterationDuration.inWholeNanoseconds)
         return if (heard.isNegative()) iterationDuration + remainder.nanoseconds else heard
     }
 
-    fun framesUntilImminentClick(): Int? = clicks
-        .firstOrNull { framesUntil(it.first) >= 0 }
-        ?.let { framesUntil(it.first) }
-        ?.takeIf { it < IMMINENT_CLICK_FRAMES }
+    fun framesToImminentClick(delayFrames: Int): Int? {
+        val swapFrame = sink.headFrame + delayFrames
+        return clicks.firstOrNull { it.first >= swapFrame }?.let { it.first - swapFrame }?.takeIf { it < IMMINENT_CLICK_FRAMES }
+    }
 
-    fun framesUntilKeptClick(): Int? = framesUntilImminentClick()?.takeIf { it < framesUntil(silenceFrame) }
+    fun framesToKeptClick(delayFrames: Int): Int? =
+        framesToImminentClick(delayFrames)?.takeIf { it + delayFrames < framesUntil(silenceFrame) }
 
-    fun letClickFinish(includeImminent: Boolean): Boolean {
-        val frame = sink.headFrame + if (includeImminent) IMMINENT_CLICK_FRAMES else 0
+    fun silenceAfter(delayFrames: Int): Boolean {
+        silenceFrame = sink.headFrame + delayFrames
+        return delayFrames > 0
+    }
+
+    fun letClickFinish(delayFrames: Int, includeImminent: Boolean): Boolean {
+        val frame = sink.headFrame + delayFrames + if (includeImminent) IMMINENT_CLICK_FRAMES else 0
         while (clicks.isNotEmpty() && framesUntil(clicks.first().last) < 0) clicks.removeFirst()
-        val click = clicks.firstOrNull()?.takeIf { it.first - frame < 0 } ?: return false
-        val nextClickStart = clicks.getOrNull(1)?.first
+        val index = clicks.indexOfLast { it.first < frame }
+        val click = clicks.getOrNull(index) ?: return false
+        val nextClickStart = clicks.getOrNull(index + 1)?.first
         silenceFrame = if (nextClickStart == null) click.last else minOf(click.last, nextClickStart - NEXT_CLICK_MARGIN_FRAMES)
         return framesUntil(silenceFrame) > 0
     }
 
     fun timeUntilSilenced(): Duration = timeUntil(silenceFrame)
+
+    fun timeUntilStarted(): Duration = timeUntil(0).coerceAtLeast(MIN_CHECK_INTERVAL)
 
     fun timeUntilNextIteration(): Duration =
         iterationStarts.firstOrNull()?.let { timeUntil(it).coerceAtLeast(MIN_CHECK_INTERVAL) } ?: Duration.INFINITE
