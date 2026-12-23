@@ -741,7 +741,7 @@ private class Playback(
 ) {
     val heldPosition: Duration? by derivedStateOf { preview.position ?: pendingSeek }
     val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value }
-    val isPreviewing: Boolean by derivedStateOf { heldPosition != null }
+    val isPreviewing: Boolean by derivedStateOf { preview.position != null && !preview.isReleased }
 
     private val cue = derivedStateOf { checkNotNull(clickTrack.cueAt(position.value)) }
 
