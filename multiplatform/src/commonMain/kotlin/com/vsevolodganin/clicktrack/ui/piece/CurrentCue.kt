@@ -31,6 +31,9 @@ fun rememberCurrentCueIndex(clickTrack: ClickTrack, progress: PlayProgress?): In
 }
 
 @Composable
-fun ClickTrack.cueDisplayName(index: Int): String {
-    return cues[index].name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.cue_default_name, index + 1)
+fun ClickTrack.cueDisplayName(index: Int): String = cueDisplayName(cues[index].name, index)
+
+@Composable
+fun cueDisplayName(name: String?, index: Int): String {
+    return name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.cue_default_name, index + 1)
 }

@@ -8,6 +8,7 @@ import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
@@ -276,6 +277,26 @@ fun DarkLandscapeTrainingScreen() = TrainingScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeTimeSignatureEditDialog() = TimeSignatureEditDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun EditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkEditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeEditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeEditCueScreen() = EditCuePreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"

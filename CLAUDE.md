@@ -72,6 +72,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Navigation and view models (Decompose).**
 - `ScreenConfiguration` is a `@Serializable` sealed interface with one entry per screen. A Decompose `childStack` turns each configuration into a `ScreenViewModel` (a sealed wrapper) through `ScreenViewModelFactory`.
 - `ui/RootView.kt` maps each `ScreenViewModel` variant to its `*ScreenView` composable in `ui/screen/`.
+- A screen that handles system back registers a `BackCallback` with the default priority. In `RootViewModelImpl`, popping the stack has the lowest priority and closing the drawer the highest.
 - To add a screen, touch all four places: `ScreenConfiguration`, `ScreenViewModel`, `ScreenViewModelFactory` and the `when` in `RootView`.
 - Each feature package (for example `metronome/`, `edit/`, `list/`) has a `XxxViewModel` interface that exposes `StateFlow<XxxState>`, plus an `XxxViewModelImpl`.
 - The Impl is `@AssistedInject` with an `@AssistedFactory fun interface Factory`. It takes a `ComponentContext` and implements `ComponentContext by componentContext`.
@@ -107,6 +108,8 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `ui/piece/CueStrip.kt` draws a click track as one segment per cue: width is the cue's share of the playing time, height its tempo. Heights are relative to the slowest and fastest cue, but a spread under 30 BPM isn't stretched to the full range, so nearly equal tempos look nearly equal.
 - `SubdivisionSheet` is the only bottom sheet for choosing a subdivision. It has the title and animates closing, so every screen that changes a subdivision looks and behaves the same.
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
+- Times can be set from 1 second to 10 hours (`EDITABLE_TIME_RANGE`), beats and bars from 1 to 999 (`EDITABLE_COUNT_RANGE`). Older versions allowed more, so a stored cue can be outside the range. It keeps its length until the user changes it.
+- Switching the unit of a cue's length stops at the limits of the new unit. `CueLengthConverter` remembers the length before the switch, so switching back without editing returns it exactly.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
 **Click track list.**
@@ -122,6 +125,14 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Up to 48 bars, dragging the ring follows the finger. In longer cues one turn is 48 bars, so a bar always takes a noticeable movement, and going through the whole cue takes several turns (`BarSelector`).
 - While the ring is held, `SeekPreview` replaces the playback position in everything on the screen except the beat cells, which keep following the sound. After release it stays until the player reports the new progress, otherwise the old cue would flash.
 - `ClickTrack.barsAt` rounds a partial last bar up. The next cue row turns inverted in the last bar before a change.
+
+**Edit screen.**
+- Nothing is stored until the check mark (or Save in the leave confirmation) is pressed. A new click track has `EditClickTrack(id = null)` and is inserted only then, so leaving it creates nothing. Going back with unsaved changes, by the arrow or by the system gesture, asks first.
+- Unsaved changes are kept in the saved state together with the click track as it was loaded, so they survive Android closing the app in the background, and the comparison still works afterwards.
+- `resetTo` (drawer, notification, shortcuts) keeps an open edit screen below the new one, so leaving that way doesn't lose unsaved changes. Decompose requires unique configurations, so `resetTo` and `pushIfUnique` move a configuration that is already in the stack to the top.
+- `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges. Undo in the cue sheet uses the same history but stops at the checkpoint set when the sheet opens, because the sheet hides everything else. Undo selects the cue it changes.
+- The cue panel is a bottom sheet in portrait and the right half of the screen in landscape. The view model tracks which cue is selected; whether the sheet is open is UI state.
+- A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.

@@ -247,7 +247,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onEditClick()
 
-        assertEquals(ScreenConfiguration.EditClickTrack(id, isInitialEdit = false), navigation.stack.last())
+        assertEquals(ScreenConfiguration.EditClickTrack(id), navigation.stack.last())
     }
 
     @Test

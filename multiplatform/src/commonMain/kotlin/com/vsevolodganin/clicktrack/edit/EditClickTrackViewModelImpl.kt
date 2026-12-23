@@ -1,12 +1,21 @@
 package com.vsevolodganin.clicktrack.edit
 
+import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.general_unnamed_click_track_template
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.router.stack.navigate
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.replaceCurrent
+import com.arkivanov.essenty.backhandler.BackCallback
+import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
-import com.vsevolodganin.clicktrack.common.ClickTrackValidator
+import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
+import com.vsevolodganin.clicktrack.common.StringResolver
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
@@ -21,13 +30,13 @@ import com.vsevolodganin.clicktrack.utils.decompose.registerSaveStateFor
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.serializer
 
 @AssistedInject
 class EditClickTrackViewModelImpl(
@@ -35,7 +44,8 @@ class EditClickTrackViewModelImpl(
     @Assisted private val config: ScreenConfiguration.EditClickTrack,
     private val navigation: ScreenStackNavigation,
     private val clickTrackRepository: ClickTrackRepository,
-    private val clickTrackValidator: ClickTrackValidator,
+    private val newClickTrackNameSuggester: NewClickTrackNameSuggester,
+    private val stringResolver: StringResolver,
 ) : EditClickTrackViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -46,110 +56,206 @@ class EditClickTrackViewModelImpl(
         ): EditClickTrackViewModelImpl
     }
 
-    private val scope = coroutineScope()
+    private val history = instanceKeeper.getOrCreate(key = "history") { EditHistory() }
     private val _state: MutableStateFlow<EditClickTrackState?> = MutableStateFlow(consumeSavedState())
+    private val _removedCue: MutableStateFlow<RemovedCue?> = MutableStateFlow(null)
+    private val _isLeaveConfirmationShown = MutableStateFlow(
+        stateKeeper.consume(LEAVE_CONFIRMATION_KEY, Boolean.serializer()) ?: false,
+    )
+    private var savedClickTrack: ClickTrack? = stateKeeper.consume(SAVED_CLICK_TRACK_KEY, ClickTrack.serializer())
+    private var isSaved = false
+    private val lengthConverter = CueLengthConverter()
 
     override val state: StateFlow<EditClickTrackState?> = _state
+    override val canUndo: StateFlow<Boolean> = history.canUndo
+    override val canUndoInCueSheet: StateFlow<Boolean> = history.canUndoToCheckpoint
+    override val removedCue: StateFlow<RemovedCue?> = _removedCue
+    override val isLeaveConfirmationShown: StateFlow<Boolean> = _isLeaveConfirmationShown
 
     init {
         registerSaveStateFor(state)
+        stateKeeper.register(SAVED_CLICK_TRACK_KEY, ClickTrack.serializer()) { savedClickTrack }
+        stateKeeper.register(LEAVE_CONFIRMATION_KEY, Boolean.serializer()) { _isLeaveConfirmationShown.value }
+        backHandler.register(BackCallback(onBack = ::onBackClick))
 
-        scope.launch {
-            val loadedState = clickTrackRepository.getById(config.id)
-                .map { it?.toEditState(showForwardButton = config.isInitialEdit) }
-                .firstOrNull()
-
-            _state.value = loadedState
-
-            _state
-                .filter { it !== loadedState }
-                .collect(::onEditStateChange)
+        if (_state.value == null) {
+            coroutineScope().launch {
+                val clickTrack = if (config.id == null) newClickTrack() else clickTrackRepository.getById(config.id).firstOrNull()?.value
+                val initialState = clickTrack?.toEditState() ?: return@launch
+                savedClickTrack = initialState.toClickTrack()
+                _state.value = initialState
+            }
         }
     }
 
-    override fun onBackClick() = navigation.pop()
-
-    override fun onForwardClick() = navigation.replaceCurrent(ScreenConfiguration.PlayClickTrack(config.id))
-
-    override fun onNameChange(name: String) = reduceState {
-        copy(name = name)
+    override fun onBackClick() {
+        if (hasUnsavedChanges()) {
+            _isLeaveConfirmationShown.value = true
+        } else {
+            navigation.pop()
+        }
     }
 
-    override fun onLoopChange(loop: Boolean) = reduceState {
-        copy(loop = loop)
+    override fun onLeaveSave() {
+        _isLeaveConfirmationShown.value = false
+        if (save() != null) navigation.pop()
     }
 
-    override fun onTempoOffsetChange(offset: Int) = reduceState {
-        copy(tempoOffset = BeatsPerMinuteOffset(offset))
+    override fun onLeaveDiscard() {
+        _isLeaveConfirmationShown.value = false
+        navigation.pop()
     }
 
-    override fun onAddNewCueClick() = reduceState {
-        copy(cues = cues + DefaultCue.toEditState(index = cues.size))
+    override fun onLeaveCancel() {
+        _isLeaveConfirmationShown.value = false
     }
 
-    override fun onCueRemove(index: Int) = reduceState {
-        copy(cues = cues.remove(index))
+    override fun onDoneClick() {
+        val playScreen = ScreenConfiguration.PlayClickTrack(save() ?: return)
+        navigation.navigate { stack ->
+            val previousScreens = stack.dropLast(1)
+            if (previousScreens.lastOrNull() == playScreen) previousScreens else previousScreens + playScreen
+        }
     }
 
-    override fun onCueNameChange(index: Int, name: String) = reduceState {
-        copy(cues = cues.replace(index) { it.copy(name = name) })
-    }
-
-    override fun onCueBpmChange(index: Int, bpm: Int) = reduceState {
-        copy(cues = cues.replace(index) { it.copy(bpm = bpm) })
-    }
-
-    override fun onCueTimeSignatureChange(index: Int, timeSignature: TimeSignature) = reduceState {
-        copy(cues = cues.replace(index) { it.copy(timeSignature = timeSignature) })
-    }
-
-    override fun onCueDurationChange(index: Int, duration: CueDuration) = reduceState {
-        copy(
-            cues = cues.replace(index) {
-                when (duration) {
-                    is CueDuration.Beats -> it.copy(beats = duration)
-                    is CueDuration.Measures -> it.copy(measures = duration)
-                    is CueDuration.Time -> it.copy(time = duration)
-                }
-            },
+    override fun onUndoClick() {
+        val current = _state.value ?: return
+        val previous = history.undo() ?: return
+        val changedCue = previous.cues.firstOrNull { it !in current.cues }
+        val isSelectedCueKept = previous.cues.any { it.id == current.selectedCueId }
+        update(
+            previous.copy(
+                selectedCueId = when {
+                    changedCue != null -> changedCue.id
+                    isSelectedCueKept -> current.selectedCueId
+                    else -> previous.cues.getOrNull(current.selectedCueIndex.coerceAtMost(previous.cues.lastIndex))?.id
+                },
+            ),
         )
     }
 
-    override fun onCueDurationTypeChange(index: Int, durationType: CueDuration.Type) = reduceState {
-        copy(cues = cues.replace(index) { it.copy(activeDurationType = durationType) })
+    override fun onCueSheetOpened() = history.setCheckpoint()
+
+    override fun onCueSheetUndoClick() {
+        if (canUndoInCueSheet.value) onUndoClick()
     }
 
-    override fun onCuePatternChange(index: Int, pattern: NotePattern) = reduceState {
-        copy(cues = cues.replace(index) { it.copy(pattern = pattern) })
+    override fun onRemovedMessageDismiss() {
+        _removedCue.value = null
     }
 
-    private fun onEditStateChange(editState: EditClickTrackState?) {
-        editState ?: return
+    override fun onNameChange(name: String) = edit(EditChange.Name) {
+        copy(name = name)
+    }
 
-        val validationResult = clickTrackValidator.validate(editState)
+    override fun onToggleLoop() = edit(EditChange.Single) {
+        copy(loop = !loop)
+    }
 
-        clickTrackRepository.update(editState.id, validationResult.validClickTrack)
+    override fun onTempoOffsetChange(offset: BeatsPerMinuteOffset) = edit(EditChange.TempoOffset) {
+        copy(tempoOffset = offset)
+    }
 
-        reduceState {
+    override fun onAddCueClick() = edit(EditChange.Single) {
+        val newCue = EditCueState(cue = cues.lastOrNull()?.cue?.copy(name = null) ?: DefaultCue)
+        copy(cues = cues + newCue, selectedCueId = newCue.id)
+    }
+
+    override fun onCueSelect(id: String) {
+        _state.value = _state.value?.copy(selectedCueId = id)
+    }
+
+    override fun onCueRemove(id: String) {
+        val current = _state.value ?: return
+        val index = current.cues.indexOfFirst { it.id == id }
+        if (index < 0 || current.cues.size == 1) return
+        edit(EditChange.Single) {
+            val remainingCues = cues.remove(index)
             copy(
-                cues = cues.mapIndexed { index, cue ->
-                    cue.copy(errors = validationResult.cueValidationResults[index].errors)
-                },
+                cues = remainingCues,
+                selectedCueId = if (selectedCue?.id == id) remainingCues[(index - 1).coerceAtLeast(0)].id else selectedCueId,
             )
         }
+        _removedCue.value = RemovedCue(name = current.cues[index].cue.name, index = index)
     }
 
-    override fun onItemMoveFinished() {
-        reduceState {
-            copy(cues = cues.mapIndexed { index, cue -> cue.copy(displayPosition = (index + 1).toString()) })
+    override fun onCueDuplicate(id: String) = edit(EditChange.Single) {
+        val index = cues.indexOfFirst { it.id == id }
+        if (index < 0) return@edit this
+        val duplicate = EditCueState(cue = cues[index].cue)
+        copy(cues = cues.toMutableList().apply { add(index + 1, duplicate) }, selectedCueId = duplicate.id)
+    }
+
+    override fun onCueNameChange(id: String, name: String) = editCue(id, EditChange.CueName(id)) {
+        copy(name = name)
+    }
+
+    override fun onCueBpmChange(id: String, bpm: BeatsPerMinute) = editCue(id, EditChange.CueBpm(id)) {
+        copy(bpm = bpm)
+    }
+
+    override fun onCueTimeSignatureChange(id: String, timeSignature: TimeSignature) = editCue(id, EditChange.Single) {
+        copy(timeSignature = timeSignature)
+    }
+
+    override fun onCueDurationChange(id: String, duration: CueDuration) = editCue(id, EditChange.CueLength(id)) {
+        copy(duration = duration)
+    }
+
+    override fun onCueDurationTypeChange(id: String, durationType: CueDuration.Type) {
+        val tempoOffset = _state.value?.tempoOffset ?: return
+        editCue(id, EditChange.Single) {
+            copy(duration = lengthConverter.convert(id, duration, durationType, bpm + tempoOffset, timeSignature))
         }
     }
 
-    override fun onItemMove(from: Int, to: Int) {
-        reduceState { copy(cues = cues.move(from, to)) }
+    override fun onCuePatternChange(id: String, pattern: NotePattern) = editCue(id, EditChange.Single) {
+        copy(pattern = pattern)
     }
 
-    private fun reduceState(reduce: EditClickTrackState.() -> EditClickTrackState) {
-        _state.update { it?.reduce() }
+    override fun onItemMove(from: Int, to: Int) = edit(EditChange.Move) {
+        copy(cues = cues.move(from, to))
+    }
+
+    override fun onItemMoveFinished() = history.finishMove()
+
+    private fun editCue(id: String, change: EditChange, transform: Cue.() -> Cue) = edit(change) {
+        copy(cues = cues.replace(cues.indexOfFirst { it.id == id }) { it.copy(cue = it.cue.transform()) })
+    }
+
+    private fun edit(change: EditChange, transform: EditClickTrackState.() -> EditClickTrackState) {
+        val current = _state.value ?: return
+        val new = current.transform()
+        if (new == current) return
+        history.record(current, change)
+        update(new)
+    }
+
+    private fun update(newState: EditClickTrackState) {
+        _state.value = newState
+        _removedCue.value = null
+    }
+
+    private fun hasUnsavedChanges() = _state.value?.toClickTrack() != savedClickTrack
+
+    private fun save(): ClickTrackId.Database? {
+        val clickTrack = _state.value?.toClickTrack()
+        if (isSaved || clickTrack == null) return null
+        isSaved = true
+        return config.id?.also { clickTrackRepository.update(it, clickTrack) } ?: clickTrackRepository.insert(clickTrack)
+    }
+
+    private suspend fun newClickTrack(): ClickTrack {
+        val baseName = withContext(Dispatchers.Main) { stringResolver.resolve(Res.string.general_unnamed_click_track_template) }
+        return ClickTrack(
+            name = newClickTrackNameSuggester.suggest(baseName),
+            cues = listOf(DefaultCue),
+            loop = true,
+        )
+    }
+
+    private companion object {
+        const val SAVED_CLICK_TRACK_KEY = "saved_click_track"
+        const val LEAVE_CONFIRMATION_KEY = "leave_confirmation"
     }
 }
