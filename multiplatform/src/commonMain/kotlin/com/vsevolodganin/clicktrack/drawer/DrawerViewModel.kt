@@ -1,9 +1,11 @@
 package com.vsevolodganin.clicktrack.drawer
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 interface DrawerViewModel {
     val state: StateFlow<DrawerState>
+    val messages: Flow<DrawerMessage>
 
     fun navigateToMetronome()
 
@@ -12,6 +14,8 @@ interface DrawerViewModel {
     fun navigateToPolyrhythms()
 
     fun navigateToSoundLibrary()
+
+    fun openExports()
 
     fun navigateToSettings()
 

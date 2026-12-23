@@ -4,6 +4,7 @@ import com.arkivanov.decompose.childContext
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigationImpl
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModelImpl
+import com.vsevolodganin.clicktrack.testutil.FakeExportsFolder
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
@@ -29,6 +30,7 @@ class RootViewModelImplTest {
         drawerNavigationSource = drawerNavigation,
         screenStackState = screenStack,
         userPreferences = TestUserPreferences().repository,
+        exportsFolder = FakeExportsFolder(),
     )
 
     private val viewModel = RootViewModelImpl(

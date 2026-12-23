@@ -22,6 +22,23 @@ class MediaStoreAccess(
             Environment.DIRECTORY_MUSIC
         }
 
+    fun mayHaveAudioFiles(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+
+        return try {
+            resolver.query(
+                MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                arrayOf(MediaStore.Audio.Media._ID),
+                "${MediaStore.Audio.Media.RELATIVE_PATH} = ?",
+                arrayOf("$audioFolder${File.separator}"),
+                null,
+            )?.use { it.count > 0 } ?: true
+        } catch (e: Exception) {
+            logger.logError(TAG, "Failed to look for audio files", e)
+            true
+        }
+    }
+
     fun addAudioFile(file: File, name: String): Uri? {
         val audioCollection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)

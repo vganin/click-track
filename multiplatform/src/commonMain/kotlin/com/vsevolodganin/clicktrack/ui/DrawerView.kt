@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Settings
@@ -45,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.app_name
 import clicktrack.multiplatform.generated.resources.drawer_about
+import clicktrack.multiplatform.generated.resources.drawer_exports
+import clicktrack.multiplatform.generated.resources.drawer_exports_none
 import clicktrack.multiplatform.generated.resources.drawer_metronome
 import clicktrack.multiplatform.generated.resources.drawer_metronome_value
 import clicktrack.multiplatform.generated.resources.drawer_polyrhythms
@@ -54,6 +58,7 @@ import clicktrack.multiplatform.generated.resources.drawer_sound_library
 import clicktrack.multiplatform.generated.resources.drawer_training
 import clicktrack.multiplatform.generated.resources.metronome
 import clicktrack.multiplatform.generated.resources.polyrhythm
+import com.vsevolodganin.clicktrack.drawer.DrawerMessage
 import com.vsevolodganin.clicktrack.drawer.DrawerState
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
@@ -64,8 +69,10 @@ import com.vsevolodganin.clicktrack.ui.piece.LogoTile
 import com.vsevolodganin.clicktrack.ui.piece.soundsName
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -133,6 +140,15 @@ fun DrawerView(viewModel: DrawerViewModel) {
                         isSelected = state.selectedItem == DrawerState.SelectedItem.SOUND_LIBRARY,
                         action = viewModel::navigateToSoundLibrary,
                     )
+
+                    DrawerButton(
+                        icon = rememberVectorPainter(Icons.Filled.Folder),
+                        label = stringResource(Res.string.drawer_exports),
+                        value = stringResource(Res.string.drawer_exports_none).takeIf { state.hasExports == false },
+                        isSelected = false,
+                        action = viewModel::openExports,
+                        opensAnotherApp = state.hasExports != false,
+                    )
                 }
 
                 Column(
@@ -178,6 +194,7 @@ private fun DrawerButton(
     action: () -> Unit,
     modifier: Modifier = Modifier,
     value: String? = null,
+    opensAnotherApp: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -213,13 +230,28 @@ private fun DrawerButton(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (opensAnotherApp) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
 @Preview
 @Composable
-fun DrawerPreview() = ClickTrackTheme {
+fun DrawerPreview() = DrawerPreview(hasExports = true)
+
+@Preview
+@Composable
+fun DrawerWithoutExportsPreview() = DrawerPreview(hasExports = false)
+
+@Composable
+private fun DrawerPreview(hasExports: Boolean) = ClickTrackTheme {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             DrawerView(
@@ -231,8 +263,10 @@ fun DrawerPreview() = ClickTrackTheme {
                             metronomeBpm = 90.bpm,
                             polyrhythm = TwoLayerPolyrhythm(bpm = 120.bpm, layer1 = 3, layer2 = 2),
                             soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.BEEP),
+                            hasExports = hasExports,
                         ),
                     )
+                    override val messages: Flow<DrawerMessage> = emptyFlow()
 
                     override fun openDrawer() = Unit
 
@@ -245,6 +279,8 @@ fun DrawerPreview() = ClickTrackTheme {
                     override fun navigateToPolyrhythms() = Unit
 
                     override fun navigateToSoundLibrary() = Unit
+
+                    override fun openExports() = Unit
 
                     override fun navigateToSettings() = Unit
 
