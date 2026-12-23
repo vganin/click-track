@@ -1,7 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.piece
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,22 +38,21 @@ import clicktrack.multiplatform.generated.resources.export_failed
 import clicktrack.multiplatform.generated.resources.export_failed_storage
 import clicktrack.multiplatform.generated.resources.export_failed_unknown
 import clicktrack.multiplatform.generated.resources.export_finished
-import clicktrack.multiplatform.generated.resources.export_finished_hint
 import clicktrack.multiplatform.generated.resources.export_finished_text
 import clicktrack.multiplatform.generated.resources.export_in_progress
 import clicktrack.multiplatform.generated.resources.export_in_progress_hint
 import clicktrack.multiplatform.generated.resources.export_in_progress_text
 import clicktrack.multiplatform.generated.resources.export_listen
-import clicktrack.multiplatform.generated.resources.export_missing
 import clicktrack.multiplatform.generated.resources.export_missing_text
 import clicktrack.multiplatform.generated.resources.export_share
-import clicktrack.multiplatform.generated.resources.export_show_in_files
 import clicktrack.multiplatform.generated.resources.export_try_again
 import clicktrack.multiplatform.generated.resources.general_cancel
 import clicktrack.multiplatform.generated.resources.general_stop
 import com.vsevolodganin.clicktrack.export.ExportFailureReason
 import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.export.InAppExport
+import com.vsevolodganin.clicktrack.export.exportFinishedHint
+import com.vsevolodganin.clicktrack.export.exportTexts
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
@@ -142,9 +141,9 @@ private fun Finished(state: ExportState.Finished, onListenToggle: () -> Unit, on
         }
     }
     ExportStrip(state, filledFraction = 1f)
-    Details(stringResource(Res.string.export_finished_hint))
+    Details(exportFinishedHint())
     ButtonRow {
-        SecondaryButton(stringResource(Res.string.export_show_in_files), onShowInFiles, Modifier.weight(1f))
+        SecondaryButton(stringResource(exportTexts.showInFiles), onShowInFiles, Modifier.weight(1f))
         PrimaryButton(stringResource(Res.string.export_share), onShare, Modifier.weight(1f))
     }
 }
@@ -152,7 +151,7 @@ private fun Finished(state: ExportState.Finished, onListenToggle: () -> Unit, on
 @Composable
 private fun Missing(state: ExportState.Missing, onRetry: () -> Unit, onDismiss: () -> Unit) {
     Header(
-        title = stringResource(Res.string.export_missing, state.clickTrack.name),
+        title = stringResource(exportTexts.missing, state.clickTrack.name),
         text = stringResource(Res.string.export_missing_text),
     )
     ButtonRow {
@@ -244,16 +243,18 @@ private val BUTTON_HEIGHT = 48.dp
 
 @Composable
 private fun ExportSheetPreview(state: ExportState) = ClickTrackTheme {
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(20.dp)) {
-        ExportSheetContent(
-            state = state,
-            onCancel = {},
-            onListenToggle = {},
-            onShowInFiles = {},
-            onShare = {},
-            onRetry = {},
-            onDismiss = {},
-        )
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(modifier = Modifier.padding(20.dp)) {
+            ExportSheetContent(
+                state = state,
+                onCancel = {},
+                onListenToggle = {},
+                onShowInFiles = {},
+                onShare = {},
+                onRetry = {},
+                onDismiss = {},
+            )
+        }
     }
 }
 

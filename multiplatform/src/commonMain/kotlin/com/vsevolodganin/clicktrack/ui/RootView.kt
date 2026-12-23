@@ -48,7 +48,7 @@ import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.ForcedHapticFeedback
 
 @Composable
-fun RootView(viewModel: RootViewModel, inAppExport: InAppExport? = null) {
+fun RootView(viewModel: RootViewModel, inAppExport: InAppExport) {
     ClickTrackTheme {
         ForcedHapticFeedback {
             ModalNavigationDrawer(
@@ -66,7 +66,7 @@ fun RootView(viewModel: RootViewModel, inAppExport: InAppExport? = null) {
                     snackbarHost = {
                         Column {
                             DrawerMessages(viewModel.drawer.messages)
-                            if (inAppExport != null) ExportMessages(inAppExport)
+                            ExportMessages(inAppExport)
                         }
                     },
                 ) {

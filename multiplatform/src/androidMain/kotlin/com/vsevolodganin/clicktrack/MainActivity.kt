@@ -15,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.arkivanov.decompose.defaultComponentContext
 import com.vsevolodganin.clicktrack.common.InAppReview
+import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.migration.MigrationManager
 import com.vsevolodganin.clicktrack.soundlibrary.SoundChooser
 import com.vsevolodganin.clicktrack.ui.RootView
@@ -41,6 +42,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     private lateinit var intentProcessor: IntentProcessor
+
+    @Inject
+    private lateinit var inAppExport: InAppExport
 
     @Inject
     private lateinit var inAppReview: InAppReview
@@ -77,7 +81,7 @@ class MainActivity : AppCompatActivity() {
                 onDispose {}
             }
 
-            RootView(rootViewModel)
+            RootView(rootViewModel, inAppExport)
         }
 
         if (savedInstanceState == null) {

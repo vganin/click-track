@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.play.PlayClickTrackState
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModel
+import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenView
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import io.mockk.Runs
@@ -88,7 +89,7 @@ class PositionStripTest {
 
     private fun setContent() {
         val viewModel = mockk<PlayClickTrackViewModel>(relaxed = true) {
-            every { inAppExport } returns null
+            every { inAppExport } returns FakeInAppExport()
             every { state } returns MutableStateFlow(
                 PlayClickTrackState(ClickTrackWithDatabaseId(ClickTrackId.Database(1), clickTrack), playProgress = null),
             )

@@ -4,8 +4,11 @@ import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
@@ -18,7 +21,8 @@ class IntentProcessorTest : PlatformTest() {
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private val intentFactory = IntentFactory(application)
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About))
-    private val processor = IntentProcessor(navigation.navigation, mutableScreenStackOf(ScreenConfiguration.ClickTrackList))
+    private val inAppExport = FakeInAppExport()
+    private val processor = IntentProcessor(navigation.navigation, mutableScreenStackOf(ScreenConfiguration.ClickTrackList), inAppExport)
 
     @Test
     fun `given click track intent when processing then play screen is shown over root`() {
@@ -30,6 +34,36 @@ class IntentProcessorTest : PlatformTest() {
             listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(ClickTrackId.Database(4))),
             navigation.stack,
         )
+    }
+
+    @Test
+    fun `given known export when processing its intent then play screen is shown with the export sheet`() {
+        val id = ClickTrackId.Database(4)
+        inAppExport.states.value = mapOf(id to ExportState.InProgress(ClickTrack("Track", emptyList(), loop = false), progress = 0.5f))
+
+        processor.process(intentFactory.navigateExport(id))
+
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(id)), navigation.stack)
+        assertEquals(id, inAppExport.openedSheet.value)
+    }
+
+    @Test
+    fun `given export forgotten after a restart when processing its intent then only play screen is shown`() {
+        val id = ClickTrackId.Database(4)
+
+        processor.process(intentFactory.navigateExport(id))
+
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(id)), navigation.stack)
+        assertNull(inAppExport.openedSheet.value)
+    }
+
+    @Test
+    fun `given open export sheet when processing intent to another place then the sheet is closed`() {
+        inAppExport.openSheet(ClickTrackId.Database(4))
+
+        processor.process(intentFactory.navigateMetronome())
+
+        assertNull(inAppExport.openedSheet.value)
     }
 
     @Test
@@ -65,6 +99,7 @@ class IntentProcessorTest : PlatformTest() {
         val intents = listOf(
             intentFactory.navigateClickTrack(ClickTrackId.Database(4)),
             intentFactory.navigateClickTrack(ClickTrackId.Database(5)),
+            intentFactory.navigateExport(ClickTrackId.Database(4)),
             intentFactory.navigateMetronome(),
             intentFactory.navigatePolyrhythms(),
         )

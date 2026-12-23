@@ -21,6 +21,7 @@ import com.vsevolodganin.clicktrack.list.ClickTrackListViewModel
 import com.vsevolodganin.clicktrack.list.DockState
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
@@ -81,6 +82,6 @@ class DrawerMessagesTest {
                 ChildStack(Child.Created(ScreenConfiguration.ClickTrackList, ScreenViewModel.ClickTrackList(listViewModel))),
             )
         }
-        composeRule.setContent { RootView(rootViewModel) }
+        composeRule.setContent { RootView(rootViewModel, FakeInAppExport()) }
     }
 }

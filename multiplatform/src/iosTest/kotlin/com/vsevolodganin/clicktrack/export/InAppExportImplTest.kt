@@ -142,7 +142,7 @@ class InAppExportImplTest : MainDispatcherTest() {
 
         export.start(id)
 
-        val message = export.messages.first()
+        val message = assertIs<ExportMessage.Result>(export.messages.first())
         assertEquals(id, message.id)
         assertIs<ExportState.Finished>(message.state)
         assertNull(notified.value)
@@ -207,7 +207,7 @@ class InAppExportImplTest : MainDispatcherTest() {
         export.share(id)
 
         assertTrue(shared.isEmpty())
-        assertIs<ExportState.Missing>(export.messages.first().state)
+        assertIs<ExportState.Missing>(assertIs<ExportMessage.Result>(export.messages.first()).state)
     }
 
     @Test

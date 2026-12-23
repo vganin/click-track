@@ -127,13 +127,16 @@
     <string name="export_finished">Экспорт «%1$s» завершён</string>
     <string name="export_finished_message">«%1$s» сохранён в «Файлах»</string>
     <string name="export_finished_hint">Сохранено в «Файлах», в папке Click Track.</string>
+    <string name="export_finished_hint_folder">Сохранено в %1$s.</string>
     <string name="export_finished_text">%1$s, %2$s, M4A</string>
     <string name="export_in_progress">Экспорт «%1$s»</string>
     <string name="export_in_progress_hint">Можно закрыть это окно. Экспорт продолжится.</string>
     <string name="export_in_progress_text">Длительность %1$s</string>
     <string name="export_listen">Слушать</string>
     <string name="export_missing">«%1$s» больше нет в «Файлах»</string>
+    <string name="export_missing_folder">«%1$s» больше нет в папке</string>
     <string name="export_missing_text">Файл удалён, перемещён или переименован.</string>
+    <string name="export_open_folder">Открыть папку</string>
     <string name="export_notification_failed">Не удалось экспортировать. %1$s</string>
     <string name="export_notification_finished">Сохранено в «Файлах». %1$s, %2$s, M4A</string>
     <string name="export_share">Поделиться</string>
@@ -198,7 +201,6 @@
     </plurals>
     <string name="play_click_track_position">Место в клик-треке</string>
     <string name="play_click_track_previous_cue">Предыдущая часть</string>
-    <string name="play_click_track_started_export">Начат экспорт «%1$s»</string>
     <string name="player_service_notification_cue">%1$s, %2$d уд/мин, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Быстрее на %1$d</string>
     <string name="player_service_notification_next_cue">Затем %1$s</string>

@@ -38,7 +38,7 @@ class ExportNotifications(
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(openClickTrackIntent(clickTrack.id))
+            .setContentIntent(openExportIntent(clickTrack.id))
             .addAction(0, application.getString(android.R.string.cancel), cancelIntent)
             .setCustomContentView(exportingNotificationView(application, clickTrack.value, progressPercent, isExpanded = false))
             .setCustomBigContentView(exportingNotificationView(application, clickTrack.value, progressPercent, isExpanded = true))
@@ -73,7 +73,7 @@ class ExportNotifications(
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
-            .setContentIntent(openClickTrackIntent(clickTrack.id))
+            .setContentIntent(openExportIntent(clickTrack.id))
             .addAction(0, application.getString(R.string.export_notification_try_again), retryIntent(clickTrack.id))
             .build()
     }
@@ -85,8 +85,8 @@ class ExportNotifications(
             .setOnlyAlertOnce(true)
     }
 
-    private fun openClickTrackIntent(id: ClickTrackId.Database): PendingIntent {
-        return PendingIntent.getActivity(application, 0, intentFactory.navigateClickTrack(id), PENDING_INTENT_FLAGS)
+    private fun openExportIntent(id: ClickTrackId.Database): PendingIntent {
+        return PendingIntent.getActivity(application, 0, intentFactory.navigateExport(id), PENDING_INTENT_FLAGS)
     }
 
     private fun playIntent(audioUri: Uri): PendingIntent {
@@ -97,12 +97,7 @@ class ExportNotifications(
     }
 
     private fun shareIntent(id: ClickTrackId.Database, audioUri: Uri): PendingIntent {
-        val intent = Intent(Intent.ACTION_SEND)
-            .setType(AUDIO_TYPE)
-            .putExtra(Intent.EXTRA_STREAM, audioUri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            .apply { clipData = ClipData.newRawUri(null, audioUri) }
-        val chooser = Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val chooser = shareAudioIntent(audioUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(application, id.value.toInt(), chooser, PENDING_INTENT_FLAGS)
     }
 
@@ -111,9 +106,17 @@ class ExportNotifications(
     }
 
     private companion object {
-        const val AUDIO_TYPE = "audio/*"
         const val PENDING_INTENT_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     }
+}
+
+fun shareAudioIntent(audioUri: Uri): Intent {
+    val intent = Intent(Intent.ACTION_SEND)
+        .setType(AUDIO_TYPE)
+        .putExtra(Intent.EXTRA_STREAM, audioUri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        .apply { clipData = ClipData.newRawUri(null, audioUri) }
+    return Intent.createChooser(intent, null)
 }
 
 fun exportingNotificationView(context: Context, clickTrack: ClickTrack, progressPercent: Int, isExpanded: Boolean): RemoteViews {
@@ -141,6 +144,7 @@ fun exportingNotificationView(context: Context, clickTrack: ClickTrack, progress
     }
 }
 
+private const val AUDIO_TYPE = "audio/*"
 private const val EXPANDED_STRIP_HEIGHT_DP = 32f
 private const val COMPACT_STRIP_HEIGHT_DP = 16f
 private const val STRIP_TRACK_COLOR = 0x1F808080
