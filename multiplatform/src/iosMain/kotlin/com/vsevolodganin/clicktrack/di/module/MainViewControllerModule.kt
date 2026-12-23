@@ -9,7 +9,9 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.window.ComposeUIViewController
 import com.vsevolodganin.clicktrack.RootViewModel
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
+import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.language.LanguageStore
+import com.vsevolodganin.clicktrack.link.AppLinkHandler
 import com.vsevolodganin.clicktrack.migration.MigrationManager
 import com.vsevolodganin.clicktrack.theme.ThemeManager
 import com.vsevolodganin.clicktrack.ui.RootView
@@ -30,11 +32,17 @@ class MainViewControllerModule {
         migrationManager: MigrationManager,
         themeManager: ThemeManager,
         languageStore: LanguageStore,
+        inAppExport: InAppExport,
+        appLinkHandler: AppLinkHandler,
     ): UIViewController {
         return ComposeUIViewController {
             DisposableEffect(Unit) {
                 migrationManager.tryMigrate()
                 onDispose {}
+            }
+
+            LaunchedEffect(Unit) {
+                appLinkHandler.handleLinks()
             }
 
             val viewController = LocalUIViewController.current
@@ -44,7 +52,7 @@ class MainViewControllerModule {
 
             val appLanguage by languageStore.appLanguage.collectAsState()
             key(appLanguage) {
-                RootView(rootViewModel)
+                RootView(rootViewModel, inAppExport)
             }
         }
     }

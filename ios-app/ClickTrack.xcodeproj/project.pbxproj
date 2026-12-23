@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1258B85D42EF675663B9FCBA /* PlaybackActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */; };
+		1E45717ED97592BB7CBDB0AB /* PlaybackActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */; };
+		290AD8928E2D2025F3431F2E /* PlaybackActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		35A6973380591A6D60BEFFEA /* TogglePlaybackIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */; };
 		4A225DE529350F5281F4148B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */; };
 		4F3ABD9D293187EA00DB6023 /* ClickTrackApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3ABD9C293187EA00DB6023 /* ClickTrackApp.swift */; };
 		4F3ABD9F293187EA00DB6023 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3ABD9E293187EA00DB6023 /* ContentView.swift */; };
@@ -14,10 +18,41 @@
 		4F3ABDA4293187EA00DB6023 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F3ABDA3293187EA00DB6023 /* Preview Assets.xcassets */; };
 		4F5ED37F2F1421700038A196 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4F5ED37E2F1421700038A196 /* AppIcon.icon */; };
 		4FDAC2312F0B0FC100888848 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */; };
+		65EFB216EC47C7282190BFA4 /* PlaybackActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE7380883D0763026040A88 /* PlaybackActivityController.swift */; };
+		96CC1B52C9E49988B200F5E4 /* PlaybackActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */; };
+		ABB85E5913F2E147E00EE663 /* TogglePlaybackIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */; };
 		BFF46A42074BC83747395930 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 934DB72C81A155DBD19436FD /* KotlinMultiplatformLinkedPackage */; };
+		D2FD36C539D5A120B4E2423A /* ContinuedExportTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */; };
+		D35730F82542767341F5A4A0 /* PlaybackActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		3E46D9BED06051228BCA8194 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4F3ABD91293187EA00DB6023 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0A1E37A7972E1077485F3107;
+			remoteInfo = PlaybackActivity;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7B2F307B6133C0C4314AEA7C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				290AD8928E2D2025F3431F2E /* PlaybackActivity.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityAttributes.swift; sourceTree = "<group>"; };
+		48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityWidget.swift; sourceTree = "<group>"; };
 		4F3ABD99293187EA00DB6023 /* ClickTrack.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClickTrack.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F3ABD9C293187EA00DB6023 /* ClickTrackApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickTrackApp.swift; sourceTree = "<group>"; };
 		4F3ABD9E293187EA00DB6023 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -26,7 +61,14 @@
 		4F5ED37E2F1421700038A196 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		4FC0878F29F2074600ECE7A7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		5167D5241C7E16174992C65D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityBundle.swift; sourceTree = "<group>"; };
+		5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlaybackActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		8C034F1351AD8B0F82C255B7 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TogglePlaybackIntent.swift; sourceTree = "<group>"; };
+		CDE7380883D0763026040A88 /* PlaybackActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityController.swift; sourceTree = "<group>"; };
+		E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContinuedExportTasks.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -38,14 +80,50 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		88235889D3D1F56692BB77B9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		114F532C40A7F9FB5AC5C3B0 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				5167D5241C7E16174992C65D /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		22B7B3450448CD6A4B17F763 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */,
+				B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		3B83667556D2F46CA290E69E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				114F532C40A7F9FB5AC5C3B0 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		4F3ABD90293187EA00DB6023 = {
 			isa = PBXGroup;
 			children = (
 				4F3ABD9B293187EA00DB6023 /* ClickTrack */,
 				4F3ABD9A293187EA00DB6023 /* Products */,
+				22B7B3450448CD6A4B17F763 /* Shared */,
+				BF152D9AC9B91A22579F82BD /* PlaybackActivity */,
+				3B83667556D2F46CA290E69E /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -53,6 +131,7 @@
 			isa = PBXGroup;
 			children = (
 				4F3ABD99293187EA00DB6023 /* ClickTrack.app */,
+				5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,6 +147,8 @@
 				4F5ED37E2F1421700038A196 /* AppIcon.icon */,
 				4F3ABDA2293187EA00DB6023 /* Preview Content */,
 				890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */,
+				CDE7380883D0763026040A88 /* PlaybackActivityController.swift */,
+				E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */,
 			);
 			path = ClickTrack;
 			sourceTree = "<group>";
@@ -80,9 +161,37 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
+		BF152D9AC9B91A22579F82BD /* PlaybackActivity */ = {
+			isa = PBXGroup;
+			children = (
+				52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */,
+				48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */,
+				8C034F1351AD8B0F82C255B7 /* Info.plist */,
+			);
+			name = PlaybackActivity;
+			path = PlaybackActivity;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		0A1E37A7972E1077485F3107 /* PlaybackActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 94B66F19807CFBF124C8CE87 /* Build configuration list for PBXNativeTarget "PlaybackActivity" */;
+			buildPhases = (
+				4B82EF4E60CEE4B259B325B5 /* Sources */,
+				88235889D3D1F56692BB77B9 /* Frameworks */,
+				9F00689FF3603EF95A99DA74 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PlaybackActivity;
+			productName = PlaybackActivity;
+			productReference = 5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		4F3ABD98293187EA00DB6023 /* ClickTrack */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4F3ABDA7293187EA00DB6023 /* Build configuration list for PBXNativeTarget "ClickTrack" */;
@@ -91,11 +200,13 @@
 				4F3ABD95293187EA00DB6023 /* Sources */,
 				4F3ABD97293187EA00DB6023 /* Resources */,
 				0444A912D05438301350F401 /* Frameworks */,
+				7B2F307B6133C0C4314AEA7C /* Embed Foundation Extensions */,
 				4FDAC2322F0B19C200888848 /* Upload Symbols To Crashlytics */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F2F529891E8A2778C7F7B5EE /* PBXTargetDependency */,
 			);
 			name = ClickTrack;
 			packageProductDependencies = (
@@ -137,6 +248,7 @@
 			projectRoot = "";
 			targets = (
 				4F3ABD98293187EA00DB6023 /* ClickTrack */,
+				0A1E37A7972E1077485F3107 /* PlaybackActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -151,6 +263,13 @@
 				4FDAC2312F0B0FC100888848 /* GoogleService-Info.plist in Resources */,
 				4F5ED37F2F1421700038A196 /* AppIcon.icon in Resources */,
 				4A225DE529350F5281F4148B /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9F00689FF3603EF95A99DA74 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -203,18 +322,66 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		4B82EF4E60CEE4B259B325B5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1258B85D42EF675663B9FCBA /* PlaybackActivityAttributes.swift in Sources */,
+				ABB85E5913F2E147E00EE663 /* TogglePlaybackIntent.swift in Sources */,
+				1E45717ED97592BB7CBDB0AB /* PlaybackActivityBundle.swift in Sources */,
+				D35730F82542767341F5A4A0 /* PlaybackActivityWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4F3ABD95293187EA00DB6023 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				4F3ABD9F293187EA00DB6023 /* ContentView.swift in Sources */,
 				4F3ABD9D293187EA00DB6023 /* ClickTrackApp.swift in Sources */,
+				96CC1B52C9E49988B200F5E4 /* PlaybackActivityAttributes.swift in Sources */,
+				35A6973380591A6D60BEFFEA /* TogglePlaybackIntent.swift in Sources */,
+				65EFB216EC47C7282190BFA4 /* PlaybackActivityController.swift in Sources */,
+				D2FD36C539D5A120B4E2423A /* ContinuedExportTasks.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		F2F529891E8A2778C7F7B5EE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = PlaybackActivity;
+			target = 0A1E37A7972E1077485F3107 /* PlaybackActivity */;
+			targetProxy = 3E46D9BED06051228BCA8194 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		485014A08FEB2CC633990B6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				DEVELOPMENT_TEAM = 655VV3W7RL;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PlaybackActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Click Track";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.PlaybackActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		4F3ABDA5293187EA00DB6023 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -412,6 +579,32 @@
 			};
 			name = Release;
 		};
+		B1F7818CE00813A88FDB4E8E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "$(CLICKTRACK_CODE_SIGN_IDENTITY:default=Apple Development)";
+				CODE_SIGN_STYLE = "$(CLICKTRACK_CODE_SIGN_STYLE:default=Automatic)";
+				CURRENT_PROJECT_VERSION = 8;
+				DEVELOPMENT_TEAM = 655VV3W7RL;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PlaybackActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Click Track";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.PlaybackActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "$(CLICKTRACK_PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_SPECIFIER)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -429,6 +622,15 @@
 			buildConfigurations = (
 				4F3ABDA8293187EA00DB6023 /* Debug */,
 				4F3ABDA9293187EA00DB6023 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		94B66F19807CFBF124C8CE87 /* Build configuration list for PBXNativeTarget "PlaybackActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1F7818CE00813A88FDB4E8E /* Release */,
+				485014A08FEB2CC633990B6E /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

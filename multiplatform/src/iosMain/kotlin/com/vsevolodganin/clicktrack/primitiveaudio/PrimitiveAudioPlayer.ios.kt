@@ -1,8 +1,10 @@
 package com.vsevolodganin.clicktrack.primitiveaudio
 
 import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
+import com.vsevolodganin.clicktrack.player.AudioSession
 import com.vsevolodganin.clicktrack.player.PlayerEvent
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
+import com.vsevolodganin.clicktrack.utils.log.Logger
 import com.vsevolodganin.clicktrack.utils.time.rem
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -21,7 +23,6 @@ import platform.AVFAudio.AVAudioPCMBuffer
 import platform.AVFAudio.AVAudioPlayerNode
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.IOBufferDuration
-import platform.AVFAudio.setActive
 import platform.posix.memcpy
 
 @OptIn(ExperimentalForeignApi::class)
@@ -29,6 +30,8 @@ import platform.posix.memcpy
 @SingleIn(PlayerServiceScope::class)
 actual class PrimitiveAudioPlayer(
     primitiveAudioMonoRendererFactory: PrimitiveAudioMonoRenderer.Factory,
+    private val sharedAudioSession: AudioSession,
+    private val logger: Logger,
 ) {
 
     private val primitiveAudioMonoRenderer = primitiveAudioMonoRendererFactory.create(SAMPLE_RATE)
@@ -60,8 +63,10 @@ actual class PrimitiveAudioPlayer(
         soundSourceProvider: SoundSourceProvider,
     ) {
         try {
-            audioSession.setActive(true, error = null)
-            audioEngine.startAndReturnError(null)
+            sharedAudioSession.activate(AudioSession.User.PLAYER)
+            if (!audioEngine.startAndReturnError(null)) {
+                logger.logError(TAG, "Failed to start the audio engine")
+            }
             audioPlayerNode.play()
 
             val singleIterationInFrames = convertDurationToFramesNumber(singleIterationDuration)
@@ -114,7 +119,7 @@ actual class PrimitiveAudioPlayer(
         } finally {
             audioPlayerNode.stop()
             audioEngine.stop()
-            audioSession.setActive(false, error = null)
+            sharedAudioSession.deactivate(AudioSession.User.PLAYER)
         }
     }
 
@@ -148,6 +153,7 @@ actual class PrimitiveAudioPlayer(
     }
 
     private companion object {
+        const val TAG = "PrimitiveAudioPlayer"
         const val SAMPLE_RATE = 44100
         const val BUFFER_LENGTH_IN_SECONDS = 2
         const val BUFFER_LENGTH_IN_FRAMES = SAMPLE_RATE * BUFFER_LENGTH_IN_SECONDS

@@ -55,6 +55,8 @@ class PlayClickTrackViewModelImpl(
 
     private val scope = coroutineScope()
 
+    override val inAppExport get() = exportWorkLauncher.inAppExport
+
     private val seekPosition = MutableStateFlow<Duration?>(null)
 
     override val state: StateFlow<PlayClickTrackState?> = combine(

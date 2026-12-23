@@ -1,29 +1,37 @@
 package com.vsevolodganin.clicktrack.player
 
-import clicktrack.multiplatform.generated.resources.Res
-import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
 import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
-import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.previousCueIndex
+import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import org.jetbrains.compose.resources.getString
 
 @SingleIn(PlayerServiceScope::class)
 @ContributesBinding(PlayerServiceScope::class)
@@ -35,6 +43,9 @@ class PlayerServiceAccessImpl(
     private val userPreferences: UserPreferencesRepository,
     private val audioSession: AudioSession,
     private val nowPlaying: NowPlaying,
+    private val nowPlayingContentProvider: NowPlayingContentProvider,
+    private val playbackActivity: PlaybackActivity,
+    private val playbackDisplay: PlaybackDisplay,
     latencyTracker: LatencyTracker,
 ) : PlayerServiceAccess {
 
@@ -48,6 +59,7 @@ class PlayerServiceAccessImpl(
     )
 
     private val state = MutableStateFlow<State?>(null)
+    private val isSessionActive = MutableStateFlow(false)
 
     init {
         initializePlayer()
@@ -91,49 +103,78 @@ class PlayerServiceAccessImpl(
     }
 
     private suspend fun interruptionComponent() {
-        audioSession.interruptions().collect {
-            stop()
+        merge(audioSession.interruptions(), audioSession.outputDisconnections()).collect {
+            pause()
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun nowPlayingComponent() {
-        state.collectLatest { args ->
-            if (args != null) {
-                nowPlayingTitle(args.id)
-                    .distinctUntilChanged()
-                    .collectLatest { title ->
-                        if (title != null) {
-                            nowPlaying.show(title = title, isPaused = args.isPaused)
-                        } else {
-                            nowPlaying.hide()
-                        }
-                    }
-            } else {
-                nowPlaying.hide()
+        state
+            .map { state -> state?.let { NowPlayingItem(it.id, it.isPaused) } }
+            .distinctUntilChanged()
+            .flatMapLatest { item ->
+                if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, progressOf(item.id))
+            }
+            .combine(isSessionActive) { content, isSessionActive -> content.takeIf { isSessionActive } }
+            .combine(playbackDisplay.isActivityAvailable, ::Pair)
+            .distinctUntilChanged()
+            .collectLatest { (content, _) ->
+                if (content != null) playbackDisplay.show(content, content.toActivityState()) else playbackDisplay.hide()
+            }
+    }
+
+    private suspend fun remoteCommandsComponent() {
+        playbackActivity.handleToggle(::togglePause)
+        nowPlaying.handleCommands(
+            object : NowPlaying.CommandHandler {
+                override fun onPlay() = resume()
+
+                override fun onPause() = pause()
+
+                override fun onTogglePlayPause() = togglePause()
+
+                override fun onStop() = stop()
+
+                override fun onPreviousCue() = seekInClickTrack { clickTrack, position ->
+                    clickTrack.cueAt(position)?.previousCueIndex()?.let(clickTrack::startOfCue)
+                }
+
+                override fun onNextCue() = seekInClickTrack { clickTrack, position ->
+                    clickTrack.cueAt(position)?.let { clickTrack.nextCueIndex(it.index) }?.let(clickTrack::startOfCue)
+                }
+
+                override fun onSeek(position: Duration) = seekInClickTrack { _, _ -> position }
+            },
+        )
+    }
+
+    private fun togglePause() {
+        state.update { it?.copy(isPaused = !it.isPaused) }
+    }
+
+    private fun seekInClickTrack(selectPosition: (ClickTrack, currentPosition: Duration) -> Duration?) {
+        val id = state.value?.id as? ClickTrackId ?: return
+        scope.launch {
+            val clickTrack = playableContentProvider.clickTrackFlow(id).first() ?: return@launch
+            val duration = clickTrack.durationInTime.takeIf(Duration::isPositive) ?: return@launch
+            val currentPosition = progressOf(id).first()?.realPosition ?: return@launch
+            val position = selectPosition(clickTrack, currentPosition) ?: return@launch
+            state.update { current ->
+                if (current?.id == id) {
+                    current.copy(
+                        startAtProgress = (position / duration).coerceIn(0.0, MAX_SEEK_PROGRESS),
+                        seekCount = current.seekCount + 1,
+                    )
+                } else {
+                    current
+                }
             }
         }
     }
 
-    private fun nowPlayingTitle(id: PlayableId): Flow<String?> {
-        return when (id) {
-            is ClickTrackId.Builtin.ClickSoundsTest -> flowOf(null)
-            is ClickTrackId -> playableContentProvider.clickTrackFlow(id)
-                .filterNotNull()
-                .map { it.name }
-            TwoLayerPolyrhythmId -> playableContentProvider.twoLayerPolyrhythmFlow()
-                .map { polyrhythm ->
-                    getString(Res.string.player_service_notification_polyrhythm_title, polyrhythm.layer1, polyrhythm.layer2)
-                }
-        }
-    }
-
-    private suspend fun remoteCommandsComponent() {
-        nowPlaying.handleCommands(
-            onPlay = ::resume,
-            onPause = ::pause,
-            onTogglePlayPause = { state.update { it?.copy(isPaused = !it.isPaused) } },
-            onStop = ::stop,
-        )
+    private fun progressOf(id: PlayableId): Flow<PlayProgress?> {
+        return player.playbackState().map { playbackState -> playbackState?.takeIf { it.id == id }?.progress }
     }
 
     private suspend fun playbackComponent() = coroutineScope {
@@ -153,6 +194,8 @@ class PlayerServiceAccessImpl(
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay) {
                     audioSession.configure(mixWithOthers = userPreferences.ignoreAudioFocus.value)
+                    audioSession.activate(AudioSession.User.PLAYER)
+                    isSessionActive.value = true
                     player.play(
                         state
                             .filterNotNull()
@@ -161,8 +204,16 @@ class PlayerServiceAccessImpl(
                     )
                 }
 
+                audioSession.deactivate(AudioSession.User.PLAYER)
+                isSessionActive.value = false
                 state.emit(null)
             }
         }
+    }
+
+    private data class NowPlayingItem(val id: PlayableId, val isPaused: Boolean)
+
+    private companion object {
+        const val MAX_SEEK_PROGRESS = 0.999
     }
 }

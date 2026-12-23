@@ -1,0 +1,114 @@
+package com.vsevolodganin.clicktrack.player
+
+import com.vsevolodganin.clicktrack.model.ClickSoundsId
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
+import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
+import com.vsevolodganin.clicktrack.testutil.createTestDatabase
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+
+class NowPlayingContentProviderTest {
+    private val repository = ClickTrackRepository(createTestDatabase(), Json)
+    private val provider = NowPlayingContentProvider(
+        PlayableContentProvider(repository, TestUserPreferences().repository, TestStringResolver()),
+    )
+
+    private val clickTrack = ClickTrack(
+        name = "Song",
+        cues = listOf(
+            Cue(name = "Verse", bpm = 120.bpm, timeSignature = TimeSignature(4, 4), duration = CueDuration.Time(10.seconds)),
+            Cue(name = "Bridge", bpm = 90.bpm, timeSignature = TimeSignature(3, 4), duration = CueDuration.Time(20.seconds)),
+        ),
+        loop = false,
+    )
+
+    private suspend fun content(track: ClickTrack, position: Duration): NowPlayingContent {
+        val progress = flowOf(PlayProgress(position, isPaused = true))
+        return assertNotNull(provider.content(repository.insert(track), isPaused = true, progress).first())
+    }
+
+    @Test
+    fun `given position in the first cue when providing content then the cue and the next one are described`() = runTest {
+        val position = 4.seconds
+
+        val content = content(clickTrack, position)
+
+        val track = assertNotNull(content.track)
+        assertEquals("Song", content.title)
+        assertEquals("Verse", track.cueName)
+        assertEquals(6.seconds, track.cueRemaining)
+        assertEquals(30.seconds, track.duration)
+        assertEquals(true, track.nextLabel.contains("Bridge") && track.nextLabel.contains("90"))
+    }
+
+    @Test
+    fun `given position in the last cue when providing content then no next cue is offered`() = runTest {
+        val position = 15.seconds
+
+        val content = content(clickTrack, position)
+
+        assertEquals(1, content.track?.cueIndex)
+        assertEquals(false, content.track?.hasNextCue)
+        assertEquals(90, content.artwork.bpm.value)
+    }
+
+    @Test
+    fun `given looped track in the last cue when providing content then the first cue is next`() = runTest {
+        val looped = clickTrack.copy(loop = true)
+
+        val content = content(looped, position = 15.seconds)
+
+        assertEquals(true, content.track?.hasNextCue)
+        assertEquals(true, content.track?.nextLabel?.contains("Verse"))
+    }
+
+    @Test
+    fun `given polyrhythm when providing content then there is no track`() = runTest {
+        val id = TwoLayerPolyrhythmId
+
+        val content = assertNotNull(provider.content(id, isPaused = false, flowOf(null)).first())
+
+        assertNull(content.track)
+        assertNull(content.artwork.strip)
+    }
+
+    @Test
+    fun `given sound test when providing content then there is none`() = runTest {
+        val id = ClickTrackId.Builtin.ClickSoundsTest(ClickSoundsId.Database(1))
+
+        val content = provider.content(id, isPaused = false, flowOf(null)).first()
+
+        assertNull(content)
+    }
+
+    @Test
+    fun `given track content when making activity state then strip is flattened to thousandths`() = runTest {
+        val content = content(clickTrack, position = 4.seconds)
+
+        val state = content.toActivityState()
+
+        val track = assertNotNull(state.track)
+        assertEquals("Verse", state.title)
+        assertEquals(6, track.strip.size)
+        assertEquals(0, track.strip.first())
+        assertEquals(1000, track.strip[4])
+        assertEquals(6.0, track.cueRemainingSeconds)
+    }
+}

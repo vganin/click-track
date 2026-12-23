@@ -9,7 +9,7 @@ enum class ExportFailureReason {
 
     companion object {
         fun of(audioDuration: Duration, usableBytes: Long): ExportFailureReason {
-            val fileBytes = audioDuration.inWholeSeconds * ExportToAudioFile.BIT_RATE / Byte.SIZE_BITS
+            val fileBytes = audioDuration.inWholeSeconds * EXPORT_BIT_RATE / Byte.SIZE_BITS
             val requiredBytes = fileBytes * SIMULTANEOUS_COPIES + SPARE_BYTES
             return if (usableBytes < requiredBytes) NOT_ENOUGH_STORAGE else UNKNOWN
         }
@@ -18,3 +18,5 @@ enum class ExportFailureReason {
         private const val SPARE_BYTES = 10L * 1024 * 1024
     }
 }
+
+const val EXPORT_BIT_RATE = 96 * 1024

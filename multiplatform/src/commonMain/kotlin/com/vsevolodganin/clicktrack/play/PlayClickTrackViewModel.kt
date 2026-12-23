@@ -1,10 +1,12 @@
 package com.vsevolodganin.clicktrack.play
 
+import com.vsevolodganin.clicktrack.export.InAppExport
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
 
 interface PlayClickTrackViewModel {
     val state: StateFlow<PlayClickTrackState?>
+    val inAppExport: InAppExport? get() = null
 
     fun onBackClick()
 

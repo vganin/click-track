@@ -45,7 +45,7 @@ class ExportToAudioFile(
             var outputFormat = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, CHANNEL_COUNT)
                 .apply {
                     setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
-                    setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
+                    setInteger(MediaFormat.KEY_BIT_RATE, EXPORT_BIT_RATE)
                 }
 
             outputFile = withContext(Dispatchers.IO) {
@@ -167,11 +167,10 @@ class ExportToAudioFile(
         }
     }
 
-    companion object {
-        private const val TAG = "ExportToAudioFile"
+    private companion object {
+        const val TAG = "ExportToAudioFile"
 
-        private const val SAMPLE_RATE = 44100
-        private const val CHANNEL_COUNT = 1
-        const val BIT_RATE = 96 * 1024
+        const val SAMPLE_RATE = 44100
+        const val CHANNEL_COUNT = 1
     }
 }
