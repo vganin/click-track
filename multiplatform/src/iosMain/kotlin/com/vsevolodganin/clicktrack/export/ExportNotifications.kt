@@ -10,8 +10,11 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CompletableDeferred
 import platform.UserNotifications.UNAuthorizationOptionAlert
+import platform.UserNotifications.UNAuthorizationOptionProvisional
+import platform.UserNotifications.UNAuthorizationOptions
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotification
+import platform.UserNotifications.UNNotificationInterruptionLevel
 import platform.UserNotifications.UNNotificationPresentationOptionBanner
 import platform.UserNotifications.UNNotificationPresentationOptionList
 import platform.UserNotifications.UNNotificationPresentationOptions
@@ -26,6 +29,8 @@ interface ExportNotifications {
     fun requestAuthorization()
 
     suspend fun show(id: ClickTrackId.Database, state: ExportState): Boolean
+
+    suspend fun addSilently(id: ClickTrackId.Database, state: ExportState)
 
     fun remove(id: ClickTrackId.Database)
 }
@@ -47,21 +52,39 @@ class ExportNotificationsImpl(
     }
 
     override fun requestAuthorization() {
-        val answer = CompletableDeferred<Unit>()
-        authorization = answer
-        center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert) { _, _ -> answer.complete(Unit) }
+        authorization = requestAuthorization(UNAuthorizationOptionAlert)
     }
 
     override suspend fun show(id: ClickTrackId.Database, state: ExportState): Boolean {
-        val text = exportResultText(state) ?: return false
+        authorization?.await()
+        add(id, state, UNNotificationInterruptionLevel.UNNotificationInterruptionLevelActive)
+        return canPopUp()
+    }
+
+    override suspend fun addSilently(id: ClickTrackId.Database, state: ExportState) {
+        requestAuthorization(UNAuthorizationOptionAlert or UNAuthorizationOptionProvisional).await()
+        add(id, state, UNNotificationInterruptionLevel.UNNotificationInterruptionLevelPassive)
+    }
+
+    private fun requestAuthorization(options: UNAuthorizationOptions): CompletableDeferred<Unit> {
+        val answer = CompletableDeferred<Unit>()
+        center.requestAuthorizationWithOptions(options) { _, _ -> answer.complete(Unit) }
+        return answer
+    }
+
+    private suspend fun add(id: ClickTrackId.Database, state: ExportState, level: UNNotificationInterruptionLevel) {
+        val text = exportResultText(state) ?: return
         val content = UNMutableNotificationContent()
+        content.setInterruptionLevel(level)
         content.setTitle(text.title)
         content.setBody(text.details)
         val link = AppLink.Export(id, (state as? ExportState.Finished)?.fileName)
         content.setUserInfo(mapOf(LINK_KEY to link.toUrl()))
-        authorization?.await()
-        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(identifier(id), content, trigger = null), null)
-        return canPopUp()
+        val isAdded = CompletableDeferred<Unit>()
+        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(identifier(id), content, trigger = null)) {
+            isAdded.complete(Unit)
+        }
+        isAdded.await()
     }
 
     override fun remove(id: ClickTrackId.Database) {
@@ -84,7 +107,15 @@ class ExportNotificationsImpl(
             willPresentNotification: UNNotification,
             withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
         ) {
-            withCompletionHandler(UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList)
+            val level = willPresentNotification.request.content.interruptionLevel
+            val isSilent = level == UNNotificationInterruptionLevel.UNNotificationInterruptionLevelPassive
+            withCompletionHandler(
+                if (isSilent) {
+                    UNNotificationPresentationOptionList
+                } else {
+                    UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList
+                },
+            )
         }
 
         override fun userNotificationCenter(

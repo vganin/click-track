@@ -51,6 +51,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     private val logger = RecordingLogger()
     private val playerServiceAccess = FakePlayerServiceAccess()
     private val notified = MutableStateFlow<ExportState?>(null)
+    private val silentlyNotified = MutableStateFlow<ExportState?>(null)
     private val shared = mutableListOf<NSURL>()
     private val backgroundTask = RecordingBackgroundTask()
     private var isInBackground = false
@@ -64,6 +65,10 @@ class InAppExportImplTest : MainDispatcherTest() {
         override suspend fun show(id: ClickTrackId.Database, state: ExportState): Boolean {
             notified.value = state
             return areNotificationsAllowed
+        }
+
+        override suspend fun addSilently(id: ClickTrackId.Database, state: ExportState) {
+            silentlyNotified.value = state
         }
 
         override fun remove(id: ClickTrackId.Database) = Unit
@@ -208,7 +213,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given result shown by the system when export finishes then there is no notification`() = runTest {
+    fun `given result shown by the system when export finishes then the notification is silent`() = runTest {
         val id = insertTrack()
         backgroundTask.showsResult = true
 
@@ -216,7 +221,7 @@ class InAppExportImplTest : MainDispatcherTest() {
 
         assertIs<ExportState.Finished>(awaitResult(id))
         assertEquals(listOf(true), backgroundTask.results.awaitValue { it.isNotEmpty() })
-        backgroundTask.isCancelled.awaitValue { it }
+        assertIs<ExportState.Finished>(silentlyNotified.awaitValue { it != null })
         assertNull(notified.value)
         assertNull(withTimeoutOrNull(100) { export.messages.first() })
     }

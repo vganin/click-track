@@ -186,6 +186,9 @@ class InAppExportImpl(
         val text = exportResultText(state) ?: return
         if (backgroundTask?.finish(text.title, text.details, isSuccessful = state is ExportState.Finished) == true) {
             if (presenter.hasDynamicIsland) showMessage(id, state)
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                presenter.keepAppRunning { notifications.addSilently(id, state) }
+            }
             return
         }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
