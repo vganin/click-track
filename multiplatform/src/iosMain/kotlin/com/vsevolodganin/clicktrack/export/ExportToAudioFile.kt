@@ -5,9 +5,9 @@ import com.vsevolodganin.clicktrack.player.toPlayerEvents
 import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioMonoRenderer
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
-import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
 import kotlin.coroutines.coroutineContext
+import kotlin.time.DurationUnit
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.MemScope
 import kotlinx.cinterop.UIntVar
@@ -49,7 +49,6 @@ import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFURLRef
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 
 @OptIn(ExperimentalForeignApi::class)
@@ -57,24 +56,21 @@ import platform.Foundation.NSURL
 class ExportToAudioFile(
     primitiveAudioMonoRendererFactory: PrimitiveAudioMonoRenderer.Factory,
     private val userSelectedSounds: UserSelectedSounds,
-    private val logger: Logger,
 ) {
     private val primitiveAudioMonoRenderer = primitiveAudioMonoRendererFactory.create(SAMPLE_RATE)
 
-    suspend fun export(clickTrack: ClickTrack): NSURL? = withContext(Dispatchers.Default) {
-        val outputUrl = outputUrl(clickTrack.name)
+    suspend fun export(clickTrack: ClickTrack, directory: NSURL, onProgress: (Float) -> Unit): NSURL = withContext(Dispatchers.Default) {
+        val outputUrl = outputUrl(clickTrack.name, directory)
         try {
-            write(clickTrack, outputUrl)
+            write(clickTrack, outputUrl, onProgress)
             outputUrl
         } catch (t: Throwable) {
             NSFileManager.defaultManager.removeItemAtURL(outputUrl, error = null)
-            ensureActive()
-            logger.logError(TAG, "Failed to export track", t)
-            null
+            throw t
         }
     }
 
-    private suspend fun write(clickTrack: ClickTrack, outputUrl: NSURL) = memScoped {
+    private suspend fun write(clickTrack: ClickTrack, outputUrl: NSURL, onProgress: (Float) -> Unit) = memScoped {
         val outputFormat = alloc<AudioStreamBasicDescription> {
             mSampleRate = SAMPLE_RATE.toDouble()
             mFormatID = kAudioFormatMPEG4AAC
@@ -112,6 +108,8 @@ class ExportToAudioFile(
 
             val soundSourceProvider = SoundSourceProvider(userSelectedSounds.get())
             val bufferList = alloc<AudioBufferList>()
+            val totalFrames = clickTrack.durationInTime.toDouble(DurationUnit.SECONDS) * SAMPLE_RATE
+            var writtenFrames = 0L
             primitiveAudioMonoRenderer.renderToMonoSamples(clickTrack.toPlayerEvents(), soundSourceProvider)
                 .chunked(CHUNK_LENGTH_IN_FRAMES, List<Float>::toFloatArray)
                 .forEach { samples ->
@@ -125,6 +123,8 @@ class ExportToAudioFile(
                         }
                         ExtAudioFileWrite(fileRef.value, samples.size.toUInt(), bufferList.ptr).check("write samples")
                     }
+                    writtenFrames += samples.size
+                    onProgress((writtenFrames / totalFrames).toFloat().coerceIn(0f, 1f))
                 }
         } finally {
             ExtAudioFileDispose(fileRef.value).check("close file")
@@ -135,7 +135,7 @@ class ExportToAudioFile(
         val converter = alloc<AudioConverterRefVar>()
         val converterSize = alloc<UIntVar> { value = sizeOf<AudioConverterRefVar>().toUInt() }
         ExtAudioFileGetProperty(file, kExtAudioFileProperty_AudioConverter, converterSize.ptr, converter.ptr).check("get converter")
-        val bitRate = alloc<UIntVar> { value = BIT_RATE.toUInt() }
+        val bitRate = alloc<UIntVar> { value = EXPORT_BIT_RATE.toUInt() }
         AudioConverterSetProperty(converter.value, kAudioConverterEncodeBitRate, sizeOf<UIntVar>().toUInt(), bitRate.ptr)
             .check("set bit rate")
         val converterConfig = alloc<CFPropertyListRefVar>()
@@ -143,9 +143,7 @@ class ExportToAudioFile(
             .check("apply converter config")
     }
 
-    private fun outputUrl(clickTrackName: String): NSURL {
-        val directory = NSURL.fileURLWithPath(NSTemporaryDirectory()).URLByAppendingPathComponent(EXPORT_DIRECTORY, isDirectory = true)!!
-        NSFileManager.defaultManager.createDirectoryAtURL(directory, withIntermediateDirectories = true, attributes = null, error = null)
+    private fun outputUrl(clickTrackName: String, directory: NSURL): NSURL {
         val fileName = clickTrackName.replace(FORBIDDEN_FILE_NAME_CHARACTERS, "_").ifBlank { DEFAULT_FILE_NAME }
         return directory.URLByAppendingPathComponent("$fileName.m4a", isDirectory = false)!!
     }
@@ -155,13 +153,10 @@ class ExportToAudioFile(
     }
 
     private companion object {
-        const val TAG = "ExportToAudioFile"
         const val NO_ERROR = 0
         const val SAMPLE_RATE = 44100
         const val CHANNEL_COUNT = 1
-        const val BIT_RATE = 96 * 1024
         const val CHUNK_LENGTH_IN_FRAMES = 8192
-        const val EXPORT_DIRECTORY = "export"
         const val DEFAULT_FILE_NAME = "Click Track"
         val FORBIDDEN_FILE_NAME_CHARACTERS = Regex("[/:\\\\]")
     }

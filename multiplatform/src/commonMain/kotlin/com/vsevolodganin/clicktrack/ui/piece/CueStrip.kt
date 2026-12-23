@@ -35,6 +35,7 @@ fun CueStrip(
     progress: PlayProgress? = null,
     selectedCueIndex: Int? = null,
     isPlayheadVisible: Boolean = false,
+    filledFraction: Float? = null,
 ) {
     val segments = remember(clickTrack) { clickTrack.cueStripSegments() }
     val position = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition) }
@@ -73,6 +74,13 @@ fun CueStrip(
                     topLeft = Offset(left, fillTop),
                     size = fillSize,
                 )
+                if (filledFraction != null) {
+                    drawRect(
+                        color = activeFillColor,
+                        topLeft = Offset(left, fillTop),
+                        size = fillSize.copy(width = (filledFraction * size.width - left).coerceIn(0f, width)),
+                    )
+                }
                 if (current?.index == index && current.duration > Duration.ZERO) {
                     val playedFraction = (current.elapsed / current.duration).toFloat()
                     drawRect(
@@ -98,7 +106,7 @@ fun CueStrip(
     }
 }
 
-internal data class CueStripSegment(val start: Float, val end: Float, val fillLevel: Float)
+data class CueStripSegment(val start: Float, val end: Float, val fillLevel: Float)
 
 internal fun ClickTrack.cueStripSegments(): List<CueStripSegment> {
     val total = durationInTime

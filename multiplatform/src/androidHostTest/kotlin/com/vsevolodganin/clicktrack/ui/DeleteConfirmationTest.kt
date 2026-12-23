@@ -104,6 +104,7 @@ class DeleteConfirmationTest {
     @Test
     fun `given play screen when delete is chosen in the menu then it asks before deleting`() {
         val viewModel = mockk<PlayClickTrackViewModel>(relaxed = true) {
+            every { inAppExport } returns null
             every { state } returns MutableStateFlow(PlayClickTrackState(clickTracks.first(), playProgress = null))
         }
         composeRule.setContent { ClickTrackTheme { PlayClickTrackScreenView(viewModel) } }

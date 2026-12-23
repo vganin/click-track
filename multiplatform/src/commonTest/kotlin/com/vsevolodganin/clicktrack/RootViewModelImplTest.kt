@@ -7,6 +7,7 @@ import com.vsevolodganin.clicktrack.drawer.DrawerViewModelImpl
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
+import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
 import com.vsevolodganin.clicktrack.testutil.screenStackOf
 import kotlin.test.Test
@@ -14,6 +15,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
 
 class RootViewModelImplTest {
     private val componentContext = TestComponentContext()
@@ -38,6 +41,13 @@ class RootViewModelImplTest {
         screenStackNavigation = navigation.navigation,
         screenStackState = screenStack,
     )
+
+    private suspend fun openDrawer() {
+        val isBackHandled = MutableStateFlow(componentContext.backDispatcher.isEnabled)
+        componentContext.backDispatcher.addEnabledChangedListener { isBackHandled.value = it }
+        drawerViewModel.openDrawer()
+        isBackHandled.awaitValue { it }
+    }
 
     @Test
     fun `given root view model when reading children then drawer and screens are exposed`() {
@@ -69,9 +79,9 @@ class RootViewModelImplTest {
     }
 
     @Test
-    fun `given opened drawer over back stack when back is pressed then drawer closes first`() {
+    fun `given opened drawer over back stack when back is pressed then drawer closes first`() = runTest {
+        openDrawer()
         screenStack.value = screenStackOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About)
-        drawerViewModel.openDrawer()
 
         val handled = componentContext.backDispatcher.back()
 
@@ -92,9 +102,9 @@ class RootViewModelImplTest {
     }
 
     @Test
-    fun `given opened drawer over screen that handles back when back is pressed then drawer closes first`() {
+    fun `given opened drawer over screen that handles back when back is pressed then drawer closes first`() = runTest {
+        openDrawer()
         screenBackCallback.isEnabled = true
-        drawerViewModel.openDrawer()
 
         componentContext.backDispatcher.back()
 

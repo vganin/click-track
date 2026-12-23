@@ -12,6 +12,8 @@ import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.player.PlaybackControls
+import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.NO_APP_VERSION_CODE
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.REVIEW_NOT_REQUESTED
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -154,6 +156,13 @@ class UserPreferencesRepository(
     val ignoreAudioFocus: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
         key = PreferenceKey.Boolean("ignore_audio_focus"),
         defaultValue = false,
+    )
+
+    val playbackControls: UserPropertyAccess<PlaybackControls> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.String("playback_controls"),
+        defaultValue = defaultPlaybackControls,
+        toExternal = { value -> PlaybackControls.entries.firstOrNull { it.name == value } ?: defaultPlaybackControls },
+        toInternal = { it.name },
     )
 
     @OptIn(ExperimentalSettingsApi::class, DelicateCoroutinesApi::class)

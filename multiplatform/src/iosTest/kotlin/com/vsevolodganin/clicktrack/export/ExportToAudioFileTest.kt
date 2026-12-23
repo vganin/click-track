@@ -4,6 +4,7 @@ import com.vsevolodganin.clicktrack.model.ClickSoundSource
 import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -21,7 +22,6 @@ import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import com.vsevolodganin.clicktrack.testutil.writeTemporaryWav
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -42,8 +42,10 @@ class ExportToAudioFileTest {
             PrimitiveAudioMonoRenderer(sampleRate, PrimitiveAudioProvider(PrimitiveAudioExtractor(userSoundFiles, logger)))
         },
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
-        logger = logger,
     )
+
+    private val directory = ExportFiles.createDirectory(ClickTrackId.Database(1))
+    private var progress = 0f
 
     private val clickTrack = ClickTrack(
         name = "Song: Part/1",
@@ -58,18 +60,19 @@ class ExportToAudioFileTest {
         preferences.selectedSoundsId.value = ClickSoundsId.Database(1)
         preferences.selectedSoundsId.flow.awaitValue { it == ClickSoundsId.Database(1) }
 
-        val url = assertNotNull(export.export(clickTrack))
+        val url = export.export(clickTrack, directory) { progress = it }
 
         assertTrue(NSFileManager.defaultManager.fileExistsAtPath(url.path!!))
         val seconds = AVURLAsset(uRL = url, options = null).duration.useContents { value.toDouble() / timescale }
         assertEquals(2.0, seconds, 0.1)
+        assertEquals(1f, progress, 0.01f)
     }
 
     @Test
     fun `given name with forbidden characters when exporting then file name is sanitized`() = runTest {
         val track = clickTrack
 
-        val url = assertNotNull(export.export(track))
+        val url = export.export(track, directory) {}
 
         assertEquals("Song_ Part_1.m4a", url.lastPathComponent)
     }
@@ -78,7 +81,7 @@ class ExportToAudioFileTest {
     fun `given blank name when exporting then default file name is used`() = runTest {
         val track = clickTrack.copy(name = " ")
 
-        val url = assertNotNull(export.export(track))
+        val url = export.export(track, directory) {}
 
         assertEquals("Click Track.m4a", url.lastPathComponent)
     }

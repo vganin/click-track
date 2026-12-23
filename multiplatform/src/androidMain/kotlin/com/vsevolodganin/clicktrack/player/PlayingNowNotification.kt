@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Icon
+import android.media.session.MediaSession
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.View
@@ -22,9 +23,51 @@ fun playingNowNotificationBuilder(
     contentIntent: PendingIntent?,
     actionIntents: Map<PlayingNowAction, PendingIntent>,
 ): Notification.Builder {
-    val isColorizationSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-    val builder = if (isColorizationSupported) {
-        Notification.Builder(context, channelId).setColorized(true)
+    val builder = notificationBuilder(context, channelId, content, contentIntent, actionIntents)
+    val compactActionIndices = compactActionIndices(content)
+
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        builder
+            .setColorized(true)
+            .setCustomContentView(playingNowNotificationView(context, content, isExpanded = false))
+            .setCustomBigContentView(playingNowNotificationView(context, content, isExpanded = true))
+            .setStyle(Notification.DecoratedMediaCustomViewStyle().setShowActionsInCompactView(*compactActionIndices))
+    } else {
+        builder.setStyle(Notification.MediaStyle().setShowActionsInCompactView(*compactActionIndices))
+    }
+}
+
+fun playerNotificationBuilder(
+    context: Context,
+    channelId: String,
+    content: PlayingNowNotificationContent,
+    contentIntent: PendingIntent?,
+    actionIntents: Map<PlayingNowAction, PendingIntent>,
+    sessionToken: MediaSession.Token,
+    artwork: Bitmap?,
+): Notification.Builder {
+    return notificationBuilder(context, channelId, content, contentIntent, actionIntents)
+        .setLargeIcon(artwork)
+        .setStyle(
+            Notification.MediaStyle()
+                .setMediaSession(sessionToken)
+                .setShowActionsInCompactView(*compactActionIndices(content)),
+        )
+}
+
+private fun compactActionIndices(content: PlayingNowNotificationContent): IntArray {
+    return content.buttons.indices.filter { content.buttons[it].action in COMPACT_ACTIONS }.toIntArray()
+}
+
+private fun notificationBuilder(
+    context: Context,
+    channelId: String,
+    content: PlayingNowNotificationContent,
+    contentIntent: PendingIntent?,
+    actionIntents: Map<PlayingNowAction, PendingIntent>,
+): Notification.Builder {
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Notification.Builder(context, channelId)
     } else {
         @Suppress("DEPRECATION")
         Notification.Builder(context)
@@ -33,8 +76,6 @@ fun playingNowNotificationBuilder(
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
     }
-
-    val compactActionIndices = content.actions.indices.filter { content.actions[it].type in COMPACT_ACTIONS }.toIntArray()
 
     builder
         .setSmallIcon(R.drawable.ic_notification)
@@ -47,24 +88,17 @@ fun playingNowNotificationBuilder(
         .setVisibility(Notification.VISIBILITY_PUBLIC)
         .setOngoing(true)
 
-    content.actions.forEach { action ->
+    content.buttons.forEach { button ->
         builder.addAction(
             Notification.Action.Builder(
-                Icon.createWithResource(context, action.type.icon),
-                action.label,
-                actionIntents[action.type],
+                Icon.createWithResource(context, button.action.icon),
+                button.label,
+                actionIntents[button.action],
             ).build(),
         )
     }
 
-    return if (isColorizationSupported) {
-        builder
-            .setCustomContentView(playingNowNotificationView(context, content, isExpanded = false))
-            .setCustomBigContentView(playingNowNotificationView(context, content, isExpanded = true))
-            .setStyle(Notification.DecoratedMediaCustomViewStyle().setShowActionsInCompactView(*compactActionIndices))
-    } else {
-        builder.setStyle(Notification.MediaStyle().setShowActionsInCompactView(*compactActionIndices))
-    }
+    return builder
 }
 
 fun playingNowNotificationView(context: Context, content: PlayingNowNotificationContent, isExpanded: Boolean): RemoteViews {
@@ -91,7 +125,7 @@ private fun PlayingNowNotificationContent.Track.toBitmap(metrics: DisplayMetrics
 }
 
 @get:DrawableRes
-private val PlayingNowAction.icon: Int
+val PlayingNowAction.icon: Int
     get() = when (this) {
         PlayingNowAction.PREVIOUS_CUE -> R.drawable.ic_notification_previous
         PlayingNowAction.NEXT_CUE -> R.drawable.ic_notification_next

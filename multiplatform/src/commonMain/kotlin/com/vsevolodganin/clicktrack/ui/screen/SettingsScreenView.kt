@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,8 +21,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_description
+import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_unavailable
 import clicktrack.multiplatform.generated.resources.settings_language
 import clicktrack.multiplatform.generated.resources.settings_language_system
 import clicktrack.multiplatform.generated.resources.settings_language_system_english
@@ -40,6 +45,10 @@ import clicktrack.multiplatform.generated.resources.settings_theme_dark_descript
 import clicktrack.multiplatform.generated.resources.settings_theme_light_description
 import clicktrack.multiplatform.generated.resources.settings_theme_system_description
 import com.vsevolodganin.clicktrack.language.AppLanguage
+import com.vsevolodganin.clicktrack.player.PlaybackControls
+import com.vsevolodganin.clicktrack.player.availablePlaybackControls
+import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
+import com.vsevolodganin.clicktrack.player.playbackControlsTexts
 import com.vsevolodganin.clicktrack.settings.SettingsState
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -123,8 +132,14 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
                 description = stringResource(Res.string.settings_ignore_audio_focus_description),
                 isChecked = state.ignoreAudioFocus,
                 onCheckedChange = viewModel::onIgnoreAudioFocusChange,
+                unavailabilityReason = if (state.isIgnoreAudioFocusAvailable) {
+                    null
+                } else {
+                    stringResource(Res.string.settings_ignore_audio_focus_unavailable)
+                },
             )
         }
+        PlaybackControlsSection(selected = state.playbackControls, onSelect = viewModel::onPlaybackControlsChange)
         if (state.showCrashSimulationButtons) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -143,6 +158,29 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
 }
 
 @Composable
+private fun PlaybackControlsSection(selected: PlaybackControls, onSelect: (PlaybackControls) -> Unit) {
+    val texts = playbackControlsTexts
+    Section(title = stringResource(texts.title)) {
+        SegmentedChoice(
+            options = availablePlaybackControls,
+            selected = selected,
+            onSelect = onSelect,
+            label = { stringResource(texts.of(it).label) },
+        )
+        Text(
+            text = stringResource(texts.of(selected).description),
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .fillMaxWidth()
+                .animateContentSize()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier = modifier) {
         Text(
@@ -157,30 +195,48 @@ private fun Section(title: String, modifier: Modifier = Modifier, content: @Comp
 }
 
 @Composable
-private fun SwitchCard(title: String, description: String, isChecked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SwitchCard(
+    title: String,
+    description: String,
+    isChecked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    unavailabilityReason: String? = null,
+) {
+    val isEnabled = unavailabilityReason == null
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
             modifier = Modifier
-                .toggleable(value = isChecked, role = Role.Switch, onValueChange = onCheckedChange)
+                .toggleable(value = isChecked, enabled = isEnabled, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(modifier = Modifier.alpha(if (isEnabled) 1f else DISABLED_ALPHA)) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (unavailabilityReason != null) {
+                    Text(
+                        text = unavailabilityReason,
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
-            Switch(checked = isChecked, onCheckedChange = null)
+            Switch(checked = isChecked, onCheckedChange = null, enabled = isEnabled)
         }
     }
 }
+
+private const val DISABLED_ALPHA = 0.38f
 
 @Composable
 private fun Theme.description(): String = when (this) {
@@ -199,13 +255,22 @@ private fun AppLanguage.displayValue(): String = when (this) {
 
 @Preview
 @Composable
-fun SettingsScreenPreview() = ClickTrackTheme {
+fun SettingsScreenPreview() = SettingsScreenPreview(isIgnoreAudioFocusAvailable = true)
+
+@Preview
+@Composable
+private fun UnavailableOtherAudioPreview() = SettingsScreenPreview(isIgnoreAudioFocusAvailable = false)
+
+@Composable
+private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickTrackTheme {
     SettingsScreenView(
         viewModel = object : SettingsViewModel {
             override val state: StateFlow<SettingsState> = MutableStateFlow(
                 SettingsState(
                     theme = Theme.SYSTEM,
                     ignoreAudioFocus = false,
+                    isIgnoreAudioFocusAvailable = isIgnoreAudioFocusAvailable,
+                    playbackControls = defaultPlaybackControls,
                     language = AppLanguage.SYSTEM,
                     showCrashSimulationButtons = false,
                 ),
@@ -218,6 +283,8 @@ fun SettingsScreenPreview() = ClickTrackTheme {
             override fun onLanguageChange(language: AppLanguage) = Unit
 
             override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) = Unit
+
+            override fun onPlaybackControlsChange(playbackControls: PlaybackControls) = Unit
 
             override fun onKotlinExceptionClick() = Unit
 

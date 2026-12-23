@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.settings
 
 import com.vsevolodganin.clicktrack.language.AppLanguage
+import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.theme.Theme
 import kotlinx.coroutines.flow.StateFlow
 
@@ -14,6 +15,8 @@ interface SettingsViewModel {
     fun onLanguageChange(language: AppLanguage)
 
     fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean)
+
+    fun onPlaybackControlsChange(playbackControls: PlaybackControls)
 
     fun onKotlinExceptionClick()
 

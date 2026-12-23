@@ -88,6 +88,7 @@ class PositionStripTest {
 
     private fun setContent() {
         val viewModel = mockk<PlayClickTrackViewModel>(relaxed = true) {
+            every { inAppExport } returns null
             every { state } returns MutableStateFlow(
                 PlayClickTrackState(ClickTrackWithDatabaseId(ClickTrackId.Database(1), clickTrack), playProgress = null),
             )

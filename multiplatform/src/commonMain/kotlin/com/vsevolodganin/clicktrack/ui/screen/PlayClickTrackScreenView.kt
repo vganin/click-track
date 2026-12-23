@@ -106,6 +106,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_previous_cu
 import clicktrack.multiplatform.generated.resources.play_click_track_started_export
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.CueBars
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.barsAt
@@ -122,6 +123,7 @@ import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
+import com.vsevolodganin.clicktrack.ui.piece.ExportSheetContent
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
@@ -586,6 +588,8 @@ private fun BarPosition(playback: Playback, modifier: Modifier = Modifier) {
 private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, snackbarHostState: SnackbarHostState) {
     val messageScope = rememberCoroutineScope()
     var isMoreSheetOpened by rememberSaveable { mutableStateOf(false) }
+    val openedExportSheet = viewModel.inAppExport?.openedSheet?.collectAsState()?.value
+    val isExportSheetOpened = openedExportSheet == state.clickTrack.id
     var isConfirmingDeletion by rememberSaveable { mutableStateOf(false) }
 
     DarkTopAppBarWithBack(
@@ -609,13 +613,17 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
         },
     )
 
-    if (isMoreSheetOpened) {
+    if (isMoreSheetOpened || isExportSheetOpened) {
         MoreSheet(
             viewModel = viewModel,
-            clickTrackName = state.clickTrack.value.name,
+            clickTrack = state.clickTrack,
+            isExporting = isExportSheetOpened,
             snackbarHostState = snackbarHostState,
             messageScope = messageScope,
-            onDismiss = { isMoreSheetOpened = false },
+            onDismiss = {
+                isMoreSheetOpened = false
+                viewModel.inAppExport?.closeSheet()
+            },
             onDelete = { isConfirmingDeletion = true },
         )
     }
@@ -633,13 +641,14 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
 @Composable
 private fun MoreSheet(
     viewModel: PlayClickTrackViewModel,
-    clickTrackName: String,
+    clickTrack: ClickTrackWithDatabaseId,
+    isExporting: Boolean,
     snackbarHostState: SnackbarHostState,
     messageScope: CoroutineScope,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val startedExportMessage = stringResource(Res.string.play_click_track_started_export, clickTrackName)
+    val startedExportMessage = stringResource(Res.string.play_click_track_started_export, clickTrack.value.name)
     val cancelActionLabel = stringResource(Res.string.general_cancel)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -650,13 +659,23 @@ private fun MoreSheet(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val inAppExport = viewModel.inAppExport
+            if (isExporting && inAppExport != null) {
+                ExportSheetContent(inAppExport = inAppExport, clickTrack = clickTrack, onDismiss = onDismiss)
+                return@Column
+            }
+
             OptionRow(
                 icon = Icons.Default.FileUpload,
                 title = stringResource(Res.string.play_click_track_export_to_audio_file),
                 description = stringResource(Res.string.play_click_track_export_to_audio_file_description),
                 onClick = {
-                    onDismiss()
                     viewModel.onExportClick()
+                    if (inAppExport != null) {
+                        inAppExport.openSheet(clickTrack.id)
+                        return@OptionRow
+                    }
+                    onDismiss()
                     messageScope.launch {
                         val result = snackbarHostState.showSnackbar(
                             message = startedExportMessage,

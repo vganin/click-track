@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.player
 
 import android.app.Application
 import android.app.Notification
+import android.media.session.MediaSession
 import android.os.Build
 import android.view.View
 import android.widget.TextView
@@ -21,6 +22,7 @@ import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -52,8 +54,32 @@ class PlayingNowNotificationTest : PlatformTest() {
         )
         assertFalse(notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))
         assertTrue(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
+        assertNull(notification.getLargeIcon())
         assertEquals(ResourcesCompat.getColor(application.resources, R.color.blood_red, null), notification.color)
         assertNull(notification.publicVersion)
+    }
+
+    @Test
+    fun `given system player when building notification then it carries the session and is not colorized`() = runTest {
+        val content = clickTrackNotificationContent(clickTrack, cueIndex = 0, isPaused = false)
+
+        val notification = buildPlayer(content)
+
+        assertEquals(Notification.MediaStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
+        assertTrue(notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))
+        assertFalse(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
+        assertNotNull(notification.getLargeIcon())
+        assertEquals(listOf("Previous cue", "Pause", "Next cue", "Stop"), notification.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun `given polyrhythm in system player when building notification then its tempo can be changed`() = runTest {
+        val content = polyrhythmNotificationContent(TwoLayerPolyrhythm(bpm = 80.bpm, layer1 = 3, layer2 = 4), isPaused = false)
+
+        val notification = buildPlayer(content)
+
+        assertEquals(listOf("Slower by 5", "Pause", "Faster by 5", "Stop"), notification.actions.map { it.title.toString() })
+        assertEquals(listOf(1, 3), notification.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS)?.toList())
     }
 
     @Test
@@ -152,7 +178,7 @@ class PlayingNowNotificationTest : PlatformTest() {
 
         assertEquals("Metronome", content.title)
         assertEquals("90 BPM, 4/4", content.text)
-        assertEquals(listOf("Slower by 5", "Pause", "Faster by 5", "Stop"), content.actions.map { it.label })
+        assertEquals(listOf("Slower by 5", "Pause", "Faster by 5", "Stop"), content.buttons.map { it.label })
     }
 
     @Test
@@ -163,7 +189,7 @@ class PlayingNowNotificationTest : PlatformTest() {
 
         assertEquals("Polyrhythm 3 against 4", content.title)
         assertEquals("80 BPM", content.text)
-        assertEquals(listOf("Slower by 5", "Resume", "Faster by 5", "Stop"), content.actions.map { it.label })
+        assertEquals(listOf("Slower by 5", "Resume", "Faster by 5", "Stop"), content.buttons.map { it.label })
         assertTrue(content.isPaused)
     }
 
@@ -174,6 +200,18 @@ class PlayingNowNotificationTest : PlatformTest() {
             content = content,
             contentIntent = null,
             actionIntents = emptyMap(),
+        ).build()
+    }
+
+    private fun buildPlayer(content: PlayingNowNotificationContent): Notification {
+        return playerNotificationBuilder(
+            context = application,
+            channelId = "playing_now",
+            content = content,
+            contentIntent = null,
+            actionIntents = emptyMap(),
+            sessionToken = MediaSession(application, "test").sessionToken,
+            artwork = content.artwork.toBitmap(side = 64),
         ).build()
     }
 
