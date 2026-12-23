@@ -10,16 +10,25 @@ enum class PlaybackControls(val showsNotification: Boolean, val showsPlayer: Boo
 
 data class PlaybackControlsTexts(
     val title: StringResource,
-    val notification: StringResource,
-    val player: StringResource,
-    val both: StringResource,
-    val description: StringResource?,
-)
+    val notification: Option,
+    val player: Option,
+    val both: Option,
+) {
+    data class Option(val label: StringResource, val description: StringResource)
+
+    fun of(controls: PlaybackControls): Option = when (controls) {
+        PlaybackControls.NOTIFICATION -> notification
+        PlaybackControls.PLAYER -> player
+        PlaybackControls.BOTH -> both
+    }
+}
+
+expect val defaultPlaybackControls: PlaybackControls
 
 expect val availablePlaybackControls: List<PlaybackControls>
 
 expect val playbackControlsTexts: PlaybackControlsTexts
 
 fun PlaybackControls.orAvailable(available: List<PlaybackControls> = availablePlaybackControls): PlaybackControls {
-    return if (this in available) this else PlaybackControls.NOTIFICATION
+    return if (this in available) this else defaultPlaybackControls
 }

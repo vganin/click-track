@@ -9,16 +9,17 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import androidx.annotation.OptIn
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
-import androidx.media3.common.Player as Media3Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
+import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
-import clicktrack.multiplatform.generated.resources.general_stop
+import com.google.common.util.concurrent.ListenableFuture
 import com.vsevolodganin.clicktrack.IntentFactory
 import com.vsevolodganin.clicktrack.applicationComponent
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
@@ -36,9 +37,7 @@ import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.notification.NotificationChannels
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
-import com.vsevolodganin.clicktrack.utils.MultiplatformRes
 import com.vsevolodganin.clicktrack.utils.log.Logger
-import com.vsevolodganin.clicktrack.utils.string
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +57,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.jetbrains.compose.resources.getString
 
 @OptIn(UnstableApi::class)
 class PlayerService : Service() {
@@ -139,6 +137,7 @@ class PlayerService : Service() {
     }
 
     private var mediaSession: MediaSession? = null
+    private var mediaNotificationController: ListenableFuture<MediaController>? = null
 
     private var foregroundNotificationId: Int? = null
 
@@ -384,7 +383,10 @@ class PlayerService : Service() {
                 canChangeCue = controls.showsPlayer && content.track != null,
             ),
         )
-        val session = obtainMediaSession(sessionActivity = launchAppIntent)
+        val session = obtainMediaSession(
+            sessionActivity = launchAppIntent,
+            buttons = content.mediaButtons(showsPlayer = controls.showsPlayer),
+        )
 
         val playerNotification = if (controls.showsPlayer) {
             playerNotificationBuilder(
@@ -441,24 +443,32 @@ class PlayerService : Service() {
         mediaSessionPlayer.setContent(null)
     }
 
-    private suspend fun obtainMediaSession(sessionActivity: PendingIntent): MediaSession {
+    private fun obtainMediaSession(sessionActivity: PendingIntent, buttons: List<CommandButton>): MediaSession {
         val session = mediaSession ?: MediaSession.Builder(this, mediaSessionPlayer)
             .setId(MEDIA_SESSION_ID)
-            .setMediaButtonPreferences(
-                listOf(
-                    CommandButton.Builder(CommandButton.ICON_STOP)
-                        .setPlayerCommand(Media3Player.COMMAND_STOP)
-                        .setDisplayName(getString(MultiplatformRes.string.general_stop))
-                        .build(),
-                ),
-            )
+            .setCallback(MediaSessionCallback(onTempoChange = ::changeTempo))
             .build()
-            .also { mediaSession = it }
+            .also {
+                mediaSession = it
+                mediaNotificationController = connectMediaNotificationController(it)
+            }
         session.setSessionActivity(sessionActivity)
+        if (session.mediaButtonPreferences != buttons) {
+            session.setMediaButtonPreferences(buttons)
+        }
         return session
     }
 
+    private fun connectMediaNotificationController(session: MediaSession): ListenableFuture<MediaController> {
+        return MediaController.Builder(this, session.token)
+            .setConnectionHints(Bundle().apply { putBoolean(MediaController.KEY_MEDIA_NOTIFICATION_CONTROLLER_FLAG, true) })
+            .setApplicationLooper(mainLooper)
+            .buildAsync()
+    }
+
     private fun releaseMediaSession() {
+        mediaNotificationController?.let(MediaController::releaseFuture)
+        mediaNotificationController = null
         mediaSession?.release()
         mediaSession = null
     }
