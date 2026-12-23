@@ -35,13 +35,16 @@ class RootViewModelImpl(
     override val screens get() = screenStackState
 
     init {
-        // Order is important: latter takes higher precedence
         implementScreenStackBackCallback()
         implementDrawerBackCallback()
     }
 
     private fun implementScreenStackBackCallback() {
-        val callback = BackCallback(isEnabled = screenStackState.value.backStack.isNotEmpty(), onBack = screenStackNavigation::pop)
+        val callback = BackCallback(
+            isEnabled = screenStackState.value.backStack.isNotEmpty(),
+            priority = BackCallback.PRIORITY_MIN,
+            onBack = screenStackNavigation::pop,
+        )
         screenStackState.subscribe(lifecycle) { state ->
             callback.isEnabled = state.backStack.isNotEmpty()
         }
@@ -49,7 +52,11 @@ class RootViewModelImpl(
     }
 
     private fun implementDrawerBackCallback() {
-        val callback = BackCallback(isEnabled = drawerViewModel.state.value.isOpened, onBack = drawerNavigation::closeDrawer)
+        val callback = BackCallback(
+            isEnabled = drawerViewModel.state.value.isOpened,
+            priority = BackCallback.PRIORITY_MAX,
+            onBack = drawerNavigation::closeDrawer,
+        )
         scope.launch(context = Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
             drawerViewModel.state.collect { state ->
                 callback.isEnabled = state.isOpened

@@ -44,6 +44,7 @@ class PlayerServiceAccessImpl(
         val startAtProgress: Double?,
         val soundsId: ClickSoundsId?,
         val isPaused: Boolean,
+        val seekCount: Int = 0,
     )
 
     private val state = MutableStateFlow<State?>(null)
@@ -58,7 +59,10 @@ class PlayerServiceAccessImpl(
         atProgress: Double?,
         soundsId: ClickSoundsId?,
     ) {
-        state.value = State(id, atProgress, soundsId, isPaused = false)
+        state.update { previous ->
+            val seekCount = previous?.seekCount ?: 0
+            State(id, atProgress, soundsId, isPaused = false, seekCount = if (atProgress == null) seekCount else seekCount + 1)
+        }
     }
 
     override fun pause() {
@@ -144,7 +148,7 @@ class PlayerServiceAccessImpl(
         }
 
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay) {

@@ -30,7 +30,7 @@ fun PlayPauseButton(isPlaying: Boolean, onToggle: () -> Unit, modifier: Modifier
 }
 
 @Composable
-fun PlayPauseIcon(isPlaying: Boolean) {
+fun PlayPauseIcon(isPlaying: Boolean, modifier: Modifier = Modifier) {
     val pathData by animatePathAsState(
         if (isPlaying) {
             "M 10 38 L 10 10 L 21.75 10 L 21.75 38 L 10 38 M 26.25 38 L 26.25 10 L 38 10 L 38 38 L 26.25 38"
@@ -50,6 +50,7 @@ fun PlayPauseIcon(isPlaying: Boolean) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
+        modifier = modifier,
     )
 }
 

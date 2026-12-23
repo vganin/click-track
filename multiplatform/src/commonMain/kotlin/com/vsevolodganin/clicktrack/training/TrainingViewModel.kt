@@ -1,26 +1,32 @@
 package com.vsevolodganin.clicktrack.training
 
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.CueDuration
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
 
 interface TrainingViewModel {
-    val state: StateFlow<TrainingEditState>
+    val state: StateFlow<TrainingState>
 
     fun onBackClick()
 
-    fun onAcceptClick()
+    fun onCreateClick()
 
-    fun onStartingTempoChange(startingTempo: Int)
+    fun onReset()
 
-    fun onModeSelect(mode: TrainingEditState.TrainingMode)
+    fun onStartingTempoChange(tempo: BeatsPerMinute)
+
+    fun onTempoChangeSet(tempoChange: BeatsPerMinute)
+
+    fun onModeChange(mode: TrainingMode)
 
     fun onSegmentLengthChange(segmentLength: CueDuration)
 
-    fun onSegmentLengthTypeChange(segmentLengthType: CueDuration.Type)
+    fun onSegmentLengthTypeChange(type: CueDuration.Type)
 
-    fun onTempoChangeChange(tempoChange: Int)
+    fun onEndingKindChange(kind: TrainingEndingKind)
 
-    fun onEndingChange(ending: TrainingEditState.Ending)
+    fun onEndingTempoChange(tempo: BeatsPerMinute)
 
-    fun onEndingKindChange(endingKind: TrainingEndingKind)
+    fun onEndingTimeChange(time: Duration)
 }

@@ -20,6 +20,9 @@ SELECT * FROM ClickTrack WHERE id = (?);
 insert:
 INSERT INTO ClickTrack (name, serializedValue, ordinal) VALUES (?, ?, ?);
 
+restore:
+INSERT INTO ClickTrack (id, name, serializedValue, ordinal) VALUES (?, ?, ?, ?);
+
 update:
 UPDATE ClickTrack SET name = ?, serializedValue = ? WHERE id = ?;
 
