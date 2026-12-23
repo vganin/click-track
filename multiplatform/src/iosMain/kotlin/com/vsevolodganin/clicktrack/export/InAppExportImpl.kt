@@ -63,7 +63,6 @@ class InAppExportImpl(
         listening.stop()
         states.update { it - id }
         files -= id
-        notifications.requestAuthorization()
         notifications.remove(id)
         val job = scope.launch(start = CoroutineStart.LAZY) { export(id) }
         jobs[id] = job
@@ -137,16 +136,15 @@ class InAppExportImpl(
             subtitle = getString(MultiplatformRes.string.export_in_progress_text, clickTrack.durationInTime.toClockString()),
             onCancel = { scope.launch { cancel(id) } },
         )
-        var result: ExportState? = null
+        if (backgroundTask == null) notifications.requestAuthorization()
         try {
             presenter.keepAppRunning {
-                val finalState = write(id, clickTrack, backgroundTask)
-                result = finalState
-                states.update { it + (id to finalState) }
-                announce(id, finalState)
+                val result = write(id, clickTrack, backgroundTask)
+                states.update { it + (id to result) }
+                announce(id, result, backgroundTask)
             }
         } finally {
-            backgroundTask?.finish(isSuccessful = result is ExportState.Finished)
+            backgroundTask?.cancel()
         }
     }
 
@@ -184,11 +182,21 @@ class InAppExportImpl(
         isListening = false,
     )
 
-    private suspend fun announce(id: ClickTrackId.Database, state: ExportState) {
-        if (!presenter.isAppInBackground && openedSheet.value != id) messageChannel.send(ExportMessage.Result(id, state))
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            presenter.keepAppRunning { notifications.show(id, state) }
+    private suspend fun announce(id: ClickTrackId.Database, state: ExportState, backgroundTask: ExportBackgroundTask?) {
+        val text = exportResultText(state) ?: return
+        if (backgroundTask?.finish(text.title, text.details, isSuccessful = state is ExportState.Finished) == true) {
+            if (presenter.hasDynamicIsland) showMessage(id, state)
+            return
         }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            presenter.keepAppRunning {
+                if (!notifications.show(id, state)) showMessage(id, state)
+            }
+        }
+    }
+
+    private fun showMessage(id: ClickTrackId.Database, state: ExportState) {
+        if (!presenter.isAppInBackground && openedSheet.value != id) messageChannel.trySend(ExportMessage.Result(id, state))
     }
 
     private companion object {

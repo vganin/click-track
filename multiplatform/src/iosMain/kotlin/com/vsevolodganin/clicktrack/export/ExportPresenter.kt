@@ -20,6 +20,8 @@ import platform.UniformTypeIdentifiers.UTTypeAudio
 interface ExportPresenter {
     val isAppInBackground: Boolean
 
+    val hasDynamicIsland: Boolean
+
     fun share(file: NSURL)
 
     fun showInFiles(directory: NSURL)
@@ -34,6 +36,10 @@ class ExportPresenterImpl : ExportPresenter {
 
     override val isAppInBackground: Boolean
         get() = application.applicationState == UIApplicationState.UIApplicationStateBackground
+
+    @OptIn(ExperimentalForeignApi::class)
+    override val hasDynamicIsland: Boolean
+        get() = topViewController()?.view?.window?.safeAreaInsets?.useContents { maxOf(top, left, right) >= DYNAMIC_ISLAND_INSET } == true
 
     @OptIn(ExperimentalForeignApi::class)
     override fun share(file: NSURL) {
@@ -64,6 +70,7 @@ class ExportPresenterImpl : ExportPresenter {
     override suspend fun <T> keepAppRunning(block: suspend () -> T): T = keepAppRunning(BACKGROUND_TASK_NAME, block)
 
     private companion object {
+        const val DYNAMIC_ISLAND_INSET = 55.0
         const val FILES_APP_SCHEME = "shareddocuments"
         const val BACKGROUND_TASK_NAME = "ExportToAudioFile"
     }

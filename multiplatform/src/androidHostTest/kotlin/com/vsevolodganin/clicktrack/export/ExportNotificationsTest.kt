@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.export
 
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
@@ -140,6 +141,18 @@ class ExportNotificationsTest : PlatformTest() {
 
         assertEquals("export", progress.channelId)
         assertEquals(listOf("export_result", "export_result"), results.map { it.channelId })
+    }
+
+    @Test
+    fun `given turned off notifications when checking a result then it cannot be shown`() {
+        val manager = NotificationManagerCompat.from(application)
+        val result = notifications.finished(clickTrack(1), audioUri, folder = "Music")
+        val canShowBefore = manager.canShow(result)
+
+        shadowOf(application.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+
+        assertTrue(canShowBefore)
+        assertFalse(manager.canShow(result))
     }
 
     private fun Notification.text(key: String): String = extras.getCharSequence(key).toString()

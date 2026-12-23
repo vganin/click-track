@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.text.format.Formatter
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -118,15 +119,15 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
             fileSize = Formatter.formatShortFileSize(appContext, export.bytes),
             isListening = false,
         )
-        exportTracker.finish(clickTrack.id, id, state, export.uri)
-        notifyResult(clickTrack.id, exportNotifications.finished(clickTrack, export.uri, audioFolder))
+        val isNotified = notifyResult(clickTrack.id, exportNotifications.finished(clickTrack, export.uri, audioFolder))
+        exportTracker.finish(clickTrack.id, id, state, export.uri, isNotified)
         return Result.success()
     }
 
     private fun reportFailed(clickTrack: ClickTrackWithDatabaseId): Result {
         val reason = ExportFailureReason.of(clickTrack.value.durationInTime, appContext.cacheDir.usableSpace)
-        exportTracker.finish(clickTrack.id, id, ExportState.Failed(clickTrack.value, reason), file = null)
-        notifyResult(clickTrack.id, exportNotifications.failed(clickTrack, reason))
+        val isNotified = notifyResult(clickTrack.id, exportNotifications.failed(clickTrack, reason))
+        exportTracker.finish(clickTrack.id, id, ExportState.Failed(clickTrack.value, reason), file = null, isNotified)
         return Result.failure()
     }
 
@@ -181,8 +182,9 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
         return exportNotifications.inProgress(clickTrack, percent, cancelIntent = workManager.createCancelPendingIntent(id))
     }
 
-    private fun notifyResult(clickTrackId: ClickTrackId.Database, notification: Notification) {
+    private fun notifyResult(clickTrackId: ClickTrackId.Database, notification: Notification): Boolean {
         notify(clickTrackId.exportResultTag(), R.id.notification_export_result, notification)
+        return notificationManager.canShow(notification)
     }
 
     private fun notify(tag: String?, notificationId: Int, notification: Notification) {
@@ -196,6 +198,11 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
     private object InputKeys {
         const val CLICK_TRACK_ID = "click_track_id"
     }
+}
+
+fun NotificationManagerCompat.canShow(notification: Notification): Boolean {
+    val channel = NotificationCompat.getChannelId(notification)?.let(::getNotificationChannelCompat)
+    return areNotificationsEnabled() && channel?.importance != NotificationManagerCompat.IMPORTANCE_NONE
 }
 
 fun NotificationManagerCompat.cancelExportResult(clickTrackId: ClickTrackId.Database) {

@@ -137,7 +137,6 @@
     <string name="export_missing_folder">«%1$s» больше нет в папке</string>
     <string name="export_missing_text">Файл удалён, перемещён или переименован.</string>
     <string name="export_open_folder">Открыть папку</string>
-    <string name="export_notification_failed">Не удалось экспортировать. %1$s</string>
     <string name="export_notification_finished">Сохранено в «Файлах». %1$s, %2$s, M4A</string>
     <string name="export_share">Поделиться</string>
     <string name="export_show_in_files">Открыть Файлы</string>

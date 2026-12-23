@@ -22,14 +22,25 @@ class ExportTrackerTest {
     private val finished = ExportState.Finished(clickTrack, fileSize = "1 MB", isListening = false)
 
     @Test
-    fun `given visible app and closed sheet when export finishes then a message is sent`() = runTest {
+    fun `given visible app without notifications when export finishes then a message is sent`() = runTest {
         tracker.isAppVisible = true
         tracker.start(id, workId, clickTrack)
 
-        tracker.finish(id, workId, finished, file)
+        tracker.finish(id, workId, finished, file, isNotified = false)
 
         assertEquals(ExportMessage.Result(id, finished), tracker.messages.first())
         assertEquals(file, tracker.file(id))
+    }
+
+    @Test
+    fun `given result shown as a notification when export finishes then no message is sent`() = runTest {
+        tracker.isAppVisible = true
+        tracker.start(id, workId, clickTrack)
+
+        tracker.finish(id, workId, finished, file, isNotified = true)
+
+        assertEquals(finished, tracker.states.value[id])
+        assertNull(withTimeoutOrNull(100) { tracker.messages.first() })
     }
 
     @Test
@@ -38,7 +49,7 @@ class ExportTrackerTest {
         tracker.start(id, workId, clickTrack)
         tracker.openedSheet.value = id
 
-        tracker.finish(id, workId, finished, file)
+        tracker.finish(id, workId, finished, file, isNotified = false)
 
         assertEquals(finished, tracker.states.value[id])
         assertNull(withTimeoutOrNull(100) { tracker.messages.first() })
@@ -48,7 +59,7 @@ class ExportTrackerTest {
     fun `given app in background when export finishes then no message is sent`() = runTest {
         tracker.start(id, workId, clickTrack)
 
-        tracker.finish(id, workId, finished, file)
+        tracker.finish(id, workId, finished, file, isNotified = false)
 
         assertEquals(finished, tracker.states.value[id])
         assertNull(withTimeoutOrNull(100) { tracker.messages.first() })

@@ -95,7 +95,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     private fun finishExport() {
         val workId = UUID.randomUUID()
         tracker.start(id, workId, clickTrack)
-        tracker.finish(id, workId, ExportState.Finished(clickTrack, fileSize = "1 MB", isListening = false), file)
+        tracker.finish(id, workId, ExportState.Finished(clickTrack, fileSize = "1 MB", isListening = false), file, isNotified = false)
     }
 
     private fun verifyEnqueued(times: Int) = verify(exactly = times) {

@@ -118,7 +118,6 @@
     <string name="export_missing_folder">“%1$s” isn’t in the folder anymore</string>
     <string name="export_missing_text">The file was deleted, moved or renamed.</string>
     <string name="export_open_folder">Open folder</string>
-    <string name="export_notification_failed">Couldn’t export. %1$s</string>
     <string name="export_notification_finished">Saved in Files. %1$s, %2$s, M4A</string>
     <string name="export_share">Share</string>
     <string name="export_show_in_files">Show in Files</string>
