@@ -103,6 +103,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `PlaybackState.seekCount` tells the UI which seek the player has reached. The Play screen shows the target of a seek (`PlayClickTrackState.pendingSeek`) until then, so the player stays the source of truth.
 - `Player` takes the pause flag as part of `Player.Input`, not as a separate call. When a seek and a resume arrive together, the old position would otherwise play and show for a moment.
 - Output latency is around half a second on Bluetooth, so the UI doesn't wait for it: a start, a seek and a pause are reported at once, and the position stands still until the sound is heard (`PlayProgress.notBefore`, `Stage` in `Player`). Only a change that continues from the current position, such as a tempo change, is reported when it's heard.
+- `Player` collects its input and the content on `PlayerDispatcher`. On the main thread every change waited 30 to 40 ms for the UI and the notification to update first.
 - `PlayerService` prepares the selected sounds in advance, because decoding and resampling them would delay the first click. A new `AudioTrack` starts with 100 ms of audio and is filled up right after (Android 12+; older versions need the whole buffer).
 - `Player.Input.seekCount` makes a seek to the same position count as a new one. Without it the player ignores the second of two jumps to the start of the same cue. A seek while paused moves the reported position and stays paused.
 

@@ -28,7 +28,6 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,14 +71,14 @@ class Player(
 
     suspend fun play(input: Flow<Input>) {
         try {
-            coroutineScope {
+            withContext(playerDispatcher) {
                 var playback: Job? = null
                 var previous: Input? = null
                 input.collect { next ->
                     if (next != previous?.copy(isPaused = next.isPaused)) {
                         playback?.cancelAndJoin()
                         pausedState.value = next.isPaused
-                        playback = launch { playInput(next, onEnd = { this@coroutineScope.cancel() }) }
+                        playback = launch { playInput(next, onEnd = { this@withContext.cancel() }) }
                     } else {
                         pausedState.value = next.isPaused
                     }
