@@ -58,7 +58,7 @@ iOS Deploy restores the same two caches but never saves them. Its keys equal iOS
 
 ## Deployment
 
-Both deploy workflows run manually (`workflow_dispatch`), share one concurrency group, and push a version bump commit to the branch they ran on using the `GIT_PAT` secret.
+Both deploy workflows run manually (`workflow_dispatch`), share one concurrency group, and push a version bump commit to the branch they ran on over SSH with the private key from the `VERSION_UPDATER_DEPLOY_KEY` secret. Its public half is the `click-track-version-updater` repository deploy key with write access, and deploy keys are on the bypass list of master's branch ruleset, so the bump doesn't need a pull request. Nothing else may bypass the ruleset. Classic branch protection can't exempt a deploy key, so don't add a classic rule for master. Both deploys check the key before building, because a failed push after the upload leaves master with a build number that the store already has.
 
 Both take an optional `version_name` input, which they pass to `:incrementAndroidAppVersion` / `:incrementIosAppVersion` as `-PversionName`. When it is empty, the committed version name is kept: `workflow_dispatch` defaults are static, so they can't show the committed version. The iOS marketing version must be at most three period-separated integers, which App Store Connect requires.
 
