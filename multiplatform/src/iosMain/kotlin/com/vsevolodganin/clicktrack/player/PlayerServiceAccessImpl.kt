@@ -100,7 +100,7 @@ class PlayerServiceAccessImpl(
     private fun initializePlayer() {
         handleRemoteCommands()
         scope.apply {
-            launch { audioSession.followMixing(userPreferences.ignoreAudioFocus.flow) }
+            launch { audioSession.followMixing(userPreferences.playsWithOtherAudioFlow) }
             launch { interruptionComponent() }
             launch { pauseDisplayComponent() }
             launch { nowPlayingComponent() }

@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.export
 
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.player.AudioSession
+import com.vsevolodganin.clicktrack.player.playsWithOtherAudio
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -30,7 +31,7 @@ class ExportPreviewPlayerImpl(
     @OptIn(ExperimentalForeignApi::class)
     override suspend fun play(file: NSURL) {
         val player = AVAudioPlayer(contentsOfURL = file, error = null)
-        audioSession.configure(mixWithOthers = userPreferences.ignoreAudioFocus.value)
+        audioSession.configure(mixWithOthers = userPreferences.playsWithOtherAudio)
         audioSession.activate(AudioSession.User.EXPORT_PREVIEW)
         try {
             merge(player.playToEnd(), audioSession.interruptions(), audioSession.outputDisconnections()).first()

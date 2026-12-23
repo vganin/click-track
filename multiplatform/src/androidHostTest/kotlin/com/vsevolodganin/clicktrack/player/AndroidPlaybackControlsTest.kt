@@ -15,6 +15,16 @@ class AndroidPlaybackControlsTest {
     }
 
     @Test
+    fun `given enabled other audio when the player is chosen then it stays on`() {
+        val preferences = TestUserPreferences().repository
+        preferences.ignoreAudioFocus.value = true
+
+        preferences.playbackControls.value = PlaybackControls.PLAYER
+
+        assertEquals(true, preferences.playsWithOtherAudio)
+    }
+
+    @Test
     fun `given available playback controls when listing them then the default is first`() {
         val available = availablePlaybackControls
 

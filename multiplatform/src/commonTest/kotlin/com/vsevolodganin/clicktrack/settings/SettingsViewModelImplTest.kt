@@ -3,7 +3,9 @@ package com.vsevolodganin.clicktrack.settings
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
+import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.player.availablePlaybackControls
+import com.vsevolodganin.clicktrack.player.canPlayWithOtherAudio
 import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
@@ -61,6 +63,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
             SettingsState(
                 theme = Theme.SYSTEM,
                 ignoreAudioFocus = false,
+                isIgnoreAudioFocusAvailable = defaultPlaybackControls.canPlayWithOtherAudio,
                 language = AppLanguage.SYSTEM,
                 playbackControls = defaultPlaybackControls,
                 showCrashSimulationButtons = buildConfig.isDebug,
@@ -101,6 +104,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
     @Test
     fun `given settings when ignoring audio focus then it is stored and shown`() = runTest {
         val ignore = true
+        preferences.playbackControls.value = PlaybackControls.NOTIFICATION
 
         viewModel.onIgnoreAudioFocusChange(ignore)
 

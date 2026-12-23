@@ -291,9 +291,9 @@ class PlayerService : Service() {
 
     private suspend fun audioFocusComponent() {
         combine(
-            userPreferences.ignoreAudioFocus.flow,
+            userPreferences.playsWithOtherAudioFlow,
             audioFocusManager.hasFocus(),
-        ) { ignoreAudioFocus, hasFocus -> ignoreAudioFocus || hasFocus }
+        ) { playsWithOtherAudio, hasFocus -> playsWithOtherAudio || hasFocus }
             .collect { isAllowedToPlay ->
                 if (!isAllowedToPlay) {
                     state.emit(null)
@@ -483,6 +483,6 @@ class PlayerService : Service() {
     }
 
     private fun requestAudioFocus(): Boolean {
-        return userPreferences.ignoreAudioFocus.value || audioFocusManager.requestAudioFocus()
+        return userPreferences.playsWithOtherAudio || audioFocusManager.requestAudioFocus()
     }
 }

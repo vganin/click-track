@@ -196,6 +196,7 @@
     <string name="selection_start">Select</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
+    <string name="settings_ignore_audio_focus_unavailable">Not available with Player selected in Lock Screen controls.</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System</string>
     <string name="settings_language_system_english">English</string>
@@ -205,7 +206,7 @@
     <string name="settings_lock_screen_controls_live_activity">Live Activity</string>
     <string name="settings_lock_screen_controls_live_activity_description">Shows the current cue, tempo and what’s next. While the phone is locked, it may not update, and its buttons may ask you to unlock. Headphone buttons may start your music app and stop the click.</string>
     <string name="settings_lock_screen_controls_player">Player</string>
-    <string name="settings_lock_screen_controls_player_description">The system player on the Lock Screen. Headphone buttons work. With “Play with other audio” on, iOS doesn’t show the player, and headphone buttons may start another app.</string>
+    <string name="settings_lock_screen_controls_player_description">The system player on the Lock Screen. Headphone buttons work. It can’t work together with “Play with other audio”.</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_playback_controls">Playback controls</string>
     <string name="settings_playback_controls_both">Both</string>
