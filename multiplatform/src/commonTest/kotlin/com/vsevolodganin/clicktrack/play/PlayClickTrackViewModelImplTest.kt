@@ -49,8 +49,8 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
 
-    private fun playing(isPaused: Boolean = false, position: Duration = 1.seconds) {
-        player.playbackState.value = PlaybackState(id, PlayProgress(position, isPaused = isPaused))
+    private fun playing(isPaused: Boolean = false, position: Duration = 1.seconds, seekCount: Int = 0) {
+        player.playbackState.value = PlaybackState(id, PlayProgress(position, isPaused = isPaused), seekCount)
     }
 
     private suspend fun playingViewModel() = viewModel().also { it.state.awaitValue { state -> state?.isSounding == true } }
@@ -132,6 +132,44 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onSeek(15.seconds)
 
         assertEquals(listOf<Call>(Call.Start(id, 0.5, null)), player.calls)
+    }
+
+    @Test
+    fun `given playing click track when seeking then target is pending until player reaches it`() = runTest {
+        playing()
+        val viewModel = playingViewModel()
+
+        viewModel.onSeek(15.seconds)
+
+        viewModel.state.awaitValue { it?.pendingSeek == 15.seconds }
+        playing(position = 2.seconds)
+        viewModel.state.awaitValue { it?.pendingSeek == 15.seconds }
+        playing(position = 15.seconds, seekCount = 1)
+        viewModel.state.awaitValue { it?.pendingSeek == null }
+    }
+
+    @Test
+    fun `given two seeks when player reaches the first one then the second is still pending`() = runTest {
+        playing()
+        val viewModel = playingViewModel()
+        viewModel.onSeek(15.seconds)
+        viewModel.onSeek(20.seconds)
+
+        playing(position = 15.seconds, seekCount = 1)
+
+        viewModel.state.awaitValue { (it?.playProgress?.realPosition ?: Duration.ZERO) >= 15.seconds }
+        assertEquals(20.seconds, viewModel.state.value?.pendingSeek)
+    }
+
+    @Test
+    fun `given pending seek when playback stops then it is forgotten`() = runTest {
+        playing()
+        val viewModel = playingViewModel()
+        viewModel.onSeek(15.seconds)
+
+        player.playbackState.value = null
+
+        viewModel.state.awaitValue { it?.playProgress == null && it?.pendingSeek == null }
     }
 
     @Test

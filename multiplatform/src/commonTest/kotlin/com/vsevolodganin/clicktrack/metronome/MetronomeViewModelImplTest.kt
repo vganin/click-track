@@ -73,6 +73,19 @@ class MetronomeViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given old signature still sounding when signature changes then beats keep their place in the bar`() = runTest {
+        preferences.metronomeBpm.value = 120.bpm
+        player.playbackState.value =
+            PlaybackState(ClickTrackId.Builtin.Metronome, PlayProgress(1.seconds, isPaused = true), duration = 2.seconds)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state?.isPlaying == true } }
+
+        viewModel.onTimeSignatureChange(TimeSignature(8, 4))
+
+        val state = viewModel.state.awaitValue { it?.timeSignature == TimeSignature(8, 4) }!!
+        assertEquals(2.seconds, state.progress?.realPosition)
+    }
+
+    @Test
     fun `given other playback when creating view model then state is not playing`() = runTest {
         player.playbackState.value = PlaybackState(ClickTrackId.Database(1), PlayProgress(1.seconds))
 

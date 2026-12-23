@@ -45,7 +45,7 @@ class PolyrhythmsViewModelImpl(
         PolyrhythmsState(
             twoLayerPolyrhythm = twoLayerPolyrhythm,
             isPlaying = isPlaying,
-            playableProgress = grabIf(isPlaying) { playbackState?.progress },
+            playableProgress = grabIf(isPlaying) { playbackState?.progressIn(twoLayerPolyrhythm.durationInTime) },
             canReset = twoLayerPolyrhythm != userPreferences.polyrhythm.defaultValue,
         )
     }.stateIn(scope, SharingStarted.Eagerly, consumeSavedState())

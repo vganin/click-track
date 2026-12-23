@@ -167,6 +167,7 @@ class PlayerService : Service() {
     }
 
     private val state = MutableStateFlow<State?>(null)
+    private var seekCount = 0
 
     @Inject
     private lateinit var scope: CoroutineScope
@@ -226,8 +227,7 @@ class PlayerService : Service() {
                 val arguments = intent.getStringExtra(EXTRA_START_ARGUMENTS)?.let { Json.decodeFromString<State>(it) }
                     ?: throw RuntimeException("No start arguments were supplied")
                 state.update { previous ->
-                    val seekCount = previous?.seekCount ?: 0
-                    arguments.copy(seekCount = if (arguments.startAtProgress == null) seekCount else seekCount + 1)
+                    arguments.copy(seekCount = if (arguments.startAtProgress == null) previous?.seekCount ?: seekCount else ++seekCount)
                 }
             }
             ACTION_STOP -> state.value = null
@@ -254,6 +254,7 @@ class PlayerService : Service() {
             launch { foregroundComponent() }
             launch { mediaSessionProgressComponent() }
             launch { playbackComponent() }
+            launch { player.keepSelectedSoundsReady() }
         }
     }
 
@@ -274,7 +275,7 @@ class PlayerService : Service() {
                 if (current?.id == id) {
                     current.copy(
                         startAtProgress = clickTrack.startOfCue(cueIndex) / duration,
-                        seekCount = current.seekCount + 1,
+                        seekCount = ++seekCount,
                     )
                 } else {
                     current
@@ -348,17 +349,7 @@ class PlayerService : Service() {
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            state.map { it?.isPaused }.distinctUntilChanged().collectLatest { isPaused ->
-                when (isPaused) {
-                    true -> player.pause()
-                    false -> player.resume()
-                    null -> Unit
-                }
-            }
-        }
-
-        launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay && requestAudioFocus()) {

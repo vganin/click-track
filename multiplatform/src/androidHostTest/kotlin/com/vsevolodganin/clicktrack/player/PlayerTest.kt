@@ -23,8 +23,10 @@ import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import com.vsevolodganin.clicktrack.utils.log.Logger
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.registerInstanceFactory
 import io.mockk.slot
@@ -39,8 +41,9 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -63,13 +66,18 @@ class PlayerTest : PlatformTest() {
     private val calls = MutableStateFlow(emptyList<PlayCall>())
     private val endedCallCount = MutableStateFlow(0)
     private var suspendPlayback = false
+    private var reportsStart = true
+    private val input = MutableStateFlow<Player.Input?>(null)
     private val startingAtSlot = slot<Duration>()
     private val iterationSlot = slot<Duration>()
     private val audioPlayer = mockk<PrimitiveAudioPlayer> {
         registerInstanceFactory<(Duration) -> Unit> { {} }
+        every { playingPosition() } answers { playingPosition.value }
+        every { prepare(any()) } just Runs
+        every { stop() } just Runs
         coEvery { play(capture(startingAtSlot), capture(iterationSlot), any(), any(), any()) } coAnswers {
             val reportProgress = arg<(Duration) -> Unit>(3)
-            reportProgress(startingAtSlot.captured)
+            if (reportsStart) reportProgress(startingAtSlot.captured)
             calls.value += PlayCall(
                 startingAt = startingAtSlot.captured,
                 singleIterationDuration = iterationSlot.captured,
@@ -83,6 +91,7 @@ class PlayerTest : PlatformTest() {
             }
         }
     }
+    private val playingPosition = MutableStateFlow<Duration?>(null)
     private val latency = MutableStateFlow(Duration.ZERO)
     private val latencyTracker = mockk<LatencyTracker> {
         every { latencyState } returns latency
@@ -107,7 +116,7 @@ class PlayerTest : PlatformTest() {
     fun `given stored click track when playing without progress then it plays from start`() = runTest {
         val id = clickTrackRepository.insert(clickTrack)
 
-        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         val call = calls.value.single()
         assertEquals(Duration.ZERO, call.startingAt)
@@ -119,7 +128,7 @@ class PlayerTest : PlatformTest() {
     fun `given no sounds requested when playing then user selected sounds are used`() = runTest {
         val id = clickTrackRepository.insert(clickTrack)
 
-        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         val provider = calls.value.single().soundSourceProvider
         calls.awaitValue { provider.provide(ClickSoundType.STRONG) == BuiltinClickSounds.BEEP.sounds.strongBeat }
@@ -129,7 +138,7 @@ class PlayerTest : PlatformTest() {
     fun `given stored click track when playing from half progress then it starts in the middle`() = runTest {
         val id = clickTrackRepository.insert(clickTrack)
 
-        player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null)))
+        playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null))
 
         assertEquals(2.seconds, calls.value.single().startingAt)
     }
@@ -138,7 +147,7 @@ class PlayerTest : PlatformTest() {
     fun `given builtin sounds requested when playing then they are provided`() = runTest {
         val id = clickTrackRepository.insert(clickTrack)
 
-        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.CLAVES))))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.CLAVES)))
 
         assertEquals(BuiltinClickSounds.CLAVES.sounds.weakBeat, calls.value.single().soundSourceProvider.provide(ClickSoundType.WEAK))
     }
@@ -148,7 +157,7 @@ class PlayerTest : PlatformTest() {
         clickSoundsRepository.insert(ClickSounds(ClickSoundSource("strong"), ClickSoundSource("weak")))
         val id = clickTrackRepository.insert(clickTrack)
 
-        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = ClickSoundsId.Database(1))))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = ClickSoundsId.Database(1)))
 
         val provider = calls.value.single().soundSourceProvider
         calls.awaitValue { provider.provide(ClickSoundType.STRONG) == ClickSoundSource("strong") }
@@ -158,7 +167,7 @@ class PlayerTest : PlatformTest() {
     fun `given non looped click track when playing from the end then nothing is played`() = runTest {
         val id = clickTrackRepository.insert(clickTrack)
 
-        player.play(flowOf(Player.Input(id, startAtProgress = 1.0, soundsId = null)))
+        playInput(Player.Input(id, startAtProgress = 1.0, soundsId = null))
 
         assertEquals(emptyList(), calls.value)
     }
@@ -167,7 +176,7 @@ class PlayerTest : PlatformTest() {
     fun `given looped click track when playing from the end then it restarts`() = runTest {
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
 
-        player.play(flowOf(Player.Input(id, startAtProgress = 1.0, soundsId = null)))
+        playInput(Player.Input(id, startAtProgress = 1.0, soundsId = null))
 
         assertEquals(Duration.ZERO, calls.value.single().startingAt)
     }
@@ -176,7 +185,7 @@ class PlayerTest : PlatformTest() {
     fun `given click track without cues when playing then error is logged and nothing is played`() = runTest {
         val id = clickTrackRepository.insert(clickTrack.copy(cues = emptyList()))
 
-        player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         assertEquals(emptyList(), calls.value)
         verify { logger.logError(any(), any()) }
@@ -186,7 +195,7 @@ class PlayerTest : PlatformTest() {
     fun `given polyrhythm when playing from beyond the end then it restarts`() = runTest {
         preferences.polyrhythm.value = TwoLayerPolyrhythm(60.bpm, 3, 2)
 
-        player.play(flowOf(Player.Input(TwoLayerPolyrhythmId, startAtProgress = 1.5, soundsId = null)))
+        playInput(Player.Input(TwoLayerPolyrhythmId, startAtProgress = 1.5, soundsId = null))
 
         val call = calls.value.single()
         assertEquals(Duration.ZERO, call.startingAt)
@@ -197,7 +206,7 @@ class PlayerTest : PlatformTest() {
     fun `given polyrhythm when playing then events loop infinitely`() = runTest {
         preferences.polyrhythm.value = TwoLayerPolyrhythm(60.bpm, 3, 2)
 
-        player.play(flowOf(Player.Input(TwoLayerPolyrhythmId, startAtProgress = null, soundsId = null)))
+        playInput(Player.Input(TwoLayerPolyrhythmId, startAtProgress = null, soundsId = null))
 
         assertEquals(100, calls.value.single().events.take(100).count())
     }
@@ -206,7 +215,7 @@ class PlayerTest : PlatformTest() {
     fun `given polyrhythm when playing from half progress then it starts in the middle`() = runTest {
         preferences.polyrhythm.value = TwoLayerPolyrhythm(60.bpm, 4, 3)
 
-        player.play(flowOf(Player.Input(TwoLayerPolyrhythmId, startAtProgress = 0.5, soundsId = null)))
+        playInput(Player.Input(TwoLayerPolyrhythmId, startAtProgress = 0.5, soundsId = null))
 
         assertEquals(2.seconds, calls.value.single().startingAt)
     }
@@ -215,7 +224,7 @@ class PlayerTest : PlatformTest() {
     fun `given unplayable polyrhythm when playing then error is logged and nothing is played`() = runTest {
         preferences.polyrhythm.value = TwoLayerPolyrhythm(60.bpm, 0, 2)
 
-        player.play(flowOf(Player.Input(TwoLayerPolyrhythmId, startAtProgress = null, soundsId = null)))
+        playInput(Player.Input(TwoLayerPolyrhythmId, startAtProgress = null, soundsId = null))
 
         assertEquals(emptyList(), calls.value)
         verify { logger.logError(any(), any()) }
@@ -226,7 +235,7 @@ class PlayerTest : PlatformTest() {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
 
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.25, soundsId = null)) }
 
         val state = player.playbackState().awaitValue { it != null }!!
         assertEquals(id, state.id)
@@ -237,10 +246,10 @@ class PlayerTest : PlatformTest() {
     fun `given playing click track when pausing then playback state is paused`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.25, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
 
-        player.pause()
+        pause()
 
         player.playbackState().awaitValue { it?.progress?.isPaused == true }
     }
@@ -249,12 +258,12 @@ class PlayerTest : PlatformTest() {
     fun `given paused click track when resuming then playback continues from saved progress`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.25, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
-        player.pause()
+        pause()
         endedCallCount.awaitValue { it == 1 }
 
-        player.resume()
+        resume()
 
         calls.awaitValue { it.size == 2 }
         assertTrue(calls.value[1].startingAt >= 1.seconds)
@@ -264,16 +273,15 @@ class PlayerTest : PlatformTest() {
     fun `given paused click track when seeking then it stays paused at the new position and resumes from it`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        val input = MutableStateFlow(Player.Input(id, startAtProgress = 0.0, soundsId = null))
-        backgroundScope.launch(Dispatchers.Default) { player.play(input) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.0, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
-        player.pause()
+        pause()
         endedCallCount.awaitValue { it == 1 }
 
-        input.value = Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1)
+        input.value = Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1, isPaused = true)
 
         player.playbackState().awaitValue { it?.progress?.isPaused == true && it.progress.realPosition == 2.seconds }
-        player.resume()
+        resume()
         calls.awaitValue { it.size == 2 }
         assertEquals(2.seconds, calls.value[1].startingAt)
     }
@@ -282,11 +290,10 @@ class PlayerTest : PlatformTest() {
     fun `given playing click track when seeking to the same position again then playback restarts from it`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        val input = MutableStateFlow(Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1))
-        backgroundScope.launch(Dispatchers.Default) { player.play(input) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1)) }
         calls.awaitValue { it.size == 1 }
 
-        input.value = input.value.copy(seekCount = 2)
+        input.update { it?.copy(seekCount = 2) }
 
         calls.awaitValue { it.size == 2 }
         assertEquals(2.seconds, calls.value[1].startingAt)
@@ -297,7 +304,7 @@ class PlayerTest : PlatformTest() {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
         val job = backgroundScope.launch(Dispatchers.Default) {
-            player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null)))
+            playInput(Player.Input(id, startAtProgress = null, soundsId = null))
         }
         player.playbackState().awaitValue { it != null }
 
@@ -310,7 +317,7 @@ class PlayerTest : PlatformTest() {
     fun `given playing click track when it is edited then playback restarts from current position`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
 
         clickTrackRepository.update(id, clickTrack.copy(name = "Renamed", loop = true))
@@ -323,9 +330,9 @@ class PlayerTest : PlatformTest() {
     fun `given paused click track when it is edited then it stays at the paused position and resumes from it`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.25, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
-        player.pause()
+        pause()
         endedCallCount.awaitValue { it == 1 }
         val pausedAt = player.playbackState().awaitSettledPause()
 
@@ -334,7 +341,7 @@ class PlayerTest : PlatformTest() {
         waitInRealTime(200.milliseconds)
 
         assertEquals(pausedAt, player.playbackState().awaitSettledPause())
-        player.resume()
+        resume()
         calls.awaitValue { it.size == 2 }
         assertEquals(pausedAt, calls.value[1].startingAt)
     }
@@ -343,9 +350,9 @@ class PlayerTest : PlatformTest() {
     fun `given paused click track when latency changes then position stays the same`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.25, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
-        player.pause()
+        pause()
         endedCallCount.awaitValue { it == 1 }
         val pausedAt = player.playbackState().awaitSettledPause()
 
@@ -359,15 +366,15 @@ class PlayerTest : PlatformTest() {
         suspendPlayback = true
         latency.value = 500.milliseconds
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
 
-        player.pause()
+        pause()
 
         val pausedAt = player.playbackState().awaitSettledPause()
         assertTrue(pausedAt >= 1.5.seconds)
         endedCallCount.awaitValue { it == 1 }
-        player.resume()
+        resume()
         calls.awaitValue { it.size == 2 }
         assertEquals(pausedAt, calls.value[1].startingAt)
     }
@@ -379,7 +386,7 @@ class PlayerTest : PlatformTest() {
         clickSoundsRepository.insert(ClickSounds(ClickSoundSource("second"), null))
         preferences.selectedSoundsId.value = ClickSoundsId.Database(1)
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
 
         preferences.selectedSoundsId.value = ClickSoundsId.Database(2)
@@ -396,7 +403,7 @@ class PlayerTest : PlatformTest() {
         clickSoundsRepository.insert(ClickSounds(ClickSoundSource("first"), null))
         preferences.selectedSoundsId.value = ClickSoundsId.Database(1)
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
-        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null))) }
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
 
         clickSoundsRepository.insert(ClickSounds(ClickSoundSource("second"), null))
@@ -404,6 +411,83 @@ class PlayerTest : PlatformTest() {
         waitInRealTime(200.milliseconds)
         assertEquals(1, calls.value.size)
     }
+
+    @Test
+    fun `given playing audio when click track is edited then playback continues from the position being played`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.0, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = 3.seconds
+
+        clickTrackRepository.update(id, clickTrack.copy(cues = clickTrack.cues.map { it.copy(bpm = 120.bpm) }, loop = true))
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(1.5.seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given seek that is not heard yet when pausing then it stays paused at the sought position`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.0, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        reportsStart = false
+        input.value = Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1)
+        calls.awaitValue { it.size == 2 }
+
+        pause()
+
+        val state = player.playbackState().awaitValue { it?.progress?.isPaused == true && it.seekCount == 1 }!!
+        assertEquals(2.seconds, state.progress.realPosition)
+    }
+
+    @Test
+    fun `given paused click track when seeking and resuming at once then only the new position is played and shown`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.0, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        pause()
+        player.playbackState().awaitValue { it?.progress?.isPaused == true }
+        val shownWhilePlaying = MutableStateFlow(emptyList<Duration>())
+        backgroundScope.launch(Dispatchers.Default) {
+            player.playbackState().collect { state ->
+                if (state?.progress?.isPaused == false) shownWhilePlaying.value += state.progress.realPosition
+            }
+        }
+
+        input.value = Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1)
+
+        calls.awaitValue { it.size == 2 }
+        shownWhilePlaying.awaitValue { it.isNotEmpty() }
+        waitInRealTime(200.milliseconds)
+        assertEquals(2, calls.value.size)
+        assertEquals(2.seconds, calls.value[1].startingAt)
+        assertTrue(shownWhilePlaying.value.all { it >= 2.seconds })
+    }
+
+    @Test
+    fun `given output latency when starting then playback is shown at once and waits at the start`() = runTest {
+        suspendPlayback = true
+        latency.value = 5.seconds
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+
+        val state = player.playbackState().awaitValue { it != null }!!
+
+        assertEquals(false, state.progress.isPaused)
+        assertEquals(2.seconds, state.progress.realPosition)
+    }
+
+    private suspend fun playInput(value: Player.Input) {
+        input.value = value
+        player.play(input.filterNotNull())
+    }
+
+    private fun pause() = input.update { it?.copy(isPaused = true) }
+
+    private fun resume() = input.update { it?.copy(isPaused = false) }
 
     private suspend fun Flow<PlaybackState?>.awaitSettledPause(): Duration {
         awaitValue { it?.progress?.isPaused == true }

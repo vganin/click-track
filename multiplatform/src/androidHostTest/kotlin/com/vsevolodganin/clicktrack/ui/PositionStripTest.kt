@@ -5,12 +5,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.play.PlayClickTrackState
@@ -87,14 +89,28 @@ class PositionStripTest {
         assertEquals(20, seek.captured.inWholeSeconds)
     }
 
-    private fun setContent() {
+    @Test
+    fun `given playback when seeking to the last bar of a cue then next bar is announced before the player confirms`() {
+        setContent(playProgress = PlayProgress(position = Duration.ZERO), pendingSeek = 38.seconds)
+
+        composeRule.mainClock.advanceTimeBy(100)
+
+        composeRule.onNodeWithText("Next bar").assertExists()
+    }
+
+    private fun setContent(playProgress: PlayProgress? = null, pendingSeek: Duration? = null) {
         val viewModel = mockk<PlayClickTrackViewModel>(relaxed = true) {
             every { inAppExport } returns FakeInAppExport()
             every { state } returns MutableStateFlow(
-                PlayClickTrackState(ClickTrackWithDatabaseId(ClickTrackId.Database(1), clickTrack), playProgress = null),
+                PlayClickTrackState(
+                    ClickTrackWithDatabaseId(ClickTrackId.Database(1), clickTrack),
+                    playProgress = playProgress,
+                    pendingSeek = pendingSeek,
+                ),
             )
             every { onSeek(capture(seek)) } just Runs
         }
+        composeRule.mainClock.autoAdvance = playProgress == null
         composeRule.setContent { ClickTrackTheme { PlayClickTrackScreenView(viewModel) } }
     }
 

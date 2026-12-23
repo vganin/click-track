@@ -14,5 +14,11 @@ expect class PrimitiveAudioPlayer {
         soundSourceProvider: SoundSourceProvider,
     )
 
+    fun prepare(soundSourceProvider: SoundSourceProvider)
+
+    fun playingPosition(): Duration?
+
+    fun stop()
+
     fun getLatencyMs(): Int
 }

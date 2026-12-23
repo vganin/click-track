@@ -171,7 +171,7 @@ fun PlayClickTrackScreenView(viewModel: PlayClickTrackViewModel, modifier: Modif
 
 @Composable
 private fun Content(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, modifier: Modifier = Modifier) {
-    val playback = rememberPlayback(state.clickTrack.value, state.playProgress)
+    val playback = rememberPlayback(state.clickTrack.value, state.playProgress, state.pendingSeek)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         when {
@@ -378,9 +378,10 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
     val clickTrack = playback.clickTrack
     val duration = clickTrack.durationInTime
     val currentOnSeek by rememberUpdatedState(onSeek)
+    val currentPreview by rememberUpdatedState(playback.preview)
     val hapticFeedback = LocalHapticFeedback.current
     var dragged by remember(clickTrack) { mutableStateOf<Duration?>(null) }
-    val heldPosition = dragged ?: playback.preview.position
+    val heldPosition = dragged ?: playback.heldPosition
     val shownPosition by remember(playback) { derivedStateOf { dragged ?: playback.position.value } }
     val shownSeconds by remember(playback) { derivedStateOf { shownPosition.inWholeSeconds } }
     val shownCueIndex by remember(playback) { derivedStateOf { clickTrack.cueAt(shownPosition)?.index ?: 0 } }
@@ -433,7 +434,11 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                                 if (isDragging) moveTo(change.position.x)
                                 change.consume()
                                 if (change.changedToUpIgnoreConsumed()) {
-                                    dragged?.let(currentOnSeek)
+                                    dragged?.let { target ->
+                                        currentPreview.hold(target)
+                                        currentOnSeek(target)
+                                        currentPreview.release()
+                                    }
                                     break
                                 }
                             }
@@ -753,10 +758,12 @@ private class Playback(
     val clickTrack: ClickTrack,
     val progress: PlayProgress?,
     val preview: SeekPreview,
+    pendingSeek: Duration?,
     playedPosition: State<Duration>,
 ) {
-    val position: State<Duration> = derivedStateOf { preview.position ?: playedPosition.value }
-    val isPreviewing: Boolean by derivedStateOf { preview.position != null }
+    val heldPosition: Duration? by derivedStateOf { preview.position ?: pendingSeek }
+    val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value }
+    val isPreviewing: Boolean by derivedStateOf { preview.position != null && !preview.isReleased }
 
     private val cue = derivedStateOf { checkNotNull(clickTrack.cueAt(position.value)) }
 
@@ -769,10 +776,10 @@ private class Playback(
 }
 
 @Composable
-private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?): Playback {
+private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?, pendingSeek: Duration?): Playback {
     val playedPosition = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition ?: Duration.ZERO) }
     val preview = remember(clickTrack) { SeekPreview() }
-    val currentProgress = rememberUpdatedState(progress)
+    val currentProgress = rememberUpdatedState(progress to pendingSeek)
 
     LaunchedEffect(clickTrack, progress) {
         if (progress == null || progress.isPaused) return@LaunchedEffect
@@ -790,7 +797,9 @@ private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?): P
         preview.clear()
     }
 
-    return remember(playedPosition, preview) { Playback(clickTrack, progress, preview, playedPosition) }
+    return remember(playedPosition, preview, pendingSeek) {
+        Playback(clickTrack, progress, preview, pendingSeek, playedPosition)
+    }
 }
 
 private val IDLE_PROGRESS = PlayProgress(position = Duration.ZERO, isPaused = true)

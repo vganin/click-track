@@ -10,6 +10,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.fittedTo
+import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.decompose.consumeSavedState
@@ -74,7 +75,7 @@ class MetronomeViewModelImpl(
                 pattern = settings.pattern,
                 timeSignature = settings.timeSignature,
                 isPlaying = isPlaying,
-                progress = grabIf(isPlaying) { playbackState?.progress },
+                progress = grabIf(isPlaying) { playbackState?.progressIn(settings.bpm.interval * settings.timeSignature.noteCount) },
                 areOptionsExpanded = areOptionsExpanded,
                 accents = settings.accents.fittedTo(settings.timeSignature.noteCount),
                 canReset = !settings.isDefault(),
