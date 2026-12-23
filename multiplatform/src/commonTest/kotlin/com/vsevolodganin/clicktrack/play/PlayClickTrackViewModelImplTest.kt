@@ -2,9 +2,7 @@ package com.vsevolodganin.clicktrack.play
 
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.common.ClickTrackRemover
-import com.vsevolodganin.clicktrack.export.ExportWorkLauncher
 import com.vsevolodganin.clicktrack.model.ClickTrack
-import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.PlayProgress
@@ -12,6 +10,7 @@ import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
+import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess.Call
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
@@ -24,25 +23,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
 class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
-    private class RecordingExportWorkLauncher : ExportWorkLauncher {
-        val launched = MutableStateFlow(emptyList<ClickTrackId.Database>())
-        val stopped = MutableStateFlow(emptyList<ClickTrackId.Database>())
-
-        override suspend fun launchExportToAudioFile(clickTrackId: ClickTrackId.Database) {
-            launched.value += clickTrackId
-        }
-
-        override fun stopExportToAudioFile(clickTrackId: ClickTrackId.Database) {
-            stopped.value += clickTrackId
-        }
-    }
-
     private val componentContext = TestComponentContext()
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
     private val cue = Cue(bpm = 60.bpm, timeSignature = TimeSignature(4, 4), duration = CueDuration.Beats(10))
@@ -50,7 +35,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     private val id = repository.insert(clickTrack)
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(id)))
     private val player = FakePlayerServiceAccess()
-    private val exportWorkLauncher = RecordingExportWorkLauncher()
+    private val inAppExport = FakeInAppExport()
 
     private fun viewModel(context: TestComponentContext = componentContext) = PlayClickTrackViewModelImpl(
         componentContext = context.context,
@@ -59,7 +44,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         clickTrackRepository = repository,
         clickTrackRemover = ClickTrackRemover(repository),
         playerServiceAccess = player,
-        exportWorkLauncher = exportWorkLauncher,
+        inAppExport = inAppExport,
     )
 
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
@@ -299,21 +284,13 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given play screen when export is clicked then export is launched`() = runTest {
+    fun `given play screen when export is clicked then export starts and its sheet opens`() = runTest {
         val viewModel = viewModel()
 
         viewModel.onExportClick()
 
-        exportWorkLauncher.launched.awaitValue { it == listOf(id) }
-    }
-
-    @Test
-    fun `given export running when cancel is clicked then export is stopped`() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onCancelExportClick()
-
-        exportWorkLauncher.stopped.awaitValue { it == listOf(id) }
+        assertEquals(listOf(id), inAppExport.started)
+        assertEquals(id, inAppExport.openedSheet.value)
     }
 
     @Test

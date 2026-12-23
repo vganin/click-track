@@ -10,6 +10,7 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
+import platform.Foundation.NSDirectoryEnumerationSkipsHiddenFiles
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
@@ -35,6 +36,13 @@ class SavedExports(val directory: NSURL) {
         }
         return target
     }
+
+    fun isEmpty(): Boolean = fileManager.contentsOfDirectoryAtURL(
+        directory,
+        includingPropertiesForKeys = null,
+        options = NSDirectoryEnumerationSkipsHiddenFiles,
+        error = null,
+    ).isNullOrEmpty()
 
     fun find(fileName: String): NSURL? = url(fileName).takeIf(::exists)
 

@@ -10,6 +10,7 @@ data class DrawerState(
     val metronomeBpm: BeatsPerMinute? = null,
     val polyrhythm: TwoLayerPolyrhythm? = null,
     val soundsId: ClickSoundsId? = null,
+    val hasExports: Boolean? = null,
 ) {
     enum class SelectedItem {
         METRONOME,

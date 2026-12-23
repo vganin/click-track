@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.common
 
 import android.content.ContentResolver
 import android.content.ContentValues
+import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
@@ -10,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.ByteArrayOutputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
 import kotlin.test.assertEquals
@@ -36,6 +38,10 @@ class MediaStoreAccessTest : PlatformTest() {
     private val access = MediaStoreAccess(resolver, mockk(relaxed = true))
 
     private fun file() = temporaryFolder.newFile("temporary.m4a").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+    private fun cursor(rowCount: Int) = MatrixCursor(arrayOf(MediaStore.Audio.Media._ID)).apply {
+        repeat(rowCount) { addRow(arrayOf(it)) }
+    }
 
     @Test
     fun `given audio file when adding it then content is copied to pending music entry`() {
@@ -77,6 +83,62 @@ class MediaStoreAccessTest : PlatformTest() {
         access.addAudioFile(file(), name)
 
         assertEquals("AC_DC_ Back in Black_.m4a", inserted.getAsString(MediaStore.Audio.Media.DISPLAY_NAME))
+    }
+
+    @Test
+    fun `given exported files when looking for them then they are found in the exports folder`() {
+        every { resolver.query(any(), any(), any(), arrayOf("Music/ClickTrack/"), null) } returns cursor(rowCount = 1)
+
+        val mayHaveFiles = access.mayHaveAudioFiles()
+
+        assertEquals(true, mayHaveFiles)
+    }
+
+    @Test
+    fun `given no exported files when looking for them then there are none`() {
+        every { resolver.query(any(), any(), any(), any(), null) } returns cursor(rowCount = 0)
+
+        val mayHaveFiles = access.mayHaveAudioFiles()
+
+        assertEquals(false, mayHaveFiles)
+    }
+
+    @Test
+    fun `given failing media store when looking for files then there may be some`() {
+        every { resolver.query(any(), any(), any(), any(), null) } throws IllegalStateException()
+
+        val mayHaveFiles = access.mayHaveAudioFiles()
+
+        assertEquals(true, mayHaveFiles)
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun `given old android when looking for files then there may be some without asking media store`() {
+        val oldAccess = access
+
+        val mayHaveFiles = oldAccess.mayHaveAudioFiles()
+
+        assertEquals(true, mayHaveFiles)
+        verify(exactly = 0) { resolver.query(any(), any(), any(), any(), null) }
+    }
+
+    @Test
+    fun `given saved file when checking it then it exists`() {
+        every { resolver.openFileDescriptor(accessUri, "r") } returns mockk(relaxed = true)
+
+        val hasFile = access.hasAudioFile(accessUri)
+
+        assertEquals(true, hasFile)
+    }
+
+    @Test
+    fun `given deleted file when checking it then it does not exist`() {
+        every { resolver.openFileDescriptor(accessUri, "r") } throws FileNotFoundException()
+
+        val hasFile = access.hasAudioFile(accessUri)
+
+        assertEquals(false, hasFile)
     }
 
     @Test

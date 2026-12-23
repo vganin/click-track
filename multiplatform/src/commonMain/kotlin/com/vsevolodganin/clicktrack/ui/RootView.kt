@@ -6,19 +6,24 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.DrawerState as ComposeDrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.vsevolodganin.clicktrack.RootViewModel
@@ -26,7 +31,10 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenViewModel
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
 import com.vsevolodganin.clicktrack.export.InAppExport
+import com.vsevolodganin.clicktrack.ui.piece.BottomBarHeight
+import com.vsevolodganin.clicktrack.ui.piece.DrawerMessages
 import com.vsevolodganin.clicktrack.ui.piece.ExportMessages
+import com.vsevolodganin.clicktrack.ui.piece.LocalBottomBarHeight
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenView
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenView
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenView
@@ -40,15 +48,31 @@ import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.ForcedHapticFeedback
 
 @Composable
-fun RootView(viewModel: RootViewModel, inAppExport: InAppExport? = null) {
+fun RootView(viewModel: RootViewModel, inAppExport: InAppExport) {
     ClickTrackTheme {
         ForcedHapticFeedback {
             ModalNavigationDrawer(
                 drawerState = drawerState(viewModel.drawer),
                 drawerContent = { DrawerView(viewModel.drawer) },
             ) {
-                Scaffold(snackbarHost = { if (inAppExport != null) ExportMessages(inAppExport) }) {
-                    RootViewContent(viewModel)
+                val bottomBarHeight = remember { BottomBarHeight() }
+
+                Scaffold(
+                    bottomBar = {
+                        if (bottomBarHeight.pixels > 0) {
+                            Spacer(Modifier.height(with(LocalDensity.current) { bottomBarHeight.pixels.toDp() }))
+                        }
+                    },
+                    snackbarHost = {
+                        Column {
+                            DrawerMessages(viewModel.drawer.messages)
+                            ExportMessages(inAppExport)
+                        }
+                    },
+                ) {
+                    CompositionLocalProvider(LocalBottomBarHeight provides bottomBarHeight) {
+                        RootViewContent(viewModel)
+                    }
                 }
             }
         }

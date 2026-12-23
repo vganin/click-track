@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.export
 
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
@@ -126,6 +127,32 @@ class ExportNotificationsTest : PlatformTest() {
         assertEquals("Not enough storage. Free up some space, then try again.", notification.text(Notification.EXTRA_TEXT))
         assertEquals("Try again", notification.actions.single().title.toString())
         assertEquals(ExportRetryReceiver::class.java.name, retryIntent.component?.className)
+    }
+
+    @Test
+    fun `given export when building notifications then progress updates do not pop up again but the result does`() {
+        val clickTrack = clickTrack(1)
+
+        val progress = notifications.inProgress(clickTrack, progressPercent = 42, cancelIntent)
+        val results = listOf(
+            notifications.finished(clickTrack, audioUri, folder = "Music"),
+            notifications.failed(clickTrack, ExportFailureReason.UNKNOWN),
+        )
+
+        assertTrue(progress.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertTrue(results.all { it.flags and Notification.FLAG_ONLY_ALERT_ONCE == 0 })
+    }
+
+    @Test
+    fun `given turned off notifications when checking a result then it cannot be shown`() {
+        val manager = NotificationManagerCompat.from(application)
+        val result = notifications.finished(clickTrack(1), audioUri, folder = "Music")
+        val canShowBefore = manager.canShow(result)
+
+        shadowOf(application.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+
+        assertTrue(canShowBefore)
+        assertFalse(manager.canShow(result))
     }
 
     private fun Notification.text(key: String): String = extras.getCharSequence(key).toString()

@@ -7,7 +7,11 @@ import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
+import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
+import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFailedPreview
+import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFinishedPreview
+import com.vsevolodganin.clicktrack.ui.piece.ExportSheetInProgressPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
@@ -404,6 +408,26 @@ fun DarkLandscapeDrawer() = DrawerPreview()
 @PreviewTest
 @Preview(device = DEVICE)
 @Composable
+fun DrawerWithoutExports() = DrawerWithoutExportsPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkDrawerWithoutExports() = DrawerWithoutExportsPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeDrawerWithoutExports() = DrawerWithoutExportsPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeDrawerWithoutExports() = DrawerWithoutExportsPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
 fun SelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
 
 @PreviewTest
@@ -446,3 +470,63 @@ private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"
 private const val SMALL_DEVICE = "spec:width=360dp,height=592dp,dpi=320"
 
 private const val LANDSCAPE_DEVICE = "spec:width=800dp,height=400dp,dpi=320"
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun ExportSheetInProgress() = ExportSheetInProgressPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkExportSheetInProgress() = ExportSheetInProgressPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeExportSheetInProgress() = ExportSheetInProgressPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeExportSheetInProgress() = ExportSheetInProgressPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun ExportSheetFinished() = ExportSheetFinishedPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkExportSheetFinished() = ExportSheetFinishedPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeExportSheetFinished() = ExportSheetFinishedPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeExportSheetFinished() = ExportSheetFinishedPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun ExportSheetFailed() = ExportSheetFailedPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkExportSheetFailed() = ExportSheetFailedPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeExportSheetFailed() = ExportSheetFailedPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeExportSheetFailed() = ExportSheetFailedPreview()

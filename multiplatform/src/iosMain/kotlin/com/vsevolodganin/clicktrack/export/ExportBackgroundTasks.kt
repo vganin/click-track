@@ -7,5 +7,7 @@ interface ExportBackgroundTasks {
 interface ExportBackgroundTask {
     fun update(progress: Float)
 
-    fun finish(isSuccessful: Boolean)
+    fun finish(title: String, subtitle: String, isSuccessful: Boolean): Boolean
+
+    fun cancel()
 }

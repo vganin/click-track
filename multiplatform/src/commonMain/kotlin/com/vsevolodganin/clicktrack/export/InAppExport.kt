@@ -14,8 +14,6 @@ interface InAppExport {
 
     fun cancel(id: ClickTrackId.Database)
 
-    fun restore(id: ClickTrackId.Database, fileName: String)
-
     fun openSheet(id: ClickTrackId.Database)
 
     fun closeSheet()
@@ -34,9 +32,9 @@ sealed interface ExportState {
 
     data class Finished(
         override val clickTrack: ClickTrack,
-        val fileName: String,
         val fileSize: String,
         val isListening: Boolean,
+        val fileName: String? = null,
     ) : ExportState
 
     data class Missing(override val clickTrack: ClickTrack) : ExportState
@@ -44,4 +42,8 @@ sealed interface ExportState {
     data class Failed(override val clickTrack: ClickTrack, val reason: ExportFailureReason) : ExportState
 }
 
-data class ExportMessage(val id: ClickTrackId.Database, val state: ExportState)
+sealed interface ExportMessage {
+    data class Result(val id: ClickTrackId.Database, val state: ExportState) : ExportMessage
+
+    data class FolderNotOpened(val path: String) : ExportMessage
+}

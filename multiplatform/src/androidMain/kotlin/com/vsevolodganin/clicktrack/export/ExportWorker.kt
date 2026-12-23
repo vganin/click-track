@@ -7,7 +7,9 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import android.text.format.Formatter
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -18,6 +20,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.vsevolodganin.clicktrack.applicationComponent
 import com.vsevolodganin.clicktrack.common.MediaStoreAccess
+import com.vsevolodganin.clicktrack.common.audioFolder
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.multiplatform.R
@@ -70,6 +73,9 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
     private lateinit var exportNotifications: ExportNotifications
 
     @Inject
+    private lateinit var exportTracker: ExportTracker
+
+    @Inject
     private lateinit var logger: Logger
 
     init {
@@ -90,35 +96,56 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
 
         notificationManager.cancelExportResult(clickTrackId)
 
-        val audioUri = try {
-            showProgressInForeground(clickTrack)
-            export(clickTrack)
+        exportTracker.start(clickTrackId, id, clickTrack.value)
+        try {
+            val export = try {
+                showProgressInForeground(clickTrack)
+                export(clickTrack)
+            } finally {
+                notificationManager.cancel(progressNotificationId)
+            }
+
+            currentCoroutineContext().ensureActive()
+
+            return if (export != null) reportFinished(clickTrack, export) else reportFailed(clickTrack)
         } finally {
-            notificationManager.cancel(progressNotificationId)
-        }
-
-        currentCoroutineContext().ensureActive()
-
-        return if (audioUri != null) {
-            notifyResult(clickTrackId, exportNotifications.finished(clickTrack, audioUri, mediaStoreAccess.audioFolder))
-            Result.success()
-        } else {
-            val reason = ExportFailureReason.of(clickTrack.value.durationInTime, appContext.cacheDir.usableSpace)
-            notifyResult(clickTrackId, exportNotifications.failed(clickTrack, reason))
-            Result.failure()
+            exportTracker.stop(clickTrackId, id)
         }
     }
 
-    private suspend fun export(clickTrack: ClickTrackWithDatabaseId): Uri? {
+    private fun reportFinished(clickTrack: ClickTrackWithDatabaseId, export: SavedExport): Result {
+        val state = ExportState.Finished(
+            clickTrack = clickTrack.value,
+            fileSize = Formatter.formatShortFileSize(appContext, export.bytes),
+            isListening = false,
+        )
+        val isNotified = notifyResult(clickTrack.id, exportNotifications.finished(clickTrack, export.uri, audioFolder))
+        exportTracker.finish(clickTrack.id, id, state, export.uri, isNotified)
+        return Result.success()
+    }
+
+    private fun reportFailed(clickTrack: ClickTrackWithDatabaseId): Result {
+        val reason = ExportFailureReason.of(clickTrack.value.durationInTime, appContext.cacheDir.usableSpace)
+        val isNotified = notifyResult(clickTrack.id, exportNotifications.failed(clickTrack, reason))
+        exportTracker.finish(clickTrack.id, id, ExportState.Failed(clickTrack.value, reason), file = null, isNotified)
+        return Result.failure()
+    }
+
+    private suspend fun export(clickTrack: ClickTrackWithDatabaseId): SavedExport? {
         var lastPercent = 0
+        var lastNotifiedPercent = 0
         var lastUpdate = TimeSource.Monotonic.markNow()
 
         val temporaryFile = exportToAudioFile.export(
             clickTrack = clickTrack.value,
             reportProgress = { progress ->
                 val percent = (progress * 100).roundToInt().coerceIn(0, 100)
-                if (percent != lastPercent && lastUpdate.elapsedNow() >= PROGRESS_UPDATE_INTERVAL) {
+                if (percent != lastPercent) {
                     lastPercent = percent
+                    exportTracker.updateProgress(clickTrack.id, id, progress.coerceIn(0f, 1f))
+                }
+                if (percent != lastNotifiedPercent && lastUpdate.elapsedNow() >= PROGRESS_UPDATE_INTERVAL) {
+                    lastNotifiedPercent = percent
                     lastUpdate = TimeSource.Monotonic.markNow()
                     notify(tag = null, progressNotificationId, progressNotification(clickTrack, percent))
                 }
@@ -126,7 +153,8 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
         ) ?: return null
 
         return try {
-            mediaStoreAccess.addAudioFile(temporaryFile, clickTrack.value.name)
+            val bytes = temporaryFile.length()
+            mediaStoreAccess.addAudioFile(temporaryFile, clickTrack.value.name)?.let { SavedExport(it, bytes) }
         } finally {
             temporaryFile.delete()
         }
@@ -154,8 +182,9 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
         return exportNotifications.inProgress(clickTrack, percent, cancelIntent = workManager.createCancelPendingIntent(id))
     }
 
-    private fun notifyResult(clickTrackId: ClickTrackId.Database, notification: Notification) {
+    private fun notifyResult(clickTrackId: ClickTrackId.Database, notification: Notification): Boolean {
         notify(clickTrackId.exportResultTag(), R.id.notification_export_result, notification)
+        return notificationManager.canShow(notification)
     }
 
     private fun notify(tag: String?, notificationId: Int, notification: Notification) {
@@ -164,9 +193,16 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
         }
     }
 
+    private class SavedExport(val uri: Uri, val bytes: Long)
+
     private object InputKeys {
         const val CLICK_TRACK_ID = "click_track_id"
     }
+}
+
+fun NotificationManagerCompat.canShow(notification: Notification): Boolean {
+    val channel = NotificationCompat.getChannelId(notification)?.let(::getNotificationChannelCompat)
+    return areNotificationsEnabled() && channel?.importance != NotificationManagerCompat.IMPORTANCE_NONE
 }
 
 fun NotificationManagerCompat.cancelExportResult(clickTrackId: ClickTrackId.Database) {

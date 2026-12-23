@@ -46,6 +46,24 @@ class SavedExportsTest {
     }
 
     @Test
+    fun `given no saved exports when checking for them then there are none`() {
+        val folder = savedExports
+
+        val isEmpty = folder.isEmpty()
+
+        assertTrue(isEmpty)
+    }
+
+    @Test
+    fun `given saved export when checking for them then there are some`() {
+        savedExports.save(writeTemporaryFile("Song.m4a", ByteArray(1)))
+
+        val isEmpty = savedExports.isEmpty()
+
+        assertFalse(isEmpty)
+    }
+
+    @Test
     fun `given file that does not exist when saving then it fails and saves nothing`() {
         val file = temporaryFileUrl("Song.m4a")
 

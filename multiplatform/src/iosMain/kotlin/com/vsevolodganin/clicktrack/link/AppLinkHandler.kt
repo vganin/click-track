@@ -3,7 +3,7 @@ package com.vsevolodganin.clicktrack.link
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
-import com.vsevolodganin.clicktrack.export.InAppExport
+import com.vsevolodganin.clicktrack.export.InAppExportImpl
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.utils.decompose.resetTo
@@ -15,7 +15,7 @@ import dev.zacsweers.metro.SingleIn
 class AppLinkHandler(
     private val appLinks: AppLinks,
     private val navigation: ScreenStackNavigation,
-    private val inAppExport: InAppExport,
+    private val inAppExport: InAppExportImpl,
 ) {
     suspend fun handleLinks() = appLinks.opened.collect(::handle)
 
