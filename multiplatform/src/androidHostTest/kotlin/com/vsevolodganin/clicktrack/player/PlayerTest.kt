@@ -32,13 +32,18 @@ import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
@@ -78,8 +83,9 @@ class PlayerTest : PlatformTest() {
             }
         }
     }
+    private val latency = MutableStateFlow(Duration.ZERO)
     private val latencyTracker = mockk<LatencyTracker> {
-        every { latencyState } returns MutableStateFlow(Duration.ZERO)
+        every { latencyState } returns latency
     }
     private val player = Player(
         playerDispatcher = Dispatchers.Default,
@@ -312,4 +318,98 @@ class PlayerTest : PlatformTest() {
         calls.awaitValue { it.size == 2 }
         assertTrue(calls.value[1].startingAt >= 2.seconds)
     }
+
+    @Test
+    fun `given paused click track when it is edited then it stays at the paused position and resumes from it`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
+        calls.awaitValue { it.size == 1 }
+        player.pause()
+        endedCallCount.awaitValue { it == 1 }
+        val pausedAt = player.playbackState().awaitSettledPause()
+
+        waitInRealTime(500.milliseconds)
+        clickTrackRepository.update(id, clickTrack.copy(name = "Renamed", loop = true))
+        waitInRealTime(200.milliseconds)
+
+        assertEquals(pausedAt, player.playbackState().awaitSettledPause())
+        player.resume()
+        calls.awaitValue { it.size == 2 }
+        assertEquals(pausedAt, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given paused click track when latency changes then position stays the same`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.25, soundsId = null))) }
+        calls.awaitValue { it.size == 1 }
+        player.pause()
+        endedCallCount.awaitValue { it == 1 }
+        val pausedAt = player.playbackState().awaitSettledPause()
+
+        latency.value = 200.milliseconds
+
+        assertEquals(pausedAt, player.playbackState().awaitSettledPause())
+    }
+
+    @Test
+    fun `given latency when pausing then playback resumes from the heard position`() = runTest {
+        suspendPlayback = true
+        latency.value = 500.milliseconds
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null))) }
+        calls.awaitValue { it.size == 1 }
+
+        player.pause()
+
+        val pausedAt = player.playbackState().awaitSettledPause()
+        assertTrue(pausedAt >= 1.5.seconds)
+        endedCallCount.awaitValue { it == 1 }
+        player.resume()
+        calls.awaitValue { it.size == 2 }
+        assertEquals(pausedAt, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given playing click track when selected sounds change then playback restarts from current position with them`() = runTest {
+        suspendPlayback = true
+        clickSoundsRepository.insert(ClickSounds(ClickSoundSource("first"), null))
+        clickSoundsRepository.insert(ClickSounds(ClickSoundSource("second"), null))
+        preferences.selectedSoundsId.value = ClickSoundsId.Database(1)
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = 0.5, soundsId = null))) }
+        calls.awaitValue { it.size == 1 }
+
+        preferences.selectedSoundsId.value = ClickSoundsId.Database(2)
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(ClickSoundSource("first"), calls.value[0].soundSourceProvider.provide(ClickSoundType.STRONG))
+        assertEquals(ClickSoundSource("second"), calls.value[1].soundSourceProvider.provide(ClickSoundType.STRONG))
+        assertTrue(calls.value[1].startingAt >= 2.seconds)
+    }
+
+    @Test
+    fun `given playing click track when unrelated sounds are added then playback goes on`() = runTest {
+        suspendPlayback = true
+        clickSoundsRepository.insert(ClickSounds(ClickSoundSource("first"), null))
+        preferences.selectedSoundsId.value = ClickSoundsId.Database(1)
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { player.play(flowOf(Player.Input(id, startAtProgress = null, soundsId = null))) }
+        calls.awaitValue { it.size == 1 }
+
+        clickSoundsRepository.insert(ClickSounds(ClickSoundSource("second"), null))
+
+        waitInRealTime(200.milliseconds)
+        assertEquals(1, calls.value.size)
+    }
+
+    private suspend fun Flow<PlaybackState?>.awaitSettledPause(): Duration {
+        awaitValue { it?.progress?.isPaused == true }
+        waitInRealTime(200.milliseconds)
+        return first()!!.progress.realPosition
+    }
+
+    private suspend fun waitInRealTime(duration: Duration) = withContext(Dispatchers.Default) { delay(duration) }
 }
