@@ -12,8 +12,10 @@ import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.startOfBar
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -156,6 +158,28 @@ class PlayerEventTest {
         val started = events.startingAt(1500.milliseconds)
 
         assertEquals(listOf(500.milliseconds to null, 1.seconds to WEAK, 1.seconds to WEAK), started.simplified())
+    }
+
+    @Test
+    fun `given subdivided cue when starting at any bar then its first click is kept`() {
+        val patterns = listOf(NotePattern.STRAIGHT_X2, NotePattern.STRAIGHT_X4, NotePattern.TRIPLET_X1, NotePattern.TRIPLET_X2)
+        val clickTracks = patterns.flatMap { pattern ->
+            (40..240).map { bpm ->
+                ClickTrack(
+                    name = "",
+                    cues = listOf(
+                        Cue(bpm = bpm.bpm, timeSignature = TimeSignature(4, 4), duration = CueDuration.Measures(4), pattern = pattern),
+                    ),
+                    loop = false,
+                )
+            }
+        }
+
+        val firstClicks = clickTracks.flatMap { clickTrack ->
+            (0..3).map { bar -> clickTrack.toPlayerEvents().startingAt(clickTrack.startOfBar(cueIndex = 0, bar = bar)).take(2).toList() }
+        }
+
+        assertTrue(firstClicks.all { (delay, click) -> delay.duration == Duration.ZERO && click.soundType == STRONG })
     }
 
     @Test
