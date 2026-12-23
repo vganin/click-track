@@ -128,6 +128,11 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Switching the unit of a cue's length stops at the limits of the new unit. `CueLengthConverter` remembers the length before the switch, so switching back without editing returns it exactly.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
+**Haptics.**
+- Use `HapticFeedbackType.SegmentTick` for the app's own ticks. Compose ignores `TextHandleMove` on iOS, and Compose itself uses that type for text selection.
+- On Android, `ForcedHapticFeedback` replaces Compose's haptics and drops every type it doesn't list, so add a new type there before using it. `SegmentTick` maps to `TEXT_HANDLE_MOVE`. On iOS, Compose's own implementation is used.
+- The iOS simulator can't play haptics, so check them on a real iPhone.
+
 **Selecting several items.**
 - Click tracks and cues are selected the same way: a long press starts, taps add and remove, and removing the last one ends it. `common/ItemSelection.kt` holds the selected ids and the back callback. Create it after the screen's own back callbacks, because the last registered one goes first. Call `retain` whenever the list changes.
 - `ui/piece/Selection.kt` has the shared look: `SelectionTopBar`, `SelectableCard` and `SelectionMark`. Swiping is off while selecting.

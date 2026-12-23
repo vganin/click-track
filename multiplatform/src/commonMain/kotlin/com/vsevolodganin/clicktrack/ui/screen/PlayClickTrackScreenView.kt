@@ -422,7 +422,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                             val position = positionAt(x)
                             val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
                             if (cueStart != null && cueStart != snappedCue) {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             }
                             snappedCue = cueStart
                             dragged = cueStart?.let(clickTrack::startOfCue) ?: position

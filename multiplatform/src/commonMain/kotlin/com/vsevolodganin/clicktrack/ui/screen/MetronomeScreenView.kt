@@ -390,7 +390,7 @@ private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
 
     Surface(
         onClick = {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
             tapMarks = tapMarks.filter { it.elapsedNow() < TAP_WINDOW } + TimeSource.Monotonic.markNow()
             onTap()
         },
