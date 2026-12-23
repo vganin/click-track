@@ -13,6 +13,8 @@ import com.google.common.util.concurrent.ListenableFuture
 class MediaSessionPlayer(
     looper: Looper,
     private val onPlayWhenReadyChange: (playWhenReady: Boolean) -> Unit,
+    private val onPreviousCue: () -> Unit,
+    private val onNextCue: () -> Unit,
     private val onStop: () -> Unit,
 ) : SimpleBasePlayer(looper) {
 
@@ -20,6 +22,7 @@ class MediaSessionPlayer(
         val title: String,
         val subtitle: String,
         val isPaused: Boolean,
+        val canChangeCue: Boolean = false,
     )
 
     private var content: Content? = null
@@ -37,7 +40,7 @@ class MediaSessionPlayer(
             .build()
 
         return State.Builder()
-            .setAvailableCommands(AVAILABLE_COMMANDS)
+            .setAvailableCommands(if (content.canChangeCue) COMMANDS_WITH_CUES else COMMANDS)
             .setPlaylist(
                 listOf(
                     MediaItemData.Builder(MEDIA_ITEM_UID)
@@ -60,6 +63,14 @@ class MediaSessionPlayer(
         return Futures.immediateVoidFuture()
     }
 
+    override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+        when (seekCommand) {
+            COMMAND_SEEK_TO_PREVIOUS -> onPreviousCue()
+            COMMAND_SEEK_TO_NEXT -> onNextCue()
+        }
+        return Futures.immediateVoidFuture()
+    }
+
     override fun handleStop(): ListenableFuture<*> {
         onStop()
         return Futures.immediateVoidFuture()
@@ -68,7 +79,7 @@ class MediaSessionPlayer(
     private companion object {
         const val MEDIA_ITEM_UID = "playing_now"
 
-        val AVAILABLE_COMMANDS = Player.Commands.Builder()
+        val COMMANDS: Player.Commands = Player.Commands.Builder()
             .addAll(
                 COMMAND_PLAY_PAUSE,
                 COMMAND_STOP,
@@ -76,6 +87,10 @@ class MediaSessionPlayer(
                 COMMAND_GET_METADATA,
                 COMMAND_GET_TIMELINE,
             )
+            .build()
+
+        val COMMANDS_WITH_CUES: Player.Commands = COMMANDS.buildUpon()
+            .addAll(COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_NEXT)
             .build()
     }
 }

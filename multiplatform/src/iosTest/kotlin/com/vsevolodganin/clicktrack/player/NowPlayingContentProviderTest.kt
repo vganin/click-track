@@ -45,17 +45,17 @@ class NowPlayingContentProviderTest {
     }
 
     @Test
-    fun `given position in the first cue when providing content then the cue and the next one are described`() = runTest {
+    fun `given position in the first cue when providing content then the cue and the track are described`() = runTest {
         val position = 4.seconds
 
         val content = content(clickTrack, position)
 
         val track = assertNotNull(content.track)
         assertEquals("Song", content.title)
-        assertEquals("Verse", track.cueName)
-        assertEquals(6.seconds, track.cueRemaining)
+        assertEquals(true, content.subtitle.contains("Verse") && content.subtitle.contains("120"))
+        assertEquals(4.seconds, track.position)
         assertEquals(30.seconds, track.duration)
-        assertEquals(true, track.nextLabel.contains("Bridge") && track.nextLabel.contains("90"))
+        assertEquals(true, track.summary.contains("2") && track.summary.contains("90–120"))
     }
 
     @Test
@@ -76,7 +76,6 @@ class NowPlayingContentProviderTest {
         val content = content(looped, position = 15.seconds)
 
         assertEquals(true, content.track?.hasNextCue)
-        assertEquals(true, content.track?.nextLabel?.contains("Verse"))
     }
 
     @Test
@@ -99,16 +98,44 @@ class NowPlayingContentProviderTest {
     }
 
     @Test
-    fun `given track content when making activity state then strip is flattened to thousandths`() = runTest {
-        val content = content(clickTrack, position = 4.seconds)
+    fun `given track content when making activity state then it shows the whole track without the current cue`() = runTest {
+        val content = content(clickTrack, position = 15.seconds)
 
         val state = content.toActivityState()
 
-        val track = assertNotNull(state.track)
-        assertEquals("Verse", state.title)
-        assertEquals(6, track.strip.size)
-        assertEquals(0, track.strip.first())
-        assertEquals(1000, track.strip[4])
-        assertEquals(6.0, track.cueRemainingSeconds)
+        assertEquals("Song", state.title)
+        assertEquals(content.track?.summary, state.caption)
+        assertNull(state.bpm)
+        assertNull(state.remainingSeconds)
+        assertEquals(6, state.strip.size)
+        assertEquals(1000, state.strip[4])
+    }
+
+    @Test
+    fun `given playing track content when making activity state then its end is known`() = runTest {
+        val content = content(clickTrack, position = 4.seconds).copy(isPaused = false)
+
+        val state = content.toActivityState()
+
+        assertEquals(26.0, state.remainingSeconds)
+    }
+
+    @Test
+    fun `given looped track content when making activity state then its end is unknown`() = runTest {
+        val content = content(clickTrack.copy(loop = true), position = 4.seconds).copy(isPaused = false)
+
+        val state = content.toActivityState()
+
+        assertNull(state.remainingSeconds)
+    }
+
+    @Test
+    fun `given polyrhythm content when making activity state then its tempo is shown`() = runTest {
+        val content = assertNotNull(provider.content(TwoLayerPolyrhythmId, isPaused = false, flowOf(null)).first())
+
+        val state = content.toActivityState()
+
+        assertEquals(content.artwork.bpm.value, state.bpm)
+        assertNull(state.remainingSeconds)
     }
 }

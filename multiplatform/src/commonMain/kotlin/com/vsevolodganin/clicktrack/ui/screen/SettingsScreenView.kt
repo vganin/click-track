@@ -40,6 +40,9 @@ import clicktrack.multiplatform.generated.resources.settings_theme_dark_descript
 import clicktrack.multiplatform.generated.resources.settings_theme_light_description
 import clicktrack.multiplatform.generated.resources.settings_theme_system_description
 import com.vsevolodganin.clicktrack.language.AppLanguage
+import com.vsevolodganin.clicktrack.player.PlaybackControls
+import com.vsevolodganin.clicktrack.player.availablePlaybackControls
+import com.vsevolodganin.clicktrack.player.playbackControlsTexts
 import com.vsevolodganin.clicktrack.settings.SettingsState
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -125,6 +128,7 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
                 onCheckedChange = viewModel::onIgnoreAudioFocusChange,
             )
         }
+        PlaybackControlsSection(selected = state.playbackControls, onSelect = viewModel::onPlaybackControlsChange)
         if (state.showCrashSimulationButtons) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -138,6 +142,35 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
                     Text("Non-fatal")
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackControlsSection(selected: PlaybackControls, onSelect: (PlaybackControls) -> Unit) {
+    val texts = playbackControlsTexts
+    Section(title = stringResource(texts.title)) {
+        SegmentedChoice(
+            options = availablePlaybackControls,
+            selected = selected,
+            onSelect = onSelect,
+            label = { controls ->
+                stringResource(
+                    when (controls) {
+                        PlaybackControls.NOTIFICATION -> texts.notification
+                        PlaybackControls.PLAYER -> texts.player
+                        PlaybackControls.BOTH -> texts.both
+                    },
+                )
+            },
+        )
+        if (texts.description != null) {
+            Text(
+                text = stringResource(texts.description),
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -206,6 +239,7 @@ fun SettingsScreenPreview() = ClickTrackTheme {
                 SettingsState(
                     theme = Theme.SYSTEM,
                     ignoreAudioFocus = false,
+                    playbackControls = PlaybackControls.NOTIFICATION,
                     language = AppLanguage.SYSTEM,
                     showCrashSimulationButtons = false,
                 ),
@@ -218,6 +252,8 @@ fun SettingsScreenPreview() = ClickTrackTheme {
             override fun onLanguageChange(language: AppLanguage) = Unit
 
             override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) = Unit
+
+            override fun onPlaybackControlsChange(playbackControls: PlaybackControls) = Unit
 
             override fun onKotlinExceptionClick() = Unit
 

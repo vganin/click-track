@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.player
 
 import android.app.Application
 import android.app.Notification
+import android.media.session.MediaSession
 import android.os.Build
 import android.view.View
 import android.widget.TextView
@@ -54,6 +55,28 @@ class PlayingNowNotificationTest : PlatformTest() {
         assertTrue(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
         assertEquals(ResourcesCompat.getColor(application.resources, R.color.blood_red, null), notification.color)
         assertNull(notification.publicVersion)
+    }
+
+    @Test
+    fun `given system player when building notification then it carries the session and is not colorized`() = runTest {
+        val content = clickTrackNotificationContent(clickTrack, cueIndex = 0, isPaused = false)
+
+        val notification = buildPlayer(content)
+
+        assertEquals(Notification.MediaStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
+        assertTrue(notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))
+        assertFalse(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
+        assertEquals(listOf("Previous cue", "Pause", "Next cue", "Stop"), notification.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun `given polyrhythm in system player when building notification then it has no tempo actions`() = runTest {
+        val content = polyrhythmNotificationContent(TwoLayerPolyrhythm(bpm = 80.bpm, layer1 = 3, layer2 = 4), isPaused = false)
+
+        val notification = buildPlayer(content)
+
+        assertEquals(listOf("Pause", "Stop"), notification.actions.map { it.title.toString() })
+        assertEquals(listOf(0, 1), notification.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS)?.toList())
     }
 
     @Test
@@ -174,6 +197,17 @@ class PlayingNowNotificationTest : PlatformTest() {
             content = content,
             contentIntent = null,
             actionIntents = emptyMap(),
+        ).build()
+    }
+
+    private fun buildPlayer(content: PlayingNowNotificationContent): Notification {
+        return playerNotificationBuilder(
+            context = application,
+            channelId = "playing_now",
+            content = content,
+            contentIntent = null,
+            actionIntents = emptyMap(),
+            sessionToken = MediaSession(application, "test").sessionToken,
         ).build()
     }
 

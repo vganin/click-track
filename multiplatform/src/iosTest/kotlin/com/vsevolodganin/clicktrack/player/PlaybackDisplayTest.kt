@@ -26,10 +26,10 @@ class PlaybackDisplayTest {
         bpm = 120,
         title = "Metronome",
         caption = "BPM, 4/4",
-        isPaused = false,
-        toggleLabel = "Pause",
+        toggleLabel = "Play or pause",
         url = "clicktrack://metronome",
-        track = null,
+        strip = emptyList(),
+        remainingSeconds = null,
     )
 
     @AfterTest
@@ -39,7 +39,7 @@ class PlaybackDisplayTest {
     fun `given available activity when showing then only the activity is shown`() {
         val activity = FakePlaybackActivity()
 
-        PlaybackDisplay(nowPlaying, activity).show(content, activityState, isMixingWithOthers = true)
+        PlaybackDisplay(nowPlaying, activity).show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
         assertEquals(activityState, activity.shown)
         assertNull(infoCenter.nowPlayingInfo)
@@ -49,7 +49,7 @@ class PlaybackDisplayTest {
     fun `given unavailable activity when showing then only the player is shown`() {
         val activity = FakePlaybackActivity(isAvailable = false)
 
-        PlaybackDisplay(nowPlaying, activity).show(content, activityState, isMixingWithOthers = true)
+        PlaybackDisplay(nowPlaying, activity).show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
         assertNull(activity.shown)
         assertNotNull(infoCenter.nowPlayingInfo)
@@ -59,9 +59,9 @@ class PlaybackDisplayTest {
     fun `given rejected activity when showing again then the player stays and the activity is not retried`() {
         val activity = FakePlaybackActivity(isAccepted = false)
         val display = PlaybackDisplay(nowPlaying, activity)
-        display.show(content, activityState, isMixingWithOthers = true)
+        display.show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
-        display.show(content, activityState, isMixingWithOthers = true)
+        display.show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
         assertEquals(1, activity.showCount)
         assertNotNull(infoCenter.nowPlayingInfo)
@@ -71,44 +71,64 @@ class PlaybackDisplayTest {
     fun `given shown activity when activities get disabled then the player replaces it`() {
         val activity = FakePlaybackActivity()
         val display = PlaybackDisplay(nowPlaying, activity)
-        display.show(content, activityState, isMixingWithOthers = true)
+        display.show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
         activity.onAvailabilityChange(false)
 
-        display.show(content, activityState, isMixingWithOthers = true)
+        display.show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
         assertNull(activity.shown)
         assertNotNull(infoCenter.nowPlayingInfo)
     }
 
     @Test
-    fun `given exclusive audio when showing then only the player is shown`() {
+    fun `given player chosen when showing then only the player is shown`() {
         val activity = FakePlaybackActivity()
 
-        PlaybackDisplay(nowPlaying, activity).show(content, activityState, isMixingWithOthers = false)
+        PlaybackDisplay(nowPlaying, activity).show(content, activityState, PlaybackControls.PLAYER, isMixingWithOthers = false)
 
         assertNull(activity.shown)
         assertNotNull(infoCenter.nowPlayingInfo)
     }
 
     @Test
-    fun `given shown activity when audio becomes exclusive then the player replaces it`() {
+    fun `given both chosen when showing then both are shown`() {
+        val activity = FakePlaybackActivity()
+
+        PlaybackDisplay(nowPlaying, activity).show(content, activityState, PlaybackControls.BOTH, isMixingWithOthers = false)
+
+        assertEquals(activityState, activity.shown)
+        assertNotNull(infoCenter.nowPlayingInfo)
+    }
+
+    @Test
+    fun `given player chosen when audio mixes with others then only the activity is shown`() {
+        val activity = FakePlaybackActivity()
+
+        PlaybackDisplay(nowPlaying, activity).show(content, activityState, PlaybackControls.PLAYER, isMixingWithOthers = true)
+
+        assertEquals(activityState, activity.shown)
+        assertNull(infoCenter.nowPlayingInfo)
+    }
+
+    @Test
+    fun `given shown activity when player gets chosen then the player replaces it`() {
         val activity = FakePlaybackActivity()
         val display = PlaybackDisplay(nowPlaying, activity)
-        display.show(content, activityState, isMixingWithOthers = true)
+        display.show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
-        display.show(content, activityState, isMixingWithOthers = false)
+        display.show(content, activityState, PlaybackControls.PLAYER, isMixingWithOthers = false)
 
         assertNull(activity.shown)
         assertNotNull(infoCenter.nowPlayingInfo)
     }
 
     @Test
-    fun `given shown player when audio starts mixing then the activity replaces it`() {
+    fun `given shown player when activity gets chosen then the activity replaces it`() {
         val activity = FakePlaybackActivity()
         val display = PlaybackDisplay(nowPlaying, activity)
-        display.show(content, activityState, isMixingWithOthers = false)
+        display.show(content, activityState, PlaybackControls.PLAYER, isMixingWithOthers = false)
 
-        display.show(content, activityState, isMixingWithOthers = true)
+        display.show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
         assertEquals(activityState, activity.shown)
         assertNull(infoCenter.nowPlayingInfo)
@@ -118,7 +138,7 @@ class PlaybackDisplayTest {
     fun `given shown activity when hiding then nothing is shown`() {
         val activity = FakePlaybackActivity()
         val display = PlaybackDisplay(nowPlaying, activity)
-        display.show(content, activityState, isMixingWithOthers = true)
+        display.show(content, activityState, PlaybackControls.NOTIFICATION, isMixingWithOthers = false)
 
         display.hide()
 

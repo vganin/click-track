@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.settings
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
+import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
@@ -60,6 +61,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
                 theme = Theme.SYSTEM,
                 ignoreAudioFocus = false,
                 language = AppLanguage.SYSTEM,
+                playbackControls = PlaybackControls.NOTIFICATION,
                 showCrashSimulationButtons = buildConfig.isDebug,
             ),
             value,
@@ -103,6 +105,16 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
 
         viewModel.state.awaitValue { it.ignoreAudioFocus }
         assertEquals(true, preferences.ignoreAudioFocus.value)
+    }
+
+    @Test
+    fun `given settings when playback controls are changed then they are stored and shown`() = runTest {
+        val controls = PlaybackControls.PLAYER
+
+        viewModel.onPlaybackControlsChange(controls)
+
+        viewModel.state.awaitValue { it.playbackControls == PlaybackControls.PLAYER }
+        assertEquals(PlaybackControls.PLAYER, preferences.playbackControls.value)
     }
 
     @Test

@@ -126,6 +126,7 @@
     <string name="general_ok">OK</string>
     <string name="general_pause">Pause</string>
     <string name="general_play">Play</string>
+    <string name="general_play_pause">Play or pause</string>
     <string name="general_save">Save</string>
     <string name="general_stop">Stop</string>
     <string name="general_type_number">Type a number</string>
@@ -148,6 +149,7 @@
     <string name="metronome_subdivision">Subdivision</string>
     <string name="metronome_tempo_wheel">Tempo</string>
     <string name="metronome_time_signature">Time signature</string>
+    <string name="now_playing_click_track_summary">%1$s, %2$s BPM</string>
     <string name="now_playing_cue">%1$s, %2$d BPM</string>
     <string name="now_playing_metronome">%1$d BPM, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d against %2$d</string>
@@ -199,7 +201,15 @@
     <string name="settings_language_system">System</string>
     <string name="settings_language_system_english">English</string>
     <string name="settings_language_system_russian">Русский</string>
+    <string name="settings_lock_screen_controls">Lock Screen controls</string>
+    <string name="settings_lock_screen_controls_description">The Live Activity doesn’t show the current cue and may not change when another app pauses playback. Headphone buttons need the player. With “Play with other audio” on, only the Live Activity is available.</string>
+    <string name="settings_lock_screen_controls_live_activity">Live Activity</string>
+    <string name="settings_lock_screen_controls_player">Player</string>
     <string name="settings_playback">Playback</string>
+    <string name="settings_playback_controls">Playback controls</string>
+    <string name="settings_playback_controls_both">Both</string>
+    <string name="settings_playback_controls_notification">Notification</string>
+    <string name="settings_playback_controls_system_player">System player</string>
     <string name="settings_screen_title">Settings</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_auto">Auto</string>

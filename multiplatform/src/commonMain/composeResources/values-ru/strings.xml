@@ -145,6 +145,7 @@
     <string name="general_ok">ОК</string>
     <string name="general_pause">Пауза</string>
     <string name="general_play">Играть</string>
+    <string name="general_play_pause">Играть или приостановить</string>
     <string name="general_save">Сохранить</string>
     <string name="general_stop">Остановить</string>
     <string name="general_type_number">Ввести число</string>
@@ -167,6 +168,7 @@
     <string name="metronome_subdivision">Дробление</string>
     <string name="metronome_tempo_wheel">Темп</string>
     <string name="metronome_time_signature">Размер</string>
+    <string name="now_playing_click_track_summary">%1$s, %2$s уд/мин</string>
     <string name="now_playing_cue">%1$s, %2$d уд/мин</string>
     <string name="now_playing_metronome">%1$d уд/мин, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d на %2$d</string>
@@ -220,7 +222,15 @@
     <string name="settings_language_system">Системный</string>
     <string name="settings_language_system_english">English</string>
     <string name="settings_language_system_russian">Русский</string>
+    <string name="settings_lock_screen_controls">Управление на экране блокировки</string>
+    <string name="settings_lock_screen_controls_description">Live Activity не показывает текущую часть и может не измениться, когда другое приложение приостановит воспроизведение. Кнопки на наушниках работают только с плеером. Если включено «Воспроизводить вместе с другим аудио», доступна только Live Activity.</string>
+    <string name="settings_lock_screen_controls_live_activity">Live Activity</string>
+    <string name="settings_lock_screen_controls_player">Плеер</string>
     <string name="settings_playback">Воспроизведение</string>
+    <string name="settings_playback_controls">Управление воспроизведением</string>
+    <string name="settings_playback_controls_both">Оба</string>
+    <string name="settings_playback_controls_notification">Уведомление</string>
+    <string name="settings_playback_controls_system_player">Плеер</string>
     <string name="settings_screen_title">Настройки</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_auto">Авто</string>

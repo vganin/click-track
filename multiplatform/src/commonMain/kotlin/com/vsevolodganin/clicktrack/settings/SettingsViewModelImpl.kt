@@ -6,6 +6,8 @@ import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
+import com.vsevolodganin.clicktrack.player.PlaybackControls
+import com.vsevolodganin.clicktrack.player.orAvailable
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -43,11 +45,13 @@ class SettingsViewModelImpl(
         userPreferences.theme.flow,
         userPreferences.ignoreAudioFocus.flow,
         languageStore.appLanguage,
-    ) { theme, ignoreAudioFocus, language ->
+        userPreferences.playbackControls.flow,
+    ) { theme, ignoreAudioFocus, language, playbackControls ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
             language = language,
+            playbackControls = playbackControls.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         )
     }.stateIn(
@@ -57,6 +61,7 @@ class SettingsViewModelImpl(
             theme = userPreferences.theme.value,
             ignoreAudioFocus = userPreferences.ignoreAudioFocus.value,
             language = languageStore.appLanguage.value,
+            playbackControls = userPreferences.playbackControls.value.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         ),
     )
@@ -73,6 +78,10 @@ class SettingsViewModelImpl(
 
     override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) {
         userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
+    }
+
+    override fun onPlaybackControlsChange(playbackControls: PlaybackControls) {
+        userPreferences.playbackControls.value = playbackControls
     }
 
     override fun onKotlinExceptionClick() {

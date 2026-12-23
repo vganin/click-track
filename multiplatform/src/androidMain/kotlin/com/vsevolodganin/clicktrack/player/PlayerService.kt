@@ -132,13 +132,15 @@ class PlayerService : Service() {
         MediaSessionPlayer(
             looper = mainLooper,
             onPlayWhenReadyChange = { playWhenReady -> state.update { it?.copy(isPaused = !playWhenReady) } },
+            onPreviousCue = ::seekToPreviousCue,
+            onNextCue = ::seekToNextCue,
             onStop = { state.value = null },
         )
     }
 
     private var mediaSession: MediaSession? = null
 
-    private var isNotificationDisplayed = false
+    private var foregroundNotificationId: Int? = null
 
     private val pendingIntentFlags by lazy(LazyThreadSafetyMode.NONE) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -203,6 +205,7 @@ class PlayerService : Service() {
             .create()
             .inject(this)
 
+        notificationManager.cancel(R.id.notification_player)
         initializePlayer()
 
         latencyTracker.start()
@@ -210,6 +213,7 @@ class PlayerService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        notificationManager.cancel(R.id.notification_player)
         releaseMediaSession()
         mediaSessionPlayer.release()
         disposePlayer()
@@ -229,8 +233,8 @@ class PlayerService : Service() {
             ACTION_STOP -> state.value = null
             ACTION_PAUSE -> state.update { it?.copy(isPaused = true) }
             ACTION_RESUME -> state.update { it?.copy(isPaused = false) }
-            ACTION_PREVIOUS_CUE -> seekToCue { it.previousCueIndex() }
-            ACTION_NEXT_CUE -> seekToCue { nextCueIndex(it.index) }
+            ACTION_PREVIOUS_CUE -> seekToPreviousCue()
+            ACTION_NEXT_CUE -> seekToNextCue()
             ACTION_SLOWER -> changeTempo(-PLAYING_NOW_TEMPO_STEP)
             ACTION_FASTER -> changeTempo(PLAYING_NOW_TEMPO_STEP)
             else -> {
@@ -253,6 +257,10 @@ class PlayerService : Service() {
     }
 
     private fun disposePlayer() = scope.cancel()
+
+    private fun seekToPreviousCue() = seekToCue { it.previousCueIndex() }
+
+    private fun seekToNextCue() = seekToCue { nextCueIndex(it.index) }
 
     private fun seekToCue(selectCue: ClickTrack.(CuePosition) -> Int?) {
         val id = state.value?.id as? ClickTrackId ?: return
@@ -299,7 +307,8 @@ class PlayerService : Service() {
     }
 
     private suspend fun foregroundComponent() {
-        state.collectLatest { args ->
+        val controlsFlow = userPreferences.playbackControls.flow.map { it.orAvailable() }
+        state.combine(controlsFlow, ::Pair).collectLatest { (args, controls) ->
             val id = args?.id
             val tapIntent = when (id) {
                 null -> null
@@ -311,7 +320,7 @@ class PlayerService : Service() {
             } else {
                 notificationContent(id, args.isPaused)
                     .distinctUntilChanged()
-                    .collectLatest { content -> startForeground(content, tapIntent) }
+                    .collectLatest { content -> startForeground(content, tapIntent, controls) }
             }
         }
     }
@@ -364,7 +373,7 @@ class PlayerService : Service() {
         }
     }
 
-    private suspend fun startForeground(content: PlayingNowNotificationContent, tapIntent: Intent) {
+    private suspend fun startForeground(content: PlayingNowNotificationContent, tapIntent: Intent, controls: PlaybackControls) {
         val launchAppIntent = PendingIntent.getActivity(this, 0, tapIntent, pendingIntentFlags)
 
         mediaSessionPlayer.setContent(
@@ -372,34 +381,62 @@ class PlayerService : Service() {
                 title = content.title,
                 subtitle = content.text,
                 isPaused = content.isPaused,
+                canChangeCue = controls.showsPlayer && content.track != null,
             ),
         )
-        obtainMediaSession(sessionActivity = launchAppIntent)
+        val session = obtainMediaSession(sessionActivity = launchAppIntent)
 
-        val notificationBuilder = playingNowNotificationBuilder(
-            context = this,
-            channelId = notificationChannels.playingNow,
-            content = content,
-            contentIntent = launchAppIntent,
-            actionIntents = controlIntents,
-        )
-
-        if (isNotificationDisplayed) {
-            val notification = notificationBuilder
-                .build()
-                .apply { flags = flags or Notification.FLAG_FOREGROUND_SERVICE }
-            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-                notificationManager.notify(R.id.notification_playing_now, notification)
-            }
+        val playerNotification = if (controls.showsPlayer) {
+            playerNotificationBuilder(
+                context = this,
+                channelId = notificationChannels.playingNow,
+                content = content,
+                contentIntent = launchAppIntent,
+                actionIntents = controlIntents,
+                sessionToken = session.platformToken,
+            ).build()
         } else {
-            startForeground(R.id.notification_playing_now, notificationBuilder.build())
-            isNotificationDisplayed = true
+            null
+        }
+
+        if (controls.showsNotification) {
+            val notification = playingNowNotificationBuilder(
+                context = this,
+                channelId = notificationChannels.playingNow,
+                content = content,
+                contentIntent = launchAppIntent,
+                actionIntents = controlIntents,
+            ).build()
+            showForegroundNotification(R.id.notification_playing_now, notification)
+            if (playerNotification != null) {
+                showNotification(R.id.notification_player, playerNotification)
+            } else {
+                notificationManager.cancel(R.id.notification_player)
+            }
+        } else if (playerNotification != null) {
+            showForegroundNotification(R.id.notification_player, playerNotification)
+        }
+    }
+
+    private fun showForegroundNotification(id: Int, notification: Notification) {
+        if (foregroundNotificationId == id) {
+            showNotification(id, notification.apply { flags = flags or Notification.FLAG_FOREGROUND_SERVICE })
+        } else {
+            startForeground(id, notification)
+            foregroundNotificationId = id
+        }
+    }
+
+    private fun showNotification(id: Int, notification: Notification) {
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            notificationManager.notify(id, notification)
         }
     }
 
     private fun stopForeground() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        isNotificationDisplayed = false
+        foregroundNotificationId = null
+        notificationManager.cancel(R.id.notification_player)
         releaseMediaSession()
         mediaSessionPlayer.setContent(null)
     }
