@@ -29,7 +29,8 @@ class ExportNotifications(
     private val intentFactory: IntentFactory,
 ) {
     fun inProgress(clickTrack: ClickTrackWithDatabaseId, progressPercent: Int, cancelIntent: PendingIntent): Notification {
-        return builder()
+        return builder(notificationChannels.export)
+            .setOnlyAlertOnce(true)
             .setContentTitle(application.getString(R.string.export_notification_in_progress, clickTrack.value.name))
             .setContentText(
                 application.getString(R.string.export_notification_in_progress_text, clickTrack.value.durationInTime.toClockString()),
@@ -50,7 +51,7 @@ class ExportNotifications(
         val playIntent = playIntent(audioUri)
         val duration = clickTrack.value.durationInTime.toClockString()
 
-        return builder()
+        return resultBuilder()
             .setContentTitle(application.getString(R.string.export_notification_finished, clickTrack.value.name))
             .setContentText(application.getString(R.string.export_notification_finished_text, duration, folder))
             .setAutoCancel(true)
@@ -68,7 +69,7 @@ class ExportNotifications(
             },
         )
 
-        return builder()
+        return resultBuilder()
             .setContentTitle(application.getString(R.string.export_notification_failed, clickTrack.value.name))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -78,11 +79,16 @@ class ExportNotifications(
             .build()
     }
 
-    private fun builder(): NotificationCompat.Builder {
-        return NotificationCompat.Builder(application, notificationChannels.export)
+    private fun resultBuilder(): NotificationCompat.Builder {
+        return builder(notificationChannels.exportResult)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVibrate(longArrayOf(0))
+    }
+
+    private fun builder(channelId: String): NotificationCompat.Builder {
+        return NotificationCompat.Builder(application, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ResourcesCompat.getColor(application.resources, R.color.blood_red, null))
-            .setOnlyAlertOnce(true)
     }
 
     private fun openExportIntent(id: ClickTrackId.Database): PendingIntent {

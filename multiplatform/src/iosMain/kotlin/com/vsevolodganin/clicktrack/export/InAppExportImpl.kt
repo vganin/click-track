@@ -91,7 +91,6 @@ class InAppExportImpl(
     }
 
     override fun openSheet(id: ClickTrackId.Database) {
-        notifications.remove(id)
         openedSheet.value = id
         savedFile(id)
     }
@@ -121,6 +120,7 @@ class InAppExportImpl(
         if (savedExports.exists(file)) return file
 
         files -= id
+        notifications.remove(id)
         val clickTrack = states.value[id]?.clickTrack ?: return null
         val state = ExportState.Missing(clickTrack)
         states.update { it + (id to state) }
@@ -185,9 +185,9 @@ class InAppExportImpl(
     )
 
     private suspend fun announce(id: ClickTrackId.Database, state: ExportState) {
-        when {
-            presenter.isAppInBackground -> notifications.show(id, state)
-            openedSheet.value != id -> messageChannel.send(ExportMessage.Result(id, state))
+        if (!presenter.isAppInBackground && openedSheet.value != id) messageChannel.send(ExportMessage.Result(id, state))
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            presenter.keepAppRunning { notifications.show(id, state) }
         }
     }
 

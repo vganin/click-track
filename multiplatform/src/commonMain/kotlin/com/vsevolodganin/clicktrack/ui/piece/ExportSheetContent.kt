@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +52,7 @@ import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.export.exportFinishedHint
 import com.vsevolodganin.clicktrack.export.exportTexts
-import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
@@ -62,19 +61,17 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun ExportSheetContent(inAppExport: InAppExport, clickTrack: ClickTrackWithDatabaseId, onDismiss: () -> Unit) {
-    val states by inAppExport.states.collectAsState()
-
+fun ExportSheetContent(state: ExportState, inAppExport: InAppExport, id: ClickTrackId.Database, onDismiss: () -> Unit) {
     ExportSheetContent(
-        state = states[clickTrack.id] ?: ExportState.InProgress(clickTrack.value, progress = 0f),
+        state = state,
         onCancel = {
-            inAppExport.cancel(clickTrack.id)
+            inAppExport.cancel(id)
             onDismiss()
         },
-        onListenToggle = { inAppExport.toggleListening(clickTrack.id) },
+        onListenToggle = { inAppExport.toggleListening(id) },
         onShowInFiles = inAppExport::showInFiles,
-        onShare = { inAppExport.share(clickTrack.id) },
-        onRetry = { inAppExport.start(clickTrack.id) },
+        onShare = { inAppExport.share(id) },
+        onRetry = { inAppExport.start(id) },
         onDismiss = onDismiss,
     )
 }

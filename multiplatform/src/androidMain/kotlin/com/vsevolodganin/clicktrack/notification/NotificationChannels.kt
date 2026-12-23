@@ -17,11 +17,17 @@ class NotificationChannels(
 ) {
     val playingNow = "playing_now"
     val export = "export"
+    val exportResult = "export_result"
 
     init {
         createChannel(
             id = export,
             nameRes = R.string.notification_channel_export,
+        )
+        createChannel(
+            id = exportResult,
+            nameRes = R.string.notification_channel_export_result,
+            importance = NotificationManagerCompat.IMPORTANCE_HIGH,
         )
         createChannel(
             id = playingNow,

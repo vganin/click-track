@@ -128,5 +128,19 @@ class ExportNotificationsTest : PlatformTest() {
         assertEquals(ExportRetryReceiver::class.java.name, retryIntent.component?.className)
     }
 
+    @Test
+    fun `given export when building notifications then only its result goes to the channel that pops up`() {
+        val clickTrack = clickTrack(1)
+
+        val progress = notifications.inProgress(clickTrack, progressPercent = 42, cancelIntent)
+        val results = listOf(
+            notifications.finished(clickTrack, audioUri, folder = "Music"),
+            notifications.failed(clickTrack, ExportFailureReason.UNKNOWN),
+        )
+
+        assertEquals("export", progress.channelId)
+        assertEquals(listOf("export_result", "export_result"), results.map { it.channelId })
+    }
+
     private fun Notification.text(key: String): String = extras.getCharSequence(key).toString()
 }

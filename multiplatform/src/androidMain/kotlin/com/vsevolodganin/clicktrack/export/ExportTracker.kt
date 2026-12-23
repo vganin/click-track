@@ -43,14 +43,12 @@ class ExportTracker {
     }
 
     @Synchronized
-    fun finish(id: ClickTrackId.Database, workId: UUID, result: ExportState, file: Uri?): Boolean {
-        if (runningWork[id] != workId) return false
+    fun finish(id: ClickTrackId.Database, workId: UUID, result: ExportState, file: Uri?) {
+        if (runningWork[id] != workId) return
         runningWork -= id
         if (file != null) files[id] = file
         states.update { it + (id to result) }
-        if (!isAppVisible) return false
-        announce(id, result)
-        return true
+        if (isAppVisible) announce(id, result)
     }
 
     @Synchronized

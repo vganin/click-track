@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -99,6 +100,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
 import clicktrack.multiplatform.generated.resources.play_click_track_next_in_bars
 import clicktrack.multiplatform.generated.resources.play_click_track_position
 import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
+import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
@@ -129,6 +131,7 @@ import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
+import com.vsevolodganin.clicktrack.utils.compose.sheetContentTransform
 import com.vsevolodganin.clicktrack.utils.time.toClockString
 import kotlin.math.abs
 import kotlin.time.Duration
@@ -604,22 +607,22 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
         },
     )
 
-    if (isMoreSheetOpened || isExportSheetOpened) {
-        MoreSheet(
-            viewModel = viewModel,
-            clickTrack = state.clickTrack,
-            isExporting = isExportSheetOpened,
-            onExport = {
-                viewModel.onExportClick()
-                isMoreSheetOpened = false
-            },
-            onDismiss = {
-                isMoreSheetOpened = false
-                viewModel.inAppExport.closeSheet()
-            },
-            onDelete = { isConfirmingDeletion = true },
-        )
+    LaunchedEffect(isExportSheetOpened) {
+        if (isExportSheetOpened) isMoreSheetOpened = false
     }
+
+    MoreSheet(
+        isOpened = isMoreSheetOpened || isExportSheetOpened,
+        viewModel = viewModel,
+        clickTrack = state.clickTrack,
+        isExporting = isExportSheetOpened,
+        onExport = viewModel::onExportClick,
+        onDismiss = {
+            isMoreSheetOpened = false
+            viewModel.inAppExport.closeSheet()
+        },
+        onDelete = { isConfirmingDeletion = true },
+    )
 
     if (isConfirmingDeletion) {
         DeleteConfirmationDialog(
@@ -633,6 +636,7 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreSheet(
+    isOpened: Boolean,
     viewModel: PlayClickTrackViewModel,
     clickTrack: ClickTrackWithDatabaseId,
     isExporting: Boolean,
@@ -645,35 +649,77 @@ private fun MoreSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
 
+    var isShown by remember { mutableStateOf(isOpened) }
+
+    LaunchedEffect(isOpened) {
+        if (isOpened) {
+            isShown = true
+            sheetState.expand()
+        } else {
+            try {
+                sheetState.hide()
+            } finally {
+                isShown = false
+            }
+        }
+    }
+
+    if (!isOpened && !isShown) return
+
+    val exports by viewModel.inAppExport.states.collectAsState()
+    var shownExport by remember { mutableStateOf<ExportState?>(null) }
+    if (isOpened) {
+        shownExport = when {
+            isExporting -> exports[clickTrack.id] ?: shownExport ?: ExportState.InProgress(clickTrack.value, progress = 0f)
+            else -> null
+        }
+    }
+
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
+        AnimatedContent(
+            targetState = shownExport,
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (isExporting) {
-                ExportSheetContent(inAppExport = viewModel.inAppExport, clickTrack = clickTrack, onDismiss = onDismiss)
-                return@Column
+            transitionSpec = { sheetContentTransform() },
+            contentKey = { export -> export?.let { it::class } },
+        ) { export ->
+            if (export == null) {
+                MoreOptions(
+                    onExport = onExport,
+                    onDelete = {
+                        onDismiss()
+                        onDelete()
+                    },
+                )
+            } else {
+                ExportSheetContent(
+                    state = export,
+                    inAppExport = viewModel.inAppExport,
+                    id = clickTrack.id,
+                    onDismiss = onDismiss,
+                )
             }
-
-            OptionRow(
-                icon = Icons.Default.FileUpload,
-                title = stringResource(Res.string.play_click_track_export_to_audio_file),
-                description = stringResource(Res.string.play_click_track_export_to_audio_file_description),
-                onClick = onExport,
-            )
-            OptionRow(
-                icon = Icons.Default.Delete,
-                title = stringResource(Res.string.play_click_track_delete),
-                description = stringResource(Res.string.play_click_track_delete_description),
-                onClick = {
-                    onDismiss()
-                    onDelete()
-                },
-            )
         }
+    }
+}
+
+@Composable
+private fun MoreOptions(onExport: () -> Unit, onDelete: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OptionRow(
+            icon = Icons.Default.FileUpload,
+            title = stringResource(Res.string.play_click_track_export_to_audio_file),
+            description = stringResource(Res.string.play_click_track_export_to_audio_file_description),
+            onClick = onExport,
+        )
+        OptionRow(
+            icon = Icons.Default.Delete,
+            title = stringResource(Res.string.play_click_track_delete),
+            description = stringResource(Res.string.play_click_track_delete_description),
+            onClick = onDelete,
+        )
     }
 }
 

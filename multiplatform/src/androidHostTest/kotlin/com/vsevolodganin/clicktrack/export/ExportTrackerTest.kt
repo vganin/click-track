@@ -6,7 +6,6 @@ import com.vsevolodganin.clicktrack.model.ClickTrackId
 import io.mockk.mockk
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -27,9 +26,8 @@ class ExportTrackerTest {
         tracker.isAppVisible = true
         tracker.start(id, workId, clickTrack)
 
-        val isAnnounced = tracker.finish(id, workId, finished, file)
+        tracker.finish(id, workId, finished, file)
 
-        assertTrue(isAnnounced)
         assertEquals(ExportMessage.Result(id, finished), tracker.messages.first())
         assertEquals(file, tracker.file(id))
     }
@@ -40,20 +38,18 @@ class ExportTrackerTest {
         tracker.start(id, workId, clickTrack)
         tracker.openedSheet.value = id
 
-        val isAnnounced = tracker.finish(id, workId, finished, file)
+        tracker.finish(id, workId, finished, file)
 
-        assertTrue(isAnnounced)
         assertEquals(finished, tracker.states.value[id])
         assertNull(withTimeoutOrNull(100) { tracker.messages.first() })
     }
 
     @Test
-    fun `given app in background when export finishes then it is left to the notification`() = runTest {
+    fun `given app in background when export finishes then no message is sent`() = runTest {
         tracker.start(id, workId, clickTrack)
 
-        val isAnnounced = tracker.finish(id, workId, finished, file)
+        tracker.finish(id, workId, finished, file)
 
-        assertFalse(isAnnounced)
         assertEquals(finished, tracker.states.value[id])
         assertNull(withTimeoutOrNull(100) { tracker.messages.first() })
     }

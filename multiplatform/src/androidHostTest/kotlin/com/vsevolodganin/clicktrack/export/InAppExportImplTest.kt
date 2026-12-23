@@ -9,6 +9,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
 import com.vsevolodganin.clicktrack.common.MediaStoreAccess
 import com.vsevolodganin.clicktrack.model.ClickTrack
@@ -42,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -182,7 +184,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given deleted file when sharing it then it is reported as missing`() = runTest {
+    fun `given deleted file when sharing it then it is reported as missing and its notification is removed`() = runTest {
         finishExport()
         export.messages.first()
         every { mediaStoreAccess.hasAudioFile(file) } returns false
@@ -190,11 +192,12 @@ class InAppExportImplTest : MainDispatcherTest() {
         export.share(id)
 
         assertIs<ExportState.Missing>(assertIs<ExportMessage.Result>(export.messages.first()).state)
+        verify(timeout = 1000) { notificationManager.cancel(id.value.toString(), R.id.notification_export_result) }
         assertNull(shadowOf(activity).nextStartedActivity)
     }
 
     @Test
-    fun `given finished export when listening then playback is paused until listening is toggled again`() = runTest {
+    fun `given finished export when listening then playback is paused until listening is toggled again`() = runBlocking {
         finishExport()
 
         export.toggleListening(id)
@@ -206,7 +209,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given listening when the app goes to the background then listening stops`() = runTest {
+    fun `given listening when the app goes to the background then listening stops`() = runBlocking {
         finishExport()
         export.toggleListening(id)
         awaitListening(true)
@@ -218,17 +221,14 @@ class InAppExportImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given sheet of an export finished in the background when returning then its notification is removed`() {
-        tracker.openedSheet.value = id
+    fun `given finished export with its sheet open when returning to the app then its notification stays`() {
+        finishExport()
+        export.openSheet(id)
+        componentContext.lifecycle.stop()
 
-        TestComponentContext().let { returned ->
-            InAppExportImpl(
-                activity, returned.context, tracker, repository, workManager, notificationManager,
-                permissionsHelper, mediaStoreAccess, exportsFolder, previewPlayer, player,
-            )
-        }
+        componentContext.lifecycle.resume()
 
-        verify { notificationManager.cancel(id.value.toString(), R.id.notification_export_result) }
+        verify(exactly = 0) { notificationManager.cancel(any(), any()) }
         assertTrue(tracker.isAppVisible)
     }
 

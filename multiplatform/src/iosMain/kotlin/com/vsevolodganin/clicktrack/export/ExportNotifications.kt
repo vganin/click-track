@@ -15,11 +15,14 @@ import com.vsevolodganin.clicktrack.utils.time.toClockString
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CompletableDeferred
 import org.jetbrains.compose.resources.getString
 import platform.UserNotifications.UNAuthorizationOptionAlert
-import platform.UserNotifications.UNAuthorizationOptionProvisional
-import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotification
+import platform.UserNotifications.UNNotificationPresentationOptionBanner
+import platform.UserNotifications.UNNotificationPresentationOptionList
+import platform.UserNotifications.UNNotificationPresentationOptions
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationResponse
 import platform.UserNotifications.UNUserNotificationCenter
@@ -44,14 +47,16 @@ class ExportNotificationsImpl(
 
     private val delegate = Delegate(appLinks)
 
-    fun handleTaps() {
+    private var authorization: CompletableDeferred<Unit>? = null
+
+    fun setUp() {
         center.delegate = delegate
     }
 
     override fun requestAuthorization() {
-        center.requestAuthorizationWithOptions(
-            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionProvisional,
-        ) { _, _ -> }
+        val answer = CompletableDeferred<Unit>()
+        authorization = answer
+        center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert) { _, _ -> answer.complete(Unit) }
     }
 
     override suspend fun show(id: ClickTrackId.Database, state: ExportState) {
@@ -77,6 +82,7 @@ class ExportNotificationsImpl(
         content.setBody(body)
         val link = AppLink.Export(id, (state as? ExportState.Finished)?.fileName)
         content.setUserInfo(mapOf(LINK_KEY to link.toUrl()))
+        authorization?.await()
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(identifier(id), content, trigger = null), null)
     }
 
@@ -87,6 +93,14 @@ class ExportNotificationsImpl(
     private fun identifier(id: ClickTrackId.Database) = "export/${id.value}"
 
     private class Delegate(private val appLinks: AppLinks) : NSObject(), UNUserNotificationCenterDelegateProtocol {
+        override fun userNotificationCenter(
+            center: UNUserNotificationCenter,
+            willPresentNotification: UNNotification,
+            withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
+        ) {
+            withCompletionHandler(UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList)
+        }
+
         override fun userNotificationCenter(
             center: UNUserNotificationCenter,
             didReceiveNotificationResponse: UNNotificationResponse,

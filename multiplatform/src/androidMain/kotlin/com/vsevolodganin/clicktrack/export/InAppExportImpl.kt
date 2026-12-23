@@ -50,10 +50,7 @@ class InAppExportImpl(
 
     init {
         lifecycleOwner.lifecycle.apply {
-            doOnStart {
-                tracker.isAppVisible = true
-                openedSheet.value?.let(notificationManager::cancelExportResult)
-            }
+            doOnStart { tracker.isAppVisible = true }
             doOnStop {
                 tracker.isAppVisible = false
                 listening.stop()
@@ -88,7 +85,6 @@ class InAppExportImpl(
     }
 
     override fun openSheet(id: ClickTrackId.Database) {
-        notificationManager.cancelExportResult(id)
         openedSheet.value = id
         scope.launch { savedFile(id) }
     }
@@ -127,6 +123,7 @@ class InAppExportImpl(
         val file = tracker.file(id) ?: return null
         if (withContext(Dispatchers.IO) { mediaStoreAccess.hasAudioFile(file) }) return file
         tracker.reportMissing(id, file)
+        notificationManager.cancelExportResult(id)
         return null
     }
 

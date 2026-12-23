@@ -118,17 +118,15 @@ class ExportWorker(private val appContext: Context, workerParams: WorkerParamete
             fileSize = Formatter.formatShortFileSize(appContext, export.bytes),
             isListening = false,
         )
-        if (!exportTracker.finish(clickTrack.id, id, state, export.uri)) {
-            notifyResult(clickTrack.id, exportNotifications.finished(clickTrack, export.uri, audioFolder))
-        }
+        exportTracker.finish(clickTrack.id, id, state, export.uri)
+        notifyResult(clickTrack.id, exportNotifications.finished(clickTrack, export.uri, audioFolder))
         return Result.success()
     }
 
     private fun reportFailed(clickTrack: ClickTrackWithDatabaseId): Result {
         val reason = ExportFailureReason.of(clickTrack.value.durationInTime, appContext.cacheDir.usableSpace)
-        if (!exportTracker.finish(clickTrack.id, id, ExportState.Failed(clickTrack.value, reason), file = null)) {
-            notifyResult(clickTrack.id, exportNotifications.failed(clickTrack, reason))
-        }
+        exportTracker.finish(clickTrack.id, id, ExportState.Failed(clickTrack.value, reason), file = null)
+        notifyResult(clickTrack.id, exportNotifications.failed(clickTrack, reason))
         return Result.failure()
     }
 

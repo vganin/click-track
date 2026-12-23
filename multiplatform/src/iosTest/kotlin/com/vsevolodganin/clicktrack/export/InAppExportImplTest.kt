@@ -37,6 +37,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
@@ -137,7 +138,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given closed sheet when export finishes in the app then a message is sent`() = runTest {
+    fun `given closed sheet when export finishes in the app then a message is sent and a notification is shown`() = runTest {
         val id = insertTrack()
 
         export.start(id)
@@ -145,7 +146,7 @@ class InAppExportImplTest : MainDispatcherTest() {
         val message = assertIs<ExportMessage.Result>(export.messages.first())
         assertEquals(id, message.id)
         assertIs<ExportState.Finished>(message.state)
-        assertNull(notified.value)
+        assertEquals(message.state, notified.awaitValue { it != null })
         assertEquals(listOf(true), backgroundTask.results.awaitValue { it.isNotEmpty() })
     }
 
@@ -157,6 +158,18 @@ class InAppExportImplTest : MainDispatcherTest() {
         export.start(id)
 
         assertIs<ExportState.Finished>(notified.awaitValue { it != null })
+        assertNull(withTimeoutOrNull(100) { export.messages.first() })
+    }
+
+    @Test
+    fun `given open sheet when export finishes then a notification is shown without a message`() = runTest {
+        val id = insertTrack()
+        export.openSheet(id)
+
+        export.start(id)
+
+        assertIs<ExportState.Finished>(notified.awaitValue { it != null })
+        assertNull(withTimeoutOrNull(100) { export.messages.first() })
     }
 
     @Test
