@@ -129,10 +129,16 @@ class PlayerServiceAccessImpl(
                 if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, progressOf(item.id))
             }
             .combine(isSessionActive) { content, isSessionActive -> content.takeIf { isSessionActive } }
+            .combine(userPreferences.ignoreAudioFocus.flow, ::Pair)
             .combine(playbackDisplay.isActivityAvailable, ::Pair)
             .distinctUntilChanged()
-            .collectLatest { (content, _) ->
-                if (content != null) playbackDisplay.show(content, content.toActivityState()) else playbackDisplay.hide()
+            .collectLatest { (contentAndMixing, _) ->
+                val (content, isMixingWithOthers) = contentAndMixing
+                if (content != null) {
+                    playbackDisplay.show(content, content.toActivityState(), isMixingWithOthers)
+                } else {
+                    playbackDisplay.hide()
+                }
             }
     }
 
