@@ -12,11 +12,14 @@ data class SoundLibraryState(
 @Serializable
 sealed interface SelectableClickSoundsItem {
     val id: ClickSoundsId
+    val isPlaying: Boolean
+    val selected: Boolean
 
     @Serializable
     data class Builtin(
         val data: BuiltinClickSounds,
-        val selected: Boolean,
+        override val isPlaying: Boolean,
+        override val selected: Boolean,
     ) : SelectableClickSoundsItem {
         override val id: ClickSoundsId get() = ClickSoundsId.Builtin(data)
     }
@@ -24,10 +27,18 @@ sealed interface SelectableClickSoundsItem {
     @Serializable
     data class UserDefined(
         override val id: ClickSoundsId.Database,
-        val strongBeatValue: String,
-        val weakBeatValue: String,
-        val hasError: Boolean,
-        val isPlaying: Boolean,
-        val selected: Boolean,
-    ) : SelectableClickSoundsItem
+        val strongBeat: SoundFile?,
+        val weakBeat: SoundFile?,
+        override val isPlaying: Boolean,
+        override val selected: Boolean,
+    ) : SelectableClickSoundsItem {
+        val canPlay: Boolean get() = listOfNotNull(strongBeat, weakBeat).any { !it.hasError }
+        val hasError: Boolean get() = listOfNotNull(strongBeat, weakBeat).any { it.hasError }
+    }
 }
+
+@Serializable
+data class SoundFile(
+    val name: String?,
+    val hasError: Boolean,
+)

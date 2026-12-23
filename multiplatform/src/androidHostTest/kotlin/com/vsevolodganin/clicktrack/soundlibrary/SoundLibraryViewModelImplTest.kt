@@ -67,7 +67,14 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
         val state = viewModel.state.awaitValue { it != null }!!
 
         assertEquals(
-            BuiltinClickSounds.entries.map { SelectableClickSoundsItem.Builtin(it, selected = it == BuiltinClickSounds.BEEP) },
+            BuiltinClickSounds.entries.map {
+                SelectableClickSoundsItem.Builtin(
+                    it,
+                    isPlaying = false,
+                    selected =
+                        it == BuiltinClickSounds.BEEP,
+                )
+            },
             state.items,
         )
     }
@@ -79,19 +86,27 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
         val item = viewModel().awaitUserItem()
 
         assertEquals(
-            SelectableClickSoundsItem.UserDefined(userId, "Named sound", "", hasError = false, isPlaying = false, selected = false),
+            SelectableClickSoundsItem.UserDefined(
+                id = userId,
+                strongBeat = SoundFile("Named sound", hasError = false),
+                weakBeat = null,
+                isPlaying = false,
+                selected = false,
+            ),
             item,
         )
     }
 
     @Test
-    fun `given user sounds with inaccessible source when creating view model then error and raw uri are shown`() = runTest {
-        repository.insert(ClickSounds(null, ClickSoundSource("broken")))
+    fun `given user sounds with inaccessible source when creating view model then only that source has an error and no name`() = runTest {
+        repository.insert(ClickSounds(ClickSoundSource("named"), ClickSoundSource("broken")))
 
         val item = viewModel().awaitUserItem()
 
+        assertEquals(SoundFile("Named sound", hasError = false), item.strongBeat)
+        assertEquals(SoundFile(null, hasError = true), item.weakBeat)
         assertEquals(true, item.hasError)
-        assertEquals("broken", item.weakBeatValue)
+        assertEquals(true, item.canPlay)
     }
 
     @Test
@@ -119,7 +134,9 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onAddNewClick()
 
-        assertEquals("", viewModel.awaitUserItem().strongBeatValue)
+        val item = viewModel.awaitUserItem()
+        assertEquals(listOf(null, null), listOf(item.strongBeat, item.weakBeat))
+        assertEquals(false, item.canPlay)
     }
 
     @Test
@@ -178,6 +195,29 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given idle builtin sounds when toggling test then sound test starts`() = runTest {
+        val soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.COWBELL)
+        val viewModel = viewModel().also { it.state.awaitValue { state -> state != null } }
+
+        viewModel.onItemSoundTestToggle(soundsId)
+
+        val start = assertIs<Call.Start>(player.calls.single())
+        assertEquals(soundsId, assertIs<ClickTrackId.Builtin.ClickSoundsTest>(start.id).soundsId)
+        assertEquals(soundsId, start.soundsId)
+    }
+
+    @Test
+    fun `given builtin sounds being tested when screen pauses then playback stops`() = runTest {
+        val soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.COWBELL)
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.ClickSoundsTest(soundsId), PlayProgress(1.seconds))
+        viewModel().state.awaitValue { state -> state?.items?.singleOrNull { it.isPlaying }?.id == soundsId }
+
+        componentContext.lifecycle.pause()
+
+        assertEquals(listOf<Call>(Call.Stop), player.calls)
+    }
+
+    @Test
     fun `given playing user sounds when toggling test then playback stops`() = runTest {
         repository.insert(ClickSounds(null, null))
         player.playbackState.value = PlaybackState(ClickTrackId.Builtin.ClickSoundsTest(userId), PlayProgress(1.seconds))
@@ -226,5 +266,57 @@ class SoundLibraryViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(BuiltinClickSounds.entries.size + 1, recreated.state.value?.items?.size)
         assertEquals(1, repository.getAll().first().size)
+    }
+
+    @Test
+    fun `given selected items with sounds in use when removing them then one undo restores everything`() = runTest {
+        repeat(3) { repository.insert(ClickSounds(null, null)) }
+        preferences.selectedSoundsId.value = userId
+        val viewModel = viewModel().also { it.awaitUserItem { item -> item.selected } }
+        viewModel.onItemSelectionToggle(userId)
+        viewModel.onItemSelectionToggle(ClickSoundsId.Database(3))
+
+        viewModel.onSelectionRemove()
+
+        viewModel.removedIds.awaitValue { it == listOf(userId, ClickSoundsId.Database(3)) }
+        assertEquals(listOf(ClickSoundsId.Database(2)), repository.getAll().first().map { it.id })
+        assertEquals(ClickSoundsId.Builtin(BuiltinClickSounds.BEEP), preferences.selectedSoundsId.value)
+        assertEquals(emptySet(), viewModel.selectionIds.value)
+        viewModel.onUndoRemove()
+        viewModel.awaitUserItem { it.selected && it.id == userId }
+        assertEquals(3, repository.getAll().first().size)
+    }
+
+    @Test
+    fun `given user sounds when selecting all then builtin sounds are not selected`() = runTest {
+        repeat(2) { repository.insert(ClickSounds(null, null)) }
+        val viewModel = viewModel().also { it.awaitUserItem { item -> item.id == ClickSoundsId.Database(2) } }
+
+        viewModel.onSelectionToggleAll()
+
+        assertEquals(setOf(ClickSoundsId.Database(1), ClickSoundsId.Database(2)), viewModel.selectionIds.value)
+    }
+
+    @Test
+    fun `given playing user sounds when removing them then playback stops`() = runTest {
+        repository.insert(ClickSounds(null, null))
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.ClickSoundsTest(userId), PlayProgress(1.seconds))
+        val viewModel = viewModel().also { it.awaitUserItem { item -> item.isPlaying } }
+
+        viewModel.onItemRemove(userId)
+
+        assertEquals(listOf<Call>(Call.Stop), player.calls)
+    }
+
+    @Test
+    fun `given removed sounds when adding new ones then removal can not be undone`() = runTest {
+        repository.insert(ClickSounds(null, null))
+        val viewModel = viewModel().also { it.awaitUserItem() }
+        viewModel.onItemRemove(userId)
+        viewModel.removedIds.awaitValue { it.isNotEmpty() }
+
+        viewModel.onAddNewClick()
+
+        viewModel.removedIds.awaitValue { it.isEmpty() }
     }
 }

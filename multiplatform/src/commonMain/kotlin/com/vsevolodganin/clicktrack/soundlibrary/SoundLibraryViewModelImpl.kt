@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.pop
 import com.arkivanov.essenty.lifecycle.doOnPause
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
+import com.vsevolodganin.clicktrack.common.ItemSelection
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundSource
 import com.vsevolodganin.clicktrack.model.ClickSoundType
@@ -22,10 +23,13 @@ import com.vsevolodganin.clicktrack.utils.optionalCast
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -53,42 +57,57 @@ class SoundLibraryViewModelImpl(
     override val state: StateFlow<SoundLibraryState?> = combine(
         userPreferences.selectedSoundsId.flow,
         clickSoundsRepository.getAll(),
-        playerServiceAccess.playbackState().map { it?.id }.distinctUntilChanged(),
+        playerServiceAccess.playbackState().map { it?.id?.testedSoundsId() }.distinctUntilChanged(),
     ) { selectedId, userItems, playingId ->
         SoundLibraryState(
             buildList {
-                this += BuiltinClickSounds.entries.map { it.toItem(selectedId) }
+                this += BuiltinClickSounds.entries.map { it.toItem(selectedId, playingId) }
                 this += userItems.map { it.toItem(selectedId, playingId) }
             },
         )
     }.stateIn(scope, SharingStarted.Eagerly, consumeSavedState())
 
+    private val selection = ItemSelection(componentContext, ClickSoundsId.Database.serializer())
+    override val selectionIds: StateFlow<Set<ClickSoundsId.Database>> = selection.selected
+
+    private class Removal(val sounds: List<UserClickSounds>, val selectedId: ClickSoundsId?)
+
+    private val lastRemoval = MutableStateFlow<Removal?>(null)
+    override val removedIds: StateFlow<List<ClickSoundsId.Database>> = lastRemoval
+        .map { removal -> removal?.sounds.orEmpty().map { it.id } }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     init {
         registerSaveStateFor(state)
+
+        scope.launch {
+            state.filterNotNull().collect { selection.retain(it.userSoundsIds()) }
+        }
     }
 
-    private fun BuiltinClickSounds.toItem(selectedId: ClickSoundsId): SelectableClickSoundsItem.Builtin {
+    private fun BuiltinClickSounds.toItem(selectedId: ClickSoundsId, playingId: ClickSoundsId?): SelectableClickSoundsItem.Builtin {
+        val id = ClickSoundsId.Builtin(this)
         return SelectableClickSoundsItem.Builtin(
             data = this,
-            selected = ClickSoundsId.Builtin(this) == selectedId,
+            isPlaying = id == playingId,
+            selected = id == selectedId,
         )
     }
 
-    private fun UserClickSounds.toItem(selectedId: ClickSoundsId, playingId: PlayableId?): SelectableClickSoundsItem.UserDefined {
+    private fun UserClickSounds.toItem(selectedId: ClickSoundsId, playingId: ClickSoundsId?): SelectableClickSoundsItem.UserDefined {
         return SelectableClickSoundsItem.UserDefined(
             id = id,
-            strongBeatValue = value.strongBeat.toText(),
-            weakBeatValue = value.weakBeat.toText(),
-            hasError = value.strongBeat.hasError() || value.weakBeat.hasError(),
-            isPlaying = playingId?.optionalCast<ClickTrackId.Builtin.ClickSoundsTest>()?.soundsId == id,
-            selected = selectedId == id,
+            strongBeat = value.strongBeat?.toFile(),
+            weakBeat = value.weakBeat?.toFile(),
+            isPlaying = id == playingId,
+            selected = id == selectedId,
         )
     }
 
     init {
         lifecycle.doOnPause {
             val state = state.value ?: return@doOnPause
-            if (state.items.any { it.optionalCast<SelectableClickSoundsItem.UserDefined>()?.isPlaying == true }) {
+            if (state.items.any { it.isPlaying }) {
                 playerServiceAccess.stop()
             }
         }
@@ -97,6 +116,7 @@ class SoundLibraryViewModelImpl(
     override fun onBackClick() = navigation.pop()
 
     override fun onAddNewClick() {
+        lastRemoval.value = null
         scope.launch {
             clickSoundsRepository.insert(ClickSounds(null, null))
         }
@@ -106,18 +126,43 @@ class SoundLibraryViewModelImpl(
         userPreferences.selectedSoundsId.value = id
     }
 
-    override fun onItemRemove(id: ClickSoundsId.Database) {
+    override fun onItemRemove(id: ClickSoundsId.Database) = remove(setOf(id))
+
+    override fun onItemSelectionToggle(id: ClickSoundsId.Database) = selection.toggle(id)
+
+    override fun onSelectionToggleAll() = selection.toggleAll(state.value?.userSoundsIds().orEmpty())
+
+    override fun onSelectionClose() = selection.clear()
+
+    override fun onSelectionRemove() {
+        remove(selection.selected.value)
+        selection.clear()
+    }
+
+    override fun onUndoRemove() {
+        val removal = lastRemoval.getAndUpdate { null } ?: return
         scope.launch {
-            userPreferences.selectedSoundsId.edit {
-                if (it == id) {
-                    ClickSoundsId.Builtin(BuiltinClickSounds.BEEP)
-                } else {
-                    it
-                }
+            clickSoundsRepository.restore(removal.sounds)
+            removal.selectedId?.let { selectedId ->
+                userPreferences.selectedSoundsId.edit { if (it == FALLBACK_SOUNDS_ID) selectedId else it }
             }
-            clickSoundsRepository.remove(id)
         }
     }
+
+    override fun onRemovedMessageDismiss() {
+        lastRemoval.value = null
+    }
+
+    private fun remove(ids: Set<ClickSoundsId.Database>) {
+        if (state.value?.items.orEmpty().any { it.isPlaying && it.id in ids }) playerServiceAccess.stop()
+        scope.launch {
+            val selectedId = userPreferences.selectedSoundsId.value.takeIf { it in ids }
+            if (selectedId != null) userPreferences.selectedSoundsId.value = FALLBACK_SOUNDS_ID
+            lastRemoval.value = Removal(sounds = clickSoundsRepository.remove(ids), selectedId = selectedId)
+        }
+    }
+
+    private fun SoundLibraryState.userSoundsIds() = items.filterIsInstance<SelectableClickSoundsItem.UserDefined>().map { it.id }
 
     override fun onItemSoundSelect(id: ClickSoundsId.Database, type: ClickSoundType) {
         scope.launch {
@@ -125,10 +170,8 @@ class SoundLibraryViewModelImpl(
         }
     }
 
-    override fun onItemSoundTestToggle(id: ClickSoundsId.Database) {
-        val testedItem = state.value?.items?.firstOrNull { it.id == id }
-            ?.optionalCast<SelectableClickSoundsItem.UserDefined>()
-            ?: return
+    override fun onItemSoundTestToggle(id: ClickSoundsId) {
+        val testedItem = state.value?.items?.firstOrNull { it.id == id } ?: return
 
         if (testedItem.isPlaying) {
             playerServiceAccess.stop()
@@ -137,17 +180,16 @@ class SoundLibraryViewModelImpl(
         }
     }
 
-    private fun ClickSoundSource?.toText(): String {
-        return when (this) {
-            is ClickSoundSource -> documentMetadataHelper.getDisplayName(uri) ?: uri
-            null -> ""
-        }
+    private fun PlayableId.testedSoundsId(): ClickSoundsId? {
+        return optionalCast<ClickTrackId.Builtin.ClickSoundsTest>()?.soundsId
     }
 
-    private fun ClickSoundSource?.hasError(): Boolean {
-        return when (this) {
-            is ClickSoundSource -> !documentMetadataHelper.hasReadPermission(uri) || !documentMetadataHelper.isAccessible(uri)
-            null -> false
-        }
+    private fun ClickSoundSource.toFile(): SoundFile {
+        return SoundFile(
+            name = documentMetadataHelper.getDisplayName(uri),
+            hasError = !documentMetadataHelper.hasReadPermission(uri) || !documentMetadataHelper.isAccessible(uri),
+        )
     }
 }
+
+private val FALLBACK_SOUNDS_ID = ClickSoundsId.Builtin(BuiltinClickSounds.BEEP)

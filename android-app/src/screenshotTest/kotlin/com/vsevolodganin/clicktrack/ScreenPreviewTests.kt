@@ -19,6 +19,7 @@ import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SelectingSoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenEndingAfterTimePreview
@@ -399,6 +400,26 @@ fun LandscapeDrawer() = DrawerPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeDrawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSelectingSoundLibraryScreen() = SelectingSoundLibraryScreenPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)

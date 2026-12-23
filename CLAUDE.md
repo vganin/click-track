@@ -161,6 +161,11 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `TrainingSettings` holds the form, `TrainingValidState` is what's stored in preferences. The generated click track is part of the screen state, and the same cues are saved by "Create click track".
 - When the training ends at a tempo, the direction follows from the start and end tempos, so there's nothing to choose. When it ends after a time, the tempo change card shows a choice between speeding up and slowing down.
 
+**Sound Library.**
+- Listening to sounds plays `ClickTrackId.Builtin.ClickSoundsTest` with those sounds, for built-in and user sounds alike. It never changes the selection, and leaving the screen stops it.
+- A user sound can be played when at least one of its two files opens; the other beat is silent. `SoundFile.name` is `null` when the system can't name the file, which is usual for a file that no longer opens.
+- The user's own sounds can be selected in bulk (`ItemSelection`, `SelectionTopBar`, `SelectableCard`, shared with the other lists); built-in sounds can't. Deleting a selection asks first with `DeleteConfirmationDialog`; the button that a swipe reveals deletes right away. The last removal is kept in the view model for Undo, together with the sounds that were in use. Restoring reuses the ids, because names are numbered by id. Adding a sound drops the removal, because SQLite may give the new row a freed id. Sound files stay on disk after a removal, so restored sounds still play.
+
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.
 - If you change the schema, add a new `.sqm` migration and regenerate the schema snapshot, or `verifyCommonMainDatabaseMigration` fails in CI.

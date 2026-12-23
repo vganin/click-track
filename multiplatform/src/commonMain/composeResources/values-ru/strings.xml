@@ -80,6 +80,12 @@
         <item quantity="many">Удалить %1$d частей?</item>
         <item quantity="other">Удалить %1$d части?</item>
     </plurals>
+    <plurals name="delete_sounds_confirmation">
+        <item quantity="one">Удалить %1$d звук?</item>
+        <item quantity="few">Удалить %1$d звука?</item>
+        <item quantity="many">Удалить %1$d звуков?</item>
+        <item quantity="other">Удалить %1$d звука?</item>
+    </plurals>
     <string name="drawer_about">О приложении</string>
     <string name="drawer_metronome">Метроном</string>
     <string name="drawer_metronome_value">%1$d уд/мин</string>
@@ -108,10 +114,10 @@
     <string name="edit_click_track_undo">Отменить последнее изменение</string>
     <string name="general_cancel">Отмена</string>
     <string name="general_change_sign">Сменить знак</string>
+    <string name="general_done">Готово</string>
     <string name="general_menu">Открыть меню</string>
     <string name="general_metronome_click_track_title">Метроном</string>
     <string name="general_ok">ОК</string>
-    <string name="general_done">Готово</string>
     <string name="general_pause">Пауза</string>
     <string name="general_play">Играть</string>
     <string name="general_save">Сохранить</string>
@@ -201,13 +207,26 @@
     <string name="settings_theme_light_description">Всегда светлая.</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_system_description">Как в настройках устройства.</string>
+    <string name="sound_library_add">Добавить свой звук</string>
     <string name="sound_library_beep">Бип</string>
+    <string name="sound_library_choose_file">Выберите файл</string>
     <string name="sound_library_claves">Клавес</string>
     <string name="sound_library_cowbell">Ковбелл</string>
     <string name="sound_library_drum_kit">Ударная установка</string>
+    <string name="sound_library_file_error">Не удалось открыть этот файл. Нажмите на него, чтобы выбрать другой.</string>
+    <string name="sound_library_listen">Послушать: %1$s</string>
     <string name="sound_library_screen_title">Библиотека звуков</string>
+    <string name="sound_library_stop">Остановить: %1$s</string>
+    <string name="sound_library_strong_beat">Сильная доля</string>
+    <string name="sound_library_unknown_file">Неизвестный файл</string>
     <string name="sound_library_user_sounds">Мой звук %1$d</string>
-    <string name="time_signature_edit_dialog_title">Выберите размер</string>
+    <string name="sound_library_weak_beat">Слабая доля</string>
+    <plurals name="sounds_removed">
+        <item quantity="one">Удалено: %1$d звук</item>
+        <item quantity="few">Удалено: %1$d звука</item>
+        <item quantity="many">Удалено: %1$d звуков</item>
+        <item quantity="other">Удалено: %1$d звука</item>
+    </plurals>
     <plurals name="time_signature_description_eighth">
         <item quantity="one">%1$d восьмая нота в такте</item>
         <item quantity="few">%1$d восьмые ноты в такте</item>
@@ -244,6 +263,7 @@
         <item quantity="many">%1$d целых нот в такте</item>
         <item quantity="other">%1$d целой ноты в такте</item>
     </plurals>
+    <string name="time_signature_edit_dialog_title">Выберите размер</string>
     <string name="training_create">Создать клик-трек</string>
     <string name="training_end_after_time">По времени</string>
     <string name="training_end_at_tempo">По темпу</string>

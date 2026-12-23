@@ -63,6 +63,10 @@
         <item quantity="one">Delete %1$d cue?</item>
         <item quantity="other">Delete %1$d cues?</item>
     </plurals>
+    <plurals name="delete_sounds_confirmation">
+        <item quantity="one">Delete %1$d sound?</item>
+        <item quantity="other">Delete %1$d sounds?</item>
+    </plurals>
     <string name="drawer_about">About</string>
     <string name="drawer_metronome">Metronome</string>
     <string name="drawer_metronome_value">%1$d BPM</string>
@@ -91,10 +95,10 @@
     <string name="edit_click_track_undo">Undo last change</string>
     <string name="general_cancel">Cancel</string>
     <string name="general_change_sign">Change sign</string>
+    <string name="general_done">Done</string>
     <string name="general_menu">Open menu</string>
     <string name="general_metronome_click_track_title">Metronome</string>
     <string name="general_ok">OK</string>
-    <string name="general_done">Done</string>
     <string name="general_pause">Pause</string>
     <string name="general_play">Play</string>
     <string name="general_save">Save</string>
@@ -182,13 +186,24 @@
     <string name="settings_theme_light_description">Always light.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_system_description">Follows the theme set on your device.</string>
+    <string name="sound_library_add">Add your own sound</string>
     <string name="sound_library_beep">Beep</string>
+    <string name="sound_library_choose_file">Choose a file</string>
     <string name="sound_library_claves">Claves</string>
     <string name="sound_library_cowbell">Cowbell</string>
     <string name="sound_library_drum_kit">Drum kit</string>
+    <string name="sound_library_file_error">Click Track can’t open this file. Tap it to choose another.</string>
+    <string name="sound_library_listen">Hear %1$s</string>
     <string name="sound_library_screen_title">Sound Library</string>
+    <string name="sound_library_stop">Stop %1$s</string>
+    <string name="sound_library_strong_beat">Strong beat</string>
+    <string name="sound_library_unknown_file">Unknown file</string>
     <string name="sound_library_user_sounds">My sound %1$d</string>
-    <string name="time_signature_edit_dialog_title">Choose time signature</string>
+    <string name="sound_library_weak_beat">Weak beat</string>
+    <plurals name="sounds_removed">
+        <item quantity="one">%1$d sound deleted</item>
+        <item quantity="other">%1$d sounds deleted</item>
+    </plurals>
     <plurals name="time_signature_description_eighth">
         <item quantity="one">%1$d eighth note per bar</item>
         <item quantity="other">%1$d eighth notes per bar</item>
@@ -213,6 +228,7 @@
         <item quantity="one">%1$d whole note per bar</item>
         <item quantity="other">%1$d whole notes per bar</item>
     </plurals>
+    <string name="time_signature_edit_dialog_title">Choose time signature</string>
     <string name="training_create">Create click track</string>
     <string name="training_end_after_time">After a time</string>
     <string name="training_end_at_tempo">At a tempo</string>
