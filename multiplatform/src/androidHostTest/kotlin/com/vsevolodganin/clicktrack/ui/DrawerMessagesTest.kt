@@ -61,10 +61,12 @@ class DrawerMessagesTest {
         composeRule.onNodeWithText("Your exports are in Music/ClickTrack.").assertIsDisplayed()
     }
 
+    private val metronome = DockState.Metronome(90.bpm, TimeSignature(4, 4), accents = emptyList(), progress = null)
+
     private fun showHomeWith(message: DrawerMessage) {
         val listViewModel = mockk<ClickTrackListViewModel>(relaxed = true) {
             every { state } returns MutableStateFlow(ClickTrackListState(emptyList()))
-            every { dock } returns MutableStateFlow(DockState.Metronome(90.bpm, TimeSignature(4, 4), accents = emptyList(), progress = null))
+            every { dock } returns MutableStateFlow(metronome)
             every { this@mockk.message } returns MutableStateFlow(null)
             every { stackLeadId } returns MutableStateFlow(null)
             every { selectedIds } returns MutableStateFlow(emptySet())
