@@ -16,11 +16,21 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check that the deploy key is set
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::The DEPLOY_KEY secret is not set, so the version bump could not be pushed"
+            exit 1
+          fi
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.GIT_PAT }}
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+      - name: Check that the deploy key has write access
+        run: git push --dry-run origin HEAD
       - name: Setup JDK 21
         uses: actions/setup-java@v6
         with:
