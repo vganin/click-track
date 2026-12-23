@@ -3,6 +3,8 @@ package com.vsevolodganin.clicktrack.polyrhythm
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.pop
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
@@ -44,6 +46,7 @@ class PolyrhythmsViewModelImpl(
             twoLayerPolyrhythm = twoLayerPolyrhythm,
             isPlaying = isPlaying,
             playableProgress = grabIf(isPlaying) { playbackState?.progress },
+            canReset = twoLayerPolyrhythm != userPreferences.polyrhythm.defaultValue,
         )
     }.stateIn(scope, SharingStarted.Eagerly, consumeSavedState())
 
@@ -62,6 +65,10 @@ class PolyrhythmsViewModelImpl(
         }
     }
 
+    override fun onBpmChange(bpm: BeatsPerMinute) {
+        userPreferences.polyrhythm.edit { it.copy(bpm = bpm) }
+    }
+
     override fun onLayer1Change(value: Int) {
         userPreferences.polyrhythm.edit {
             it.copy(layer1 = value.coerceInValidLayerValues())
@@ -74,5 +81,7 @@ class PolyrhythmsViewModelImpl(
         }
     }
 
-    private fun Int.coerceInValidLayerValues() = coerceIn(1..32)
+    override fun onReset() = userPreferences.polyrhythm.reset()
+
+    private fun Int.coerceInValidLayerValues() = coerceIn(TwoLayerPolyrhythm.VALID_LAYER_RANGE)
 }
