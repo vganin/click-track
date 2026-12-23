@@ -46,4 +46,31 @@ class CuePositionTest {
 
         assertEquals(null, position)
     }
+
+    @Test
+    fun `given position in second bar when counting bars then partial last bar counts`() {
+        val clickTrack = clickTrack(10)
+
+        val bars = clickTrack.barsAt(clickTrack.cueAt(5.seconds)!!)
+
+        assertEquals(listOf(2, 3, 2), listOf(bars.current, bars.count, bars.left))
+    }
+
+    @Test
+    fun `given bar boundary when counting bars then it is the next bar`() {
+        val clickTrack = clickTrack(8)
+
+        val bars = clickTrack.barsAt(clickTrack.cueAt(4.seconds)!!)
+
+        assertEquals(listOf(2, 2, 1), listOf(bars.current, bars.count, bars.left))
+    }
+
+    @Test
+    fun `given last cue when looking for next then only a looped click track has one`() {
+        val clickTrack = clickTrack(4, 8)
+
+        val next = listOf(clickTrack, clickTrack.copy(loop = true)).map { it.nextCueIndex(1) }
+
+        assertEquals(listOf(null, 0), next)
+    }
 }

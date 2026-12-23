@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
+import kotlin.time.Duration.Companion.milliseconds
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -70,6 +71,36 @@ fun SmallMetronomeScreen() = MetronomeScreenPreview()
 @Preview(device = DEVICE)
 @Composable
 fun PlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = SHORT_DEVICE)
+@Composable
+fun ShortPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = SMALL_DEVICE)
+@Composable
+fun SmallPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
 
 @PreviewTest
 @Preview(device = DEVICE)

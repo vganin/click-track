@@ -7,6 +7,7 @@
     <string name="about_screen_title">About</string>
     <string name="about_version">version %1$s</string>
     <string name="bpm_input_suffix"> bpm</string>
+    <string name="bpm_value">%1$d BPM</string>
     <string name="click_track_list_add">New click track</string>
     <string name="click_track_list_add_empty">Empty</string>
     <string name="click_track_list_add_empty_description">Add cues one by one</string>
@@ -73,9 +74,25 @@
     <string name="now_playing_cue">%1$s, %2$d BPM</string>
     <string name="now_playing_metronome">%1$d BPM, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d against %2$d</string>
-    <string name="play_click_track_delete_confirmation">Do you really want to delete this click track?</string>
+    <string name="play_click_track_bar">Bar in the cue</string>
+    <string name="play_click_track_bar_position">Bar %1$d of %2$d</string>
+    <string name="play_click_track_cue_position">Cue %1$d of %2$d</string>
+    <string name="play_click_track_delete">Delete click track</string>
+    <string name="play_click_track_delete_description">You can undo this right after</string>
+    <string name="play_click_track_edit">Edit</string>
+    <string name="play_click_track_end">End of track</string>
     <string name="play_click_track_export_to_audio_file">Export as audio file</string>
-    <string name="play_click_track_play_tracking_mode">Follow playback</string>
+    <string name="play_click_track_export_to_audio_file_description">Saves the whole track as sound</string>
+    <string name="play_click_track_more">More</string>
+    <string name="play_click_track_next">Then</string>
+    <string name="play_click_track_next_bar">Next bar</string>
+    <string name="play_click_track_next_cue">Next cue</string>
+    <plurals name="play_click_track_next_in_bars">
+        <item quantity="one">In %1$d bar</item>
+        <item quantity="other">In %1$d bars</item>
+    </plurals>
+    <string name="play_click_track_position">Position in the click track</string>
+    <string name="play_click_track_previous_cue">Previous cue</string>
     <string name="play_click_track_started_export">Started exporting "%1$s"</string>
     <string name="player_service_notification_pause">PAUSE</string>
     <string name="player_service_notification_playing_now">Playing now…</string>

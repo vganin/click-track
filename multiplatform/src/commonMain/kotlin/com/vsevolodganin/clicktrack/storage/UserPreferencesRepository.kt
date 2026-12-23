@@ -156,11 +156,6 @@ class UserPreferencesRepository(
         defaultValue = false,
     )
 
-    val playTrackingMode: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
-        key = PreferenceKey.Boolean("play_tracking_mode"),
-        defaultValue = true,
-    )
-
     @OptIn(ExperimentalSettingsApi::class, DelicateCoroutinesApi::class)
     private open inner class UserPropertyAccessWithMapping<TInternal, TExternal>(
         private val key: PreferenceKey<TInternal>,

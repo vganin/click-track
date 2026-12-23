@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.model
 
+import kotlin.math.ceil
 import kotlin.time.Duration
 
 data class CuePosition(
@@ -29,3 +30,29 @@ fun ClickTrack.cueAt(position: Duration): CuePosition? {
     }
     return null
 }
+
+fun ClickTrack.nextCueIndex(index: Int): Int? = when {
+    index < cues.lastIndex -> index + 1
+    loop -> 0
+    else -> null
+}
+
+data class CueBars(val position: Double, val count: Int) {
+    val current: Int get() = (position + ROUNDING_TOLERANCE).toInt().coerceIn(0, count - 1) + 1
+    val left: Int get() = count - current + 1
+}
+
+fun ClickTrack.barsAt(position: CuePosition): CueBars {
+    val cue = cues[position.index]
+    val barDuration = barDuration(cue)
+    return CueBars(
+        position = position.elapsed / barDuration,
+        count = ceil(position.duration / barDuration - ROUNDING_TOLERANCE).toInt().coerceAtLeast(1),
+    )
+}
+
+fun ClickTrack.startOfBar(cueIndex: Int, bar: Int): Duration = startOfCue(cueIndex) + barDuration(cues[cueIndex]) * bar
+
+private fun ClickTrack.barDuration(cue: Cue): Duration = (cue.bpm + tempoOffset).interval * cue.timeSignature.noteCount.coerceAtLeast(1)
+
+private const val ROUNDING_TOLERANCE = 1e-6

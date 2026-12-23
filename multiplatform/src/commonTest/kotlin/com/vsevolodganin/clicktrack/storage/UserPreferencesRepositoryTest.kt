@@ -38,7 +38,6 @@ class UserPreferencesRepositoryTest {
         assertEquals(ClickSoundsId.Builtin(BuiltinClickSounds.BEEP), repository.selectedSoundsId.value)
         assertEquals(TwoLayerPolyrhythm(120.bpm, 3, 2), repository.polyrhythm.value)
         assertEquals(false, repository.ignoreAudioFocus.value)
-        assertEquals(true, repository.playTrackingMode.value)
     }
 
     @Test
