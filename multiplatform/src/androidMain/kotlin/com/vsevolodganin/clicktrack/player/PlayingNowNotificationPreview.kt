@@ -12,6 +12,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
@@ -26,6 +27,10 @@ fun PlayingNowNotificationPreview() = ClickTrackTheme {
         next = "Then Cue 2, 120 BPM, 5/4",
         track = PlayingNowNotificationContent.Track(PREVIEW_CLICK_TRACK_1.value, cueIndex = 0),
         buttons = emptyList(),
+        artwork = PlayerArtwork(
+            tempo = TempoArtwork(60.bpm, caption = "BPM, 3/4", strip = null),
+            shape = TempoArtwork.Strip(emptyList(), cueIndex = 0),
+        ),
     )
 
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

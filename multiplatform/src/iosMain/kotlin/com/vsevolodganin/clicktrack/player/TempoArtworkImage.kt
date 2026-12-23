@@ -31,7 +31,7 @@ import platform.UIKit.size
 fun TempoArtwork.image(size: CValue<CGSize>): UIImage {
     val side = size.useContents { min(width, height) }.takeIf { it > 0.0 } ?: DEFAULT_SIDE
     return UIGraphicsImageRenderer(size = CGSizeMake(side, side)).imageWithActions {
-        BACKGROUND_COLOR.setFill()
+        color(TempoArtworkDesign.BACKGROUND_COLOR).setFill()
         UIBezierPath.bezierPathWithRect(CGRectMake(0.0, 0.0, side, side)).fill()
 
         strip?.let { drawStrip(it, side) }
@@ -41,57 +41,46 @@ fun TempoArtwork.image(size: CValue<CGSize>): UIImage {
 
 @OptIn(ExperimentalForeignApi::class)
 private fun TempoArtwork.drawTempo(side: Double) {
-    val inset = side * INSET
+    val inset = side * TempoArtworkDesign.INSET
     val maxWidth = side - inset * 2
-    val tempo = text(bpm.value.toString(), side * TEMPO_SIZE, UIFontWeightSemibold, TEMPO_COLOR, maxWidth)
+    val tempo =
+        text(bpm.value.toString(), side * TempoArtworkDesign.TEMPO_SIZE, UIFontWeightSemibold, TempoArtworkDesign.TEMPO_COLOR, maxWidth)
     val captionText = if (side > MIN_CAPTION_SIDE) {
-        text(caption, side * CAPTION_SIZE, UIFontWeightMedium, CAPTION_COLOR, maxWidth)
+        text(caption, side * TempoArtworkDesign.CAPTION_SIZE, UIFontWeightMedium, TempoArtworkDesign.CAPTION_COLOR, maxWidth)
     } else {
         null
     }
 
-    val areaHeight = if (strip != null) side * (1 - STRIP_HEIGHT) - inset else side
     val tempoHeight = tempo.height()
-    val top = (areaHeight - tempoHeight - (captionText?.height() ?: 0.0)) / 2
+    val top = TempoArtworkDesign.textTop(strip != null, side, tempoHeight + (captionText?.height() ?: 0.0))
     tempo.drawAtPoint(CGPointMake((side - tempo.width()) / 2, top))
     captionText?.drawAtPoint(CGPointMake((side - captionText.width()) / 2, top + tempoHeight))
 }
 
 @OptIn(ExperimentalForeignApi::class)
 private fun drawStrip(strip: TempoArtwork.Strip, side: Double) {
-    if (strip.segments.isEmpty()) return
-    val inset = side * INSET
-    val width = side - inset * 2
-    val height = side * STRIP_HEIGHT
-    val top = side - inset - height
-    val gap = min(side * STRIP_GAP, width / strip.segments.size / 4)
-
-    strip.segments.forEachIndexed { index, segment ->
-        val left = inset + segment.start * width
-        val segmentWidth = (segment.end - segment.start) * width - if (index == strip.segments.lastIndex) 0.0 else gap
-        if (segmentWidth <= 0) return@forEachIndexed
-
-        val radius = min(side * STRIP_CORNER_RADIUS, segmentWidth / 3)
-        val shape = UIBezierPath.bezierPathWithRoundedRect(CGRectMake(left, top, segmentWidth, height), cornerRadius = radius)
-        val fillHeight = height * segment.fillLevel
-
-        EMPTY_COLOR.setFill()
+    TempoArtworkDesign.stripBars(strip, side).forEach { bar ->
+        val shape = UIBezierPath.bezierPathWithRoundedRect(
+            rect = CGRectMake(bar.left, bar.top, bar.width, bar.height),
+            cornerRadius = bar.cornerRadius,
+        )
+        color(TempoArtworkDesign.EMPTY_COLOR).setFill()
         shape.fill()
         CGContextSaveGState(UIGraphicsGetCurrentContext())
         shape.addClip()
-        (if (index == strip.cueIndex) CURRENT_CUE_COLOR else OTHER_CUE_COLOR).setFill()
-        UIBezierPath.bezierPathWithRect(CGRectMake(left, top + height - fillHeight, segmentWidth, fillHeight)).fill()
+        color(bar.fillColor).setFill()
+        UIBezierPath.bezierPathWithRect(CGRectMake(bar.left, bar.top + bar.height - bar.fillHeight, bar.width, bar.fillHeight)).fill()
         CGContextRestoreGState(UIGraphicsGetCurrentContext())
     }
 }
 
 @OptIn(BetaInteropApi::class)
-private fun text(value: String, fontSize: Double, weight: UIFontWeight, color: UIColor, maxWidth: Double): NSAttributedString {
+private fun text(value: String, fontSize: Double, weight: UIFontWeight, color: Int, maxWidth: Double): NSAttributedString {
     fun textOfSize(size: Double) = NSAttributedString.create(
         string = value,
         attributes = mapOf<Any?, Any?>(
             NSFontAttributeName to UIFont.monospacedDigitSystemFontOfSize(size, weight = weight),
-            NSForegroundColorAttributeName to color,
+            NSForegroundColorAttributeName to color(color),
         ),
     )
 
@@ -106,25 +95,12 @@ private fun NSAttributedString.width(): Double = size().useContents { width }
 @OptIn(ExperimentalForeignApi::class)
 private fun NSAttributedString.height(): Double = size().useContents { height }
 
-private fun color(rgb: Int, alpha: Double = 1.0) = UIColor(
-    red = (rgb shr 16 and 0xFF) / 255.0,
-    green = (rgb shr 8 and 0xFF) / 255.0,
-    blue = (rgb and 0xFF) / 255.0,
-    alpha = alpha,
+private fun color(argb: Int) = UIColor(
+    red = (argb shr 16 and 0xFF) / 255.0,
+    green = (argb shr 8 and 0xFF) / 255.0,
+    blue = (argb and 0xFF) / 255.0,
+    alpha = (argb ushr 24) / 255.0,
 )
-
-private val BACKGROUND_COLOR = color(0x1B1A1A)
-private val TEMPO_COLOR = color(0xEFEEEE)
-private val CAPTION_COLOR = color(0xAFAEAE)
-private val CURRENT_CUE_COLOR = color(0xC23B3B)
-private val OTHER_CUE_COLOR = color(0x982D2D, alpha = 0.42)
-private val EMPTY_COLOR = color(0xEFEEEE, alpha = 0.12)
 
 private const val DEFAULT_SIDE = 600.0
 private const val MIN_CAPTION_SIDE = 120.0
-private const val TEMPO_SIZE = 0.4
-private const val CAPTION_SIZE = 0.09
-private const val INSET = 0.09
-private const val STRIP_HEIGHT = 0.2
-private const val STRIP_GAP = 0.012
-private const val STRIP_CORNER_RADIUS = 0.018

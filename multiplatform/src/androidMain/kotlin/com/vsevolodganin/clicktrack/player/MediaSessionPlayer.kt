@@ -2,12 +2,15 @@ package com.vsevolodganin.clicktrack.player
 
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import kotlin.time.Duration
 
 @OptIn(UnstableApi::class)
 class MediaSessionPlayer(
@@ -23,13 +26,22 @@ class MediaSessionPlayer(
         val subtitle: String,
         val isPaused: Boolean,
         val canChangeCue: Boolean = false,
+        val artwork: MediaArtwork? = null,
+        val duration: Duration? = null,
     )
 
     private var content: Content? = null
+    private var progress: PlayProgress? = null
 
     fun setContent(content: Content?) {
         if (this.content == content) return
         this.content = content
+        invalidateState()
+    }
+
+    fun setProgress(progress: PlayProgress?) {
+        if (this.progress == progress) return
+        this.progress = progress
         invalidateState()
     }
 
@@ -48,14 +60,23 @@ class MediaSessionPlayer(
                             MediaMetadata.Builder()
                                 .setTitle(content.title)
                                 .setArtist(content.subtitle)
+                                .setArtworkData(content.artwork?.data, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
                                 .build(),
                         )
+                        .setDurationUs(content.duration?.inWholeMicroseconds ?: C.TIME_UNSET)
+                        .setIsSeekable(false)
                         .build(),
                 ),
             )
+            .setContentPositionMs(positionSupplier(content.duration, progress))
             .setPlaybackState(STATE_READY)
             .setPlayWhenReady(!content.isPaused, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
             .build()
+    }
+
+    private fun positionSupplier(duration: Duration?, progress: PlayProgress?): PositionSupplier {
+        if (duration == null || progress == null) return PositionSupplier.ZERO
+        return PositionSupplier { progress.realPosition.coerceIn(Duration.ZERO, duration).inWholeMilliseconds }
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {

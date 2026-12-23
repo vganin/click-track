@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -135,6 +136,7 @@ class PlayerService : Service() {
         )
     }
 
+    private val mediaArtworkLoader = MediaArtworkLoader()
     private var mediaSession: MediaSession? = null
     private var mediaNotificationController: ListenableFuture<MediaController>? = null
 
@@ -250,6 +252,7 @@ class PlayerService : Service() {
         scope.apply {
             launch { audioFocusComponent() }
             launch { foregroundComponent() }
+            launch { mediaSessionProgressComponent() }
             launch { playbackComponent() }
         }
     }
@@ -288,9 +291,9 @@ class PlayerService : Service() {
 
     private suspend fun audioFocusComponent() {
         combine(
-            userPreferences.ignoreAudioFocus.flow,
+            userPreferences.playsWithOtherAudioFlow,
             audioFocusManager.hasFocus(),
-        ) { ignoreAudioFocus, hasFocus -> ignoreAudioFocus || hasFocus }
+        ) { playsWithOtherAudio, hasFocus -> playsWithOtherAudio || hasFocus }
             .collect { isAllowedToPlay ->
                 if (!isAllowedToPlay) {
                     state.emit(null)
@@ -315,6 +318,14 @@ class PlayerService : Service() {
                     .collectLatest { content -> startForeground(content, tapIntent, controls) }
             }
         }
+    }
+
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun mediaSessionProgressComponent() {
+        state.map { it?.id }
+            .distinctUntilChanged()
+            .flatMapLatest { id -> if (id == null) flowOf(null) else progressOf(id) }
+            .collect(mediaSessionPlayer::setProgress)
     }
 
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
@@ -367,6 +378,7 @@ class PlayerService : Service() {
 
     private suspend fun startForeground(content: PlayingNowNotificationContent, tapIntent: Intent, controls: PlaybackControls) {
         val launchAppIntent = PendingIntent.getActivity(this, 0, tapIntent, pendingIntentFlags)
+        val artwork = if (controls.showsPlayer) mediaArtworkLoader.load(content.artwork) else null
 
         mediaSessionPlayer.setContent(
             MediaSessionPlayer.Content(
@@ -374,6 +386,8 @@ class PlayerService : Service() {
                 subtitle = content.text,
                 isPaused = content.isPaused,
                 canChangeCue = controls.showsPlayer && content.track != null,
+                artwork = artwork,
+                duration = content.track?.takeIf { controls.showsPlayer }?.clickTrack?.durationInTime,
             ),
         )
         val session = obtainMediaSession(
@@ -389,6 +403,7 @@ class PlayerService : Service() {
                 contentIntent = launchAppIntent,
                 actionIntents = controlIntents,
                 sessionToken = session.platformToken,
+                artwork = artwork?.bitmap,
             ).build()
         } else {
             null
@@ -439,6 +454,7 @@ class PlayerService : Service() {
     private fun obtainMediaSession(sessionActivity: PendingIntent, buttons: List<CommandButton>): MediaSession {
         val session = mediaSession ?: MediaSession.Builder(this, mediaSessionPlayer)
             .setId(MEDIA_SESSION_ID)
+            .setBitmapLoader(mediaArtworkLoader)
             .setCallback(MediaSessionCallback(onTempoChange = ::changeTempo))
             .build()
             .also {
@@ -467,6 +483,6 @@ class PlayerService : Service() {
     }
 
     private fun requestAudioFocus(): Boolean {
-        return userPreferences.ignoreAudioFocus.value || audioFocusManager.requestAudioFocus()
+        return userPreferences.playsWithOtherAudio || audioFocusManager.requestAudioFocus()
     }
 }
