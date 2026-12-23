@@ -10,8 +10,7 @@
     <string name="export_notification_share">Share</string>
     <string name="export_notification_try_again">Try again</string>
     <string name="general_app_name" translatable="false">Click Track</string>
-    <string name="notification_channel_export">Export progress</string>
-    <string name="notification_channel_export_result">Export results</string>
+    <string name="notification_channel_export">Export</string>
     <string name="notification_channel_playing_now">Playing Now</string>
     <string name="shortcuts_metronome">Metronome</string>
 </resources>

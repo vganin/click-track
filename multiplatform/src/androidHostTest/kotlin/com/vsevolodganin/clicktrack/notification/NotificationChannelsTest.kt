@@ -12,18 +12,17 @@ class NotificationChannelsTest : PlatformTest() {
     private val notificationManager = NotificationManagerCompat.from(application)
 
     @Test
-    fun `given application when creating channels then silent channels exist and only export results pop up`() {
+    fun `given application when creating channels then silent channels exist and only exports pop up`() {
         val channels = NotificationChannels(application, notificationManager)
 
-        val created = listOf(channels.export, channels.exportResult, channels.playingNow)
+        val created = listOf(channels.export, channels.playingNow)
             .map { notificationManager.getNotificationChannelCompat(it)!! }
 
-        assertEquals(listOf("Export progress", "Export results", "Playing Now"), created.map { it.name.toString() })
-        assertEquals(listOf(null, null, null), created.map { it.sound })
-        assertEquals(listOf(false, false, false), created.map { it.shouldVibrate() })
+        assertEquals(listOf("Export", "Playing Now"), created.map { it.name.toString() })
+        assertEquals(listOf(null, null), created.map { it.sound })
+        assertEquals(listOf(false, false), created.map { it.shouldVibrate() })
         assertEquals(
             listOf(
-                NotificationManagerCompat.IMPORTANCE_DEFAULT,
                 NotificationManagerCompat.IMPORTANCE_HIGH,
                 NotificationManagerCompat.IMPORTANCE_DEFAULT,
             ),

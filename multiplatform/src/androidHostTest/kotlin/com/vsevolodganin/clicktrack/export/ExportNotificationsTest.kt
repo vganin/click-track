@@ -130,7 +130,7 @@ class ExportNotificationsTest : PlatformTest() {
     }
 
     @Test
-    fun `given export when building notifications then only its result goes to the channel that pops up`() {
+    fun `given export when building notifications then progress updates do not pop up again but the result does`() {
         val clickTrack = clickTrack(1)
 
         val progress = notifications.inProgress(clickTrack, progressPercent = 42, cancelIntent)
@@ -139,8 +139,8 @@ class ExportNotificationsTest : PlatformTest() {
             notifications.failed(clickTrack, ExportFailureReason.UNKNOWN),
         )
 
-        assertEquals("export", progress.channelId)
-        assertEquals(listOf("export_result", "export_result"), results.map { it.channelId })
+        assertTrue(progress.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertTrue(results.all { it.flags and Notification.FLAG_ONLY_ALERT_ONCE == 0 })
     }
 
     @Test

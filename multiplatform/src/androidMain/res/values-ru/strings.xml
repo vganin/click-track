@@ -10,8 +10,7 @@
     <string name="export_notification_play">Слушать</string>
     <string name="export_notification_share">Поделиться</string>
     <string name="export_notification_try_again">Попробовать снова</string>
-    <string name="notification_channel_export">Ход экспорта</string>
-    <string name="notification_channel_export_result">Результаты экспорта</string>
+    <string name="notification_channel_export">Экспорт</string>
     <string name="notification_channel_playing_now">Сейчас играет</string>
     <string name="shortcuts_metronome">Метроном</string>
 </resources>

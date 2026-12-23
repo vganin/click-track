@@ -29,7 +29,7 @@ class ExportNotifications(
     private val intentFactory: IntentFactory,
 ) {
     fun inProgress(clickTrack: ClickTrackWithDatabaseId, progressPercent: Int, cancelIntent: PendingIntent): Notification {
-        return builder(notificationChannels.export)
+        return builder()
             .setOnlyAlertOnce(true)
             .setContentTitle(application.getString(R.string.export_notification_in_progress, clickTrack.value.name))
             .setContentText(
@@ -51,7 +51,7 @@ class ExportNotifications(
         val playIntent = playIntent(audioUri)
         val duration = clickTrack.value.durationInTime.toClockString()
 
-        return resultBuilder()
+        return builder()
             .setContentTitle(application.getString(R.string.export_notification_finished, clickTrack.value.name))
             .setContentText(application.getString(R.string.export_notification_finished_text, duration, folder))
             .setAutoCancel(true)
@@ -69,7 +69,7 @@ class ExportNotifications(
             },
         )
 
-        return resultBuilder()
+        return builder()
             .setContentTitle(application.getString(R.string.export_notification_failed, clickTrack.value.name))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -79,14 +79,10 @@ class ExportNotifications(
             .build()
     }
 
-    private fun resultBuilder(): NotificationCompat.Builder {
-        return builder(notificationChannels.exportResult)
+    private fun builder(): NotificationCompat.Builder {
+        return NotificationCompat.Builder(application, notificationChannels.export)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVibrate(longArrayOf(0))
-    }
-
-    private fun builder(channelId: String): NotificationCompat.Builder {
-        return NotificationCompat.Builder(application, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ResourcesCompat.getColor(application.resources, R.color.blood_red, null))
     }
