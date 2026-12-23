@@ -2,13 +2,20 @@ package com.vsevolodganin.clicktrack.drawer
 
 import com.arkivanov.essenty.lifecycle.stop
 import com.vsevolodganin.clicktrack.ScreenConfiguration
+import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
+import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
+import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
+import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
+import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
 import com.vsevolodganin.clicktrack.testutil.screenStackOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.test.runTest
 
 class DrawerViewModelImplTest {
     private val componentContext = TestComponentContext()
@@ -16,11 +23,14 @@ class DrawerViewModelImplTest {
     private val drawerNavigation = DrawerNavigationImpl()
     private val screenStack = mutableScreenStackOf(ScreenConfiguration.ClickTrackList)
 
+    private val userPreferences = TestUserPreferences()
+
     private val viewModel = DrawerViewModelImpl(
         componentContext = componentContext.context,
         stackNavigation = navigation.navigation,
         drawerNavigationSource = drawerNavigation,
         screenStackState = screenStack,
+        userPreferences = userPreferences.repository,
     )
 
     @Test
@@ -29,7 +39,19 @@ class DrawerViewModelImplTest {
 
         val value = state.value
 
-        assertEquals(DrawerState(isOpened = false, selectedItem = null), value)
+        assertEquals(false to null, value.isOpened to value.selectedItem)
+    }
+
+    @Test
+    fun `given drawer when settings of its destinations change then it shows them`() = runTest {
+        val polyrhythm = TwoLayerPolyrhythm(bpm = 100.bpm, layer1 = 5, layer2 = 4)
+        val soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.COWBELL)
+
+        userPreferences.repository.metronomeBpm.value = 77.bpm
+        userPreferences.repository.polyrhythm.value = polyrhythm
+        userPreferences.repository.selectedSoundsId.value = soundsId
+
+        viewModel.state.awaitValue { it.metronomeBpm == 77.bpm && it.polyrhythm == polyrhythm && it.soundsId == soundsId }
     }
 
     @Test

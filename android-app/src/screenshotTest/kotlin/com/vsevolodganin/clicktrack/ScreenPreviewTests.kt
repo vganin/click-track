@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
+import com.vsevolodganin.clicktrack.ui.DrawerPreview
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
@@ -378,6 +379,26 @@ fun LandscapeSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPrev
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun Drawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkDrawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeDrawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeDrawer() = DrawerPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)

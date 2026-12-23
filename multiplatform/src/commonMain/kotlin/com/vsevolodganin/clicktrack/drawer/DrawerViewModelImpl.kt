@@ -9,13 +9,17 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStack
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.ScreenStackState
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
+import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
 import com.vsevolodganin.clicktrack.utils.decompose.resetTo
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 @AssistedInject
 class DrawerViewModelImpl(
@@ -23,6 +27,7 @@ class DrawerViewModelImpl(
     private val stackNavigation: ScreenStackNavigation,
     private val drawerNavigationSource: DrawerNavigationSource,
     screenStackState: ScreenStackState,
+    userPreferences: UserPreferencesRepository,
 ) : DrawerViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -50,6 +55,17 @@ class DrawerViewModelImpl(
             var cancellation: Cancellation? = null
             doOnStart { cancellation = drawerNavigationSource.subscribe(::updateOpenedState) }
             doOnStop { cancellation?.cancel() }
+        }
+
+        coroutineScope().launch {
+            combine(
+                userPreferences.metronomeBpm.flow,
+                userPreferences.polyrhythm.flow,
+                userPreferences.selectedSoundsId.flow,
+                ::Triple,
+            ).collect { (bpm, polyrhythm, soundsId) ->
+                _state.update { it.copy(metronomeBpm = bpm, polyrhythm = polyrhythm, soundsId = soundsId) }
+            }
         }
 
         screenStackState.subscribe(lifecycle, observer = onScreenStackChange)

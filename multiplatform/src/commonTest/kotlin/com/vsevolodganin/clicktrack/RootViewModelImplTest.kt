@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.drawer.DrawerNavigationImpl
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModelImpl
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
+import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
 import com.vsevolodganin.clicktrack.testutil.screenStackOf
 import kotlin.test.Test
@@ -27,6 +28,7 @@ class RootViewModelImplTest {
         stackNavigation = navigation.navigation,
         drawerNavigationSource = drawerNavigation,
         screenStackState = screenStack,
+        userPreferences = TestUserPreferences().repository,
     )
 
     private val viewModel = RootViewModelImpl(
