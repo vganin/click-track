@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="export_notification_failed">Не удалось экспортировать «%1$s»</string>
+    <string name="export_notification_failed">Ошибка экспорта «%1$s»</string>
     <string name="export_notification_failed_storage">Недостаточно места. Освободите место и попробуйте снова.</string>
     <string name="export_notification_failed_unknown">Не получилось создать аудиофайл.</string>
     <string name="export_notification_finished">Экспорт «%1$s» завершён</string>
@@ -9,7 +9,7 @@
     <string name="export_notification_in_progress_text">Длительность %1$s</string>
     <string name="export_notification_play">Слушать</string>
     <string name="export_notification_share">Поделиться</string>
-    <string name="export_notification_try_again">Попробовать снова</string>
+    <string name="export_notification_try_again">Повторить</string>
     <string name="notification_channel_export">Экспорт</string>
     <string name="notification_channel_playing_now">Сейчас играет</string>
     <string name="shortcuts_metronome">Метроном</string>
