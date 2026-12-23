@@ -31,11 +31,8 @@ internal class AudioSwitcher(
         swapPositionReadAt = null
         fun swapDelay() =
             readAt?.let { output.swapDelayFrames - convertDurationToFramesNumber(it.elapsedNow(), SAMPLE_RATE) }?.coerceAtLeast(0) ?: 0
-        val delayFrames = swapDelay()
-        val sharedClickStart =
-            (ringing.firstNotNullOfOrNull { it.framesToKeptClick(delayFrames) } ?: current?.framesToImminentClick(delayFrames))
-                ?.let { it - SAME_CLICK_TOLERANCE_FRAMES..it + SAME_CLICK_TOLERANCE_FRAMES }
-                ?: IntRange.EMPTY
+        silenceFinishedClicks()
+        val sharedClick = if (readAt == null) null else current?.clickAtSwap(swapDelay())
         val stream = PlaybackStream(
             playerEvents = playerEvents,
             soundSourceProvider = soundSourceProvider,
@@ -43,10 +40,10 @@ internal class AudioSwitcher(
             sampleRate = SAMPLE_RATE,
             startingAt = startingAt,
             iterationDuration = singleIterationDuration,
-            skippedClickStart = sharedClickStart,
+            skippedClickStart = sharedClick?.expectedStart ?: IntRange.EMPTY,
         )
         output.load(stream, singleIterationDuration)
-        replaceCurrentWith(output, swapDelay(), isClickShared = stream.hasSkippedClick)
+        replaceCurrentWith(output, swapDelay(), sharedClick.takeIf { stream.skippedClickFrame != null })
         var isStartReported = output.isStarted
         if (isStartReported) reportProgress(startingAt)
         if (!output.fill()) return
@@ -64,10 +61,10 @@ internal class AudioSwitcher(
         }
     }
 
-    private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, isClickShared: Boolean) {
+    private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, sharedClick: AudioOutput.SharedClick?) {
         val previous = current
         val isPreviousKept = previous != null &&
-            if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, isClickShared)
+            if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, sharedClick)
         val isSwapImmediate = delayFrames == 0
         if (!isPreviousKept && isSwapImmediate) previous?.stop()
         next.start(delayFrames)
@@ -97,7 +94,6 @@ internal class AudioSwitcher(
 
     companion object {
         const val SAMPLE_RATE = 44100
-        private const val SAME_CLICK_TOLERANCE_FRAMES = SAMPLE_RATE / 100
         private val REFILL_INTERVAL = 500.milliseconds
     }
 }

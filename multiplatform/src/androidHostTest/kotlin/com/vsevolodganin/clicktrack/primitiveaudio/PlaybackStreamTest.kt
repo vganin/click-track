@@ -88,7 +88,7 @@ class PlaybackStreamTest {
 
         val block = stream.render(20)!!
 
-        assertEquals(true, stream.hasSkippedClick)
+        assertEquals(2, stream.skippedClickFrame)
         assertEquals(listOf(12..15), block.clicks)
     }
 

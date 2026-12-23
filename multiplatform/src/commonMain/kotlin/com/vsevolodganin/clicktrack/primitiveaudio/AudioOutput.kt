@@ -12,6 +12,7 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
     private var framesWritten = 0
     private var endFrame: Int? = null
     private var silenceFrame = 0
+    private var positionReadFrame = 0
     private val clicks = ArrayDeque<IntRange>()
     private val iterationStarts = ArrayDeque<Int>()
 
@@ -59,27 +60,29 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
 
     fun positionAtSwap(): Duration? {
         val position = stream?.position ?: return null
-        val framesAhead = framesUntil(endFrame ?: (framesWritten + unwrittenSamples.size)) - swapDelayFrames
+        positionReadFrame = sink.headFrame + swapDelayFrames
+        val framesAhead = (endFrame ?: (framesWritten + unwrittenSamples.size)) - positionReadFrame
         val heard = position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
         val remainder = (heard.inWholeNanoseconds % iterationDuration.inWholeNanoseconds)
         return if (heard.isNegative()) iterationDuration + remainder.nanoseconds else heard
     }
 
-    fun framesToImminentClick(delayFrames: Int): Int? {
-        val swapFrame = sink.headFrame + delayFrames
-        return clicks.firstOrNull { it.first >= swapFrame }?.let { it.first - swapFrame }?.takeIf { it < IMMINENT_CLICK_FRAMES }
+    fun clickAtSwap(delayFrames: Int): SharedClick? {
+        val sharedFrames = positionReadFrame - POSITION_TOLERANCE_FRAMES until sink.headFrame + delayFrames + IMMINENT_CLICK_FRAMES
+        val frame =
+            (clicks.map { it.first } + listOfNotNull(stream?.skippedClickFrame)).filter { it in sharedFrames }.minOrNull() ?: return null
+        val framesAfterSwap = frame - positionReadFrame
+        val tolerance = SAME_CLICK_TOLERANCE_FRAMES + framesAfterSwap / 4
+        return SharedClick(frame, framesAfterSwap - tolerance..framesAfterSwap + tolerance)
     }
-
-    fun framesToKeptClick(delayFrames: Int): Int? =
-        framesToImminentClick(delayFrames)?.takeIf { it + delayFrames < framesUntil(silenceFrame) }
 
     fun silenceAfter(delayFrames: Int): Boolean {
         silenceFrame = sink.headFrame + delayFrames
         return delayFrames > 0
     }
 
-    fun letClickFinish(delayFrames: Int, includeImminent: Boolean): Boolean {
-        val frame = sink.headFrame + delayFrames + if (includeImminent) IMMINENT_CLICK_FRAMES else 0
+    fun letClickFinish(delayFrames: Int, sharedClick: SharedClick?): Boolean {
+        val frame = maxOf(sink.headFrame + delayFrames, sharedClick?.let { it.frame + 1 } ?: 0)
         while (clicks.isNotEmpty() && framesUntil(clicks.first().last) < 0) clicks.removeFirst()
         val index = clicks.indexOfLast { it.first < frame }
         val click = clicks.getOrNull(index) ?: return false
@@ -121,12 +124,16 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
     private fun timeUntil(frame: Int): Duration =
         convertFramesNumberToDuration(framesUntil(frame).coerceAtLeast(0), SAMPLE_RATE)
 
+    class SharedClick(val frame: Int, val expectedStart: IntRange)
+
     private companion object {
         const val SAMPLE_RATE = AudioSwitcher.SAMPLE_RATE
         const val TAG = "AudioOutput"
         const val CLICK_START_TOLERANCE_FRAMES = SAMPLE_RATE / 500
         const val IMMINENT_CLICK_FRAMES = SAMPLE_RATE / 20
-        const val NEXT_CLICK_MARGIN_FRAMES = SAMPLE_RATE * 3 / 100
+        const val POSITION_TOLERANCE_FRAMES = SAMPLE_RATE / 500
+        const val SAME_CLICK_TOLERANCE_FRAMES = SAMPLE_RATE / 100
+        const val NEXT_CLICK_MARGIN_FRAMES = SAMPLE_RATE / 20
         val MIN_CHECK_INTERVAL = 10.milliseconds
     }
 }

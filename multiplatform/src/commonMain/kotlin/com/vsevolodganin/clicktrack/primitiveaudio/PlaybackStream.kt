@@ -20,7 +20,7 @@ class PlaybackStream(
 
     private var framesRendered = 0
 
-    var hasSkippedClick = false
+    var skippedClickFrame: Int? = null
         private set
 
     private var eventStart = startingAt
@@ -74,8 +74,8 @@ class PlaybackStream(
             ?.let(soundSourceProvider::provide)
             ?.let(renderer::monoSamples)
             ?: SILENCE
-        if (!hasSkippedClick && eventSamples.isNotEmpty() && framesRendered in skippedClickStart) {
-            hasSkippedClick = true
+        if (skippedClickFrame == null && eventSamples.isNotEmpty() && framesRendered in skippedClickStart) {
+            skippedClickFrame = framesRendered
             eventSamples = SILENCE
         }
         return isIterationStart
