@@ -7,18 +7,22 @@ import com.vsevolodganin.clicktrack.utils.time.rem
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.get
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import platform.AVFAudio.AVAudioEngine
 import platform.AVFAudio.AVAudioFormat
 import platform.AVFAudio.AVAudioPCMBuffer
 import platform.AVFAudio.AVAudioPlayerNode
+import platform.AVFAudio.AVAudioPlayerNodeCompletionDataPlayedBack
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.IOBufferDuration
 import platform.AVFAudio.setActive
@@ -59,63 +63,71 @@ actual class PrimitiveAudioPlayer(
         reportProgress: (Duration) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     ) {
+        val singleIterationInFrames = convertDurationToFramesNumber(singleIterationDuration)
+        val startingAtInIteration = startingAt % singleIterationDuration
+        val iterationSplitter = IterationSplitter(
+            iterationFrames = singleIterationInFrames,
+            startingAtFrame = convertDurationToFramesNumber(startingAtInIteration),
+        )
+        val samplesChunks = primitiveAudioMonoRenderer.renderToMonoSamples(playerEvents, soundSourceProvider)
+            .chunked(BUFFER_LENGTH_IN_FRAMES, List<Float>::toFloatArray)
+            .iterator()
+
+        if (!samplesChunks.hasNext()) return
+
         try {
             audioSession.setActive(true, error = null)
             audioEngine.startAndReturnError(null)
             audioPlayerNode.play()
 
-            val singleIterationInFrames = convertDurationToFramesNumber(singleIterationDuration)
-            val samplesChunks = primitiveAudioMonoRenderer.renderToMonoSamples(playerEvents, soundSourceProvider)
-                .chunked(BUFFER_LENGTH_IN_FRAMES, List<Float>::toFloatArray)
+            reportProgress(startingAtInIteration)
 
-            var usedBufferInSeconds = 0
-            var progress = startingAt % singleIterationDuration
+            coroutineScope {
+                val iterationEnds = Channel<Unit>(Channel.UNLIMITED)
+                val iterationEndsJob = launch {
+                    for (iterationEnd in iterationEnds) {
+                        reportProgress(Duration.ZERO)
+                    }
+                }
+                val freeChunkSlots = Semaphore(MAX_QUEUED_CHUNKS)
 
-            reportProgress(progress)
+                for (samplesChunk in samplesChunks) {
+                    freeChunkSlots.acquire()
 
-            for (samplesChunk in samplesChunks) {
-                val currentProgress = progress
-                val nextProgress = currentProgress + BUFFER_LENGTH_IN_SECONDS.seconds
-
-                if (nextProgress >= singleIterationDuration) {
-                    val currentProgressInFrames = convertDurationToFramesNumber(currentProgress)
-                    val framesTillIterationFinishes = singleIterationInFrames - currentProgressInFrames
-                    val chunkOfPreviousIteration = samplesChunk.sliceArray(0..<framesTillIterationFinishes)
-                    val chunkOfNextIteration = samplesChunk.sliceArray(framesTillIterationFinishes..<samplesChunk.size)
-
-                    audioPlayerNode.scheduleBuffer(
-                        chunkOfPreviousIteration.toAVAudioPCMBuffer(),
-                        completionHandler = {
-                            reportProgress(Duration.ZERO)
-                        },
-                    )
-                    audioPlayerNode.scheduleBuffer(
-                        chunkOfNextIteration.toAVAudioPCMBuffer(),
-                        completionHandler = {
-                            usedBufferInSeconds -= BUFFER_LENGTH_IN_SECONDS
-                        },
-                    )
-                } else {
-                    audioPlayerNode.scheduleBuffer(
-                        samplesChunk.toAVAudioPCMBuffer(),
-                        completionHandler = {
-                            usedBufferInSeconds -= BUFFER_LENGTH_IN_SECONDS
-                        },
-                    )
+                    val parts = iterationSplitter.split(samplesChunk)
+                    parts.forEachIndexed { index, part ->
+                        audioPlayerNode.scheduleBuffer(
+                            part.samples.toAVAudioPCMBuffer(),
+                            completionHandler = {
+                                if (part.endsIteration) {
+                                    iterationEnds.trySend(Unit)
+                                }
+                                if (index == parts.lastIndex) {
+                                    freeChunkSlots.release()
+                                }
+                            },
+                        )
+                    }
                 }
 
-                usedBufferInSeconds += BUFFER_LENGTH_IN_SECONDS
-                progress = nextProgress % singleIterationDuration
-
-                while (usedBufferInSeconds >= PLAYER_NODE_MAX_BUFFER_LENGTH_IN_SECONDS) {
-                    delay(BUFFER_LENGTH_IN_SECONDS.seconds / 2)
-                }
+                iterationEndsJob.cancel()
+                awaitScheduledBuffersPlayed()
             }
         } finally {
             audioPlayerNode.stop()
             audioEngine.stop()
             audioSession.setActive(false, error = null)
         }
+    }
+
+    private suspend fun awaitScheduledBuffersPlayed() {
+        val played = CompletableDeferred<Unit>()
+        audioPlayerNode.scheduleBuffer(
+            FloatArray(1).toAVAudioPCMBuffer(),
+            completionCallbackType = AVAudioPlayerNodeCompletionDataPlayedBack,
+            completionHandler = { played.complete(Unit) },
+        )
+        played.await()
     }
 
     actual fun getLatencyMs(): Int {
@@ -151,6 +163,6 @@ actual class PrimitiveAudioPlayer(
         const val SAMPLE_RATE = 44100
         const val BUFFER_LENGTH_IN_SECONDS = 2
         const val BUFFER_LENGTH_IN_FRAMES = SAMPLE_RATE * BUFFER_LENGTH_IN_SECONDS
-        const val PLAYER_NODE_MAX_BUFFER_LENGTH_IN_SECONDS = BUFFER_LENGTH_IN_SECONDS * 2
+        const val MAX_QUEUED_CHUNKS = 2
     }
 }
