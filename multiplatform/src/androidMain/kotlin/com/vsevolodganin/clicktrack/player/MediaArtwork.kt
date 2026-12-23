@@ -75,7 +75,7 @@ private fun TempoArtwork.Strip.toBackdrop(side: Int): Bitmap {
 
         val top = side * (BACKDROP_BOTTOM - segment.fillLevel * BACKDROP_HEIGHT)
         val corner = min(radius, (right - left) / 3)
-        paint.color = if (index == cueIndex) TempoArtworkDesign.CURRENT_CUE_COLOR else BACKDROP_OTHER_COLOR
+        paint.color = if (index == cueIndex) BACKDROP_CURRENT_COLOR else BACKDROP_OTHER_COLOR
         canvas.drawRoundRect(left, top, right, side + corner, corner, corner, paint)
     }
     return bitmap
@@ -148,8 +148,9 @@ private fun Bitmap.toPng(): ByteArray = ByteArrayOutputStream().use { stream ->
     stream.toByteArray()
 }
 
-private const val BACKDROP_COLOR = 0xFF2A1110.toInt()
-private const val BACKDROP_OTHER_COLOR = 0xB3982D2D.toInt()
+private const val BACKDROP_COLOR = 0xFFA53030.toInt()
+private const val BACKDROP_CURRENT_COLOR = 0xFFFF6257.toInt()
+private const val BACKDROP_OTHER_COLOR = 0xFFD0504A.toInt()
 private const val BACKDROP_BOTTOM = 0.76f
 private const val BACKDROP_HEIGHT = 0.46f
 private const val BACKDROP_GAP = 0.008f
