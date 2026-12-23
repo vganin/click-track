@@ -42,11 +42,14 @@ class AboutViewModelImpl(
 
     override fun onProjectLinkClick() = linkOpener.url(GITHUB_PROJECT)
 
+    override fun onPrivacyPolicyClick() = linkOpener.url(PRIVACY_POLICY)
+
     private companion object Const {
         const val EMAIL = "contact@vsevolodganin.com"
         const val HOME_PAGE = "https://vsevolodganin.com"
         const val TWITTER = "https://twitter.com/vsga_dev"
         const val ARTSTATION = "https://varvara_furu.artstation.com"
         const val GITHUB_PROJECT = "https://github.com/vganin/click-track"
+        const val PRIVACY_POLICY = "https://vsevolodganin.com/click-track/privacy/"
     }
 }
