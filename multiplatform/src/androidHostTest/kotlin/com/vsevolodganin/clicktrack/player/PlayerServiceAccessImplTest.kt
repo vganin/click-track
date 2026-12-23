@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Test
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -37,6 +38,11 @@ class PlayerServiceAccessImplTest : PlatformTest() {
     }
 
     private val access = PlayerServiceAccessImpl(activity, lifecycleOwner)
+
+    @Before
+    fun awaitServiceBinding() {
+        awaitOnMainLooper { servicePlaybackState.subscriptionCount.value > 0 }
+    }
 
     private fun nextServiceIntent() = generateSequence { shadowOf(activity.application).nextStartedService }.first { it.action != null }
 
@@ -67,7 +73,6 @@ class PlayerServiceAccessImplTest : PlatformTest() {
     @Test
     fun `given bound service when it reports playback then access emits it`() = runTest {
         val state = PlaybackState(ClickTrackId.Database(1), PlayProgress(1.seconds))
-        awaitOnMainLooper { shadowOf(activity.application).boundServiceConnections.isNotEmpty() }
 
         servicePlaybackState.value = state
 
@@ -76,8 +81,6 @@ class PlayerServiceAccessImplTest : PlatformTest() {
 
     @Test
     fun `given bound service when lifecycle is destroyed then service is unbound`() {
-        awaitOnMainLooper { shadowOf(activity.application).boundServiceConnections.isNotEmpty() }
-
         lifecycle.destroy()
 
         awaitOnMainLooper { shadowOf(activity.application).unboundServiceConnections.isNotEmpty() }
