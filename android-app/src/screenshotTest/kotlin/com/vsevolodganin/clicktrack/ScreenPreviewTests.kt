@@ -4,6 +4,7 @@ import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
@@ -318,6 +319,11 @@ fun LandscapeEditCueScreen() = EditCuePreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeEditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayingNowNotification() = PlayingNowNotificationPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"

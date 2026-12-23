@@ -18,17 +18,21 @@ import androidx.media3.common.Player as Media3Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
-import clicktrack.multiplatform.generated.resources.player_service_notification_pause
-import clicktrack.multiplatform.generated.resources.player_service_notification_playing_now
-import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
-import clicktrack.multiplatform.generated.resources.player_service_notification_resume
-import clicktrack.multiplatform.generated.resources.player_service_notification_stop
+import clicktrack.multiplatform.generated.resources.general_stop
 import com.vsevolodganin.clicktrack.IntentFactory
 import com.vsevolodganin.clicktrack.applicationComponent
+import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.CuePosition
+import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.previousCueIndex
+import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.notification.NotificationChannels
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
@@ -36,14 +40,19 @@ import com.vsevolodganin.clicktrack.utils.MultiplatformRes
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import com.vsevolodganin.clicktrack.utils.string
 import dev.zacsweers.metro.Inject
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -100,6 +109,10 @@ class PlayerService : Service() {
         private const val ACTION_STOP = "stop"
         private const val ACTION_PAUSE = "pause"
         private const val ACTION_RESUME = "resume"
+        private const val ACTION_PREVIOUS_CUE = "previous_cue"
+        private const val ACTION_NEXT_CUE = "next_cue"
+        private const val ACTION_SLOWER = "slower"
+        private const val ACTION_FASTER = "faster"
 
         private const val MEDIA_SESSION_ID = "ClickTrackMediaSession"
 
@@ -112,6 +125,7 @@ class PlayerService : Service() {
         val startAtProgress: Double?,
         val soundsId: ClickSoundsId?,
         val isPaused: Boolean,
+        val seekCount: Int = 0,
     )
 
     private val mediaSessionPlayer by lazy(LazyThreadSafetyMode.NONE) {
@@ -133,14 +147,21 @@ class PlayerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
     }
-    private val stopIntent by lazy(LazyThreadSafetyMode.NONE) {
-        PendingIntent.getService(this, 0, serviceIntent(this).apply { action = ACTION_STOP }, pendingIntentFlags)
-    }
-    private val pauseIntent by lazy(LazyThreadSafetyMode.NONE) {
-        PendingIntent.getService(this, 0, serviceIntent(this).apply { action = ACTION_PAUSE }, pendingIntentFlags)
-    }
-    private val resumeIntent by lazy(LazyThreadSafetyMode.NONE) {
-        PendingIntent.getService(this, 0, serviceIntent(this).apply { action = ACTION_RESUME }, pendingIntentFlags)
+    private val controlIntents by lazy(LazyThreadSafetyMode.NONE) {
+        PlayingNowAction.entries.associateWith { action ->
+            val intent = serviceIntent(this).setAction(
+                when (action) {
+                    PlayingNowAction.PREVIOUS_CUE -> ACTION_PREVIOUS_CUE
+                    PlayingNowAction.NEXT_CUE -> ACTION_NEXT_CUE
+                    PlayingNowAction.SLOWER -> ACTION_SLOWER
+                    PlayingNowAction.FASTER -> ACTION_FASTER
+                    PlayingNowAction.PAUSE -> ACTION_PAUSE
+                    PlayingNowAction.RESUME -> ACTION_RESUME
+                    PlayingNowAction.STOP -> ACTION_STOP
+                },
+            )
+            PendingIntent.getService(this, 0, intent, pendingIntentFlags)
+        }
     }
 
     private val state = MutableStateFlow<State?>(null)
@@ -197,11 +218,21 @@ class PlayerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> state.value = intent.getStringExtra(EXTRA_START_ARGUMENTS)?.let(Json.Default::decodeFromString)
-                ?: throw RuntimeException("No start arguments were supplied")
+            ACTION_START -> {
+                val arguments = intent.getStringExtra(EXTRA_START_ARGUMENTS)?.let { Json.decodeFromString<State>(it) }
+                    ?: throw RuntimeException("No start arguments were supplied")
+                state.update { previous ->
+                    val seekCount = previous?.seekCount ?: 0
+                    arguments.copy(seekCount = if (arguments.startAtProgress == null) seekCount else seekCount + 1)
+                }
+            }
             ACTION_STOP -> state.value = null
             ACTION_PAUSE -> state.update { it?.copy(isPaused = true) }
             ACTION_RESUME -> state.update { it?.copy(isPaused = false) }
+            ACTION_PREVIOUS_CUE -> seekToCue { it.previousCueIndex() }
+            ACTION_NEXT_CUE -> seekToCue { nextCueIndex(it.index) }
+            ACTION_SLOWER -> changeTempo(-PLAYING_NOW_TEMPO_STEP)
+            ACTION_FASTER -> changeTempo(PLAYING_NOW_TEMPO_STEP)
             else -> {
                 logger.logError(TAG, "Undefined intent received = $intent, flags = $flags, startId = $startId")
                 state.value = null
@@ -223,6 +254,38 @@ class PlayerService : Service() {
 
     private fun disposePlayer() = scope.cancel()
 
+    private fun seekToCue(selectCue: ClickTrack.(CuePosition) -> Int?) {
+        val id = state.value?.id as? ClickTrackId ?: return
+        scope.launch {
+            val clickTrack = playableContentProvider.clickTrackFlow(id).first() ?: return@launch
+            val duration = clickTrack.durationInTime.takeIf(Duration::isPositive) ?: return@launch
+            val currentPosition = progressOf(id).first()?.realPosition ?: return@launch
+            val cueIndex = clickTrack.cueAt(currentPosition)?.let { clickTrack.selectCue(it) } ?: return@launch
+            state.update { current ->
+                if (current?.id == id) {
+                    current.copy(
+                        startAtProgress = clickTrack.startOfCue(cueIndex) / duration,
+                        seekCount = current.seekCount + 1,
+                    )
+                } else {
+                    current
+                }
+            }
+        }
+    }
+
+    private fun changeTempo(difference: Int) {
+        when (state.value?.id) {
+            ClickTrackId.Builtin.Metronome -> userPreferences.metronomeBpm.edit { it + BeatsPerMinuteOffset(difference) }
+            TwoLayerPolyrhythmId -> userPreferences.polyrhythm.edit { it.copy(bpm = it.bpm + BeatsPerMinuteOffset(difference)) }
+            else -> Unit
+        }
+    }
+
+    private fun progressOf(id: PlayableId): Flow<PlayProgress?> {
+        return player.playbackState().map { playbackState -> playbackState?.takeIf { it.id == id }?.progress }
+    }
+
     private suspend fun audioFocusComponent() {
         combine(
             userPreferences.ignoreAudioFocus.flow,
@@ -237,45 +300,38 @@ class PlayerService : Service() {
 
     private suspend fun foregroundComponent() {
         state.collectLatest { args ->
-            if (args != null) {
-                when (val id = args.id) {
-                    is ClickTrackId -> {
-                        when (val tapIntent = intentFactory.navigate(id)) {
-                            null -> stopForeground()
-                            else -> {
-                                playableContentProvider.clickTrackFlow(id)
-                                    .filterNotNull()
-                                    .map { it.name }
-                                    .distinctUntilChanged()
-                                    .collectLatest { name ->
-                                        startForeground(
-                                            contentText = name,
-                                            tapIntent = tapIntent,
-                                            isPaused = args.isPaused,
-                                        )
-                                    }
-                            }
-                        }
-                    }
-                    TwoLayerPolyrhythmId -> {
-                        playableContentProvider.twoLayerPolyrhythmFlow()
-                            .collectLatest { polyrhythm ->
-                                startForeground(
-                                    contentText = getString(
-                                        MultiplatformRes.string.player_service_notification_polyrhythm_title,
-                                        polyrhythm.layer1,
-                                        polyrhythm.layer2,
-                                    ),
-                                    tapIntent = intentFactory.navigatePolyrhythms(),
-                                    isPaused = args.isPaused,
-                                )
-                            }
-                    }
-                }
-            } else {
+            val id = args?.id
+            val tapIntent = when (id) {
+                null -> null
+                is ClickTrackId -> intentFactory.navigate(id)
+                TwoLayerPolyrhythmId -> intentFactory.navigatePolyrhythms()
+            }
+            if (id == null || tapIntent == null) {
                 stopForeground()
+            } else {
+                notificationContent(id, args.isPaused)
+                    .distinctUntilChanged()
+                    .collectLatest { content -> startForeground(content, tapIntent) }
             }
         }
+    }
+
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private fun notificationContent(id: PlayableId, isPaused: Boolean): Flow<PlayingNowNotificationContent> = when (id) {
+        ClickTrackId.Builtin.Metronome ->
+            playableContentProvider.clickTrackFlow(ClickTrackId.Builtin.Metronome)
+                .filterNotNull()
+                .map { metronomeNotificationContent(it, isPaused) }
+        is ClickTrackId ->
+            playableContentProvider.clickTrackFlow(id)
+                .filterNotNull()
+                .flatMapLatest { clickTrack ->
+                    clickTrack.currentCueIndex(progressOf(id))
+                        .map { clickTrackNotificationContent(clickTrack, it, isPaused) }
+                }
+        TwoLayerPolyrhythmId ->
+            playableContentProvider.twoLayerPolyrhythmFlow()
+                .map { polyrhythmNotificationContent(it, isPaused) }
     }
 
     private suspend fun playbackComponent() = coroutineScope {
@@ -290,7 +346,7 @@ class PlayerService : Service() {
         }
 
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay && requestAudioFocus()) {
@@ -308,15 +364,14 @@ class PlayerService : Service() {
         }
     }
 
-    private suspend fun startForeground(contentText: String, tapIntent: Intent, isPaused: Boolean) {
+    private suspend fun startForeground(content: PlayingNowNotificationContent, tapIntent: Intent) {
         val launchAppIntent = PendingIntent.getActivity(this, 0, tapIntent, pendingIntentFlags)
-        val playingNow = getString(MultiplatformRes.string.player_service_notification_playing_now)
 
         mediaSessionPlayer.setContent(
             MediaSessionPlayer.Content(
-                title = contentText,
-                subtitle = playingNow,
-                isPaused = isPaused,
+                title = content.title,
+                subtitle = content.text,
+                isPaused = content.isPaused,
             ),
         )
         obtainMediaSession(sessionActivity = launchAppIntent)
@@ -324,20 +379,9 @@ class PlayerService : Service() {
         val notificationBuilder = playingNowNotificationBuilder(
             context = this,
             channelId = notificationChannels.playingNow,
-            content = PlayingNowNotificationContent(
-                title = playingNow,
-                text = contentText,
-                isPaused = isPaused,
-                stopLabel = getString(MultiplatformRes.string.player_service_notification_stop),
-                pauseLabel = getString(MultiplatformRes.string.player_service_notification_pause),
-                resumeLabel = getString(MultiplatformRes.string.player_service_notification_resume),
-            ),
-            intents = PlayingNowNotificationIntents(
-                content = launchAppIntent,
-                stop = stopIntent,
-                pause = pauseIntent,
-                resume = resumeIntent,
-            ),
+            content = content,
+            contentIntent = launchAppIntent,
+            actionIntents = controlIntents,
         )
 
         if (isNotificationDisplayed) {
@@ -367,7 +411,7 @@ class PlayerService : Service() {
                 listOf(
                     CommandButton.Builder(CommandButton.ICON_STOP)
                         .setPlayerCommand(Media3Player.COMMAND_STOP)
-                        .setDisplayName(getString(MultiplatformRes.string.player_service_notification_stop))
+                        .setDisplayName(getString(MultiplatformRes.string.general_stop))
                         .build(),
                 ),
             )

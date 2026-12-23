@@ -255,6 +255,38 @@ class PlayerTest : PlatformTest() {
     }
 
     @Test
+    fun `given paused click track when seeking then it stays paused at the new position and resumes from it`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        val input = MutableStateFlow(Player.Input(id, startAtProgress = 0.0, soundsId = null))
+        backgroundScope.launch(Dispatchers.Default) { player.play(input) }
+        calls.awaitValue { it.size == 1 }
+        player.pause()
+        endedCallCount.awaitValue { it == 1 }
+
+        input.value = Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1)
+
+        player.playbackState().awaitValue { it?.progress?.isPaused == true && it.progress.realPosition == 2.seconds }
+        player.resume()
+        calls.awaitValue { it.size == 2 }
+        assertEquals(2.seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given playing click track when seeking to the same position again then playback restarts from it`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        val input = MutableStateFlow(Player.Input(id, startAtProgress = 0.5, soundsId = null, seekCount = 1))
+        backgroundScope.launch(Dispatchers.Default) { player.play(input) }
+        calls.awaitValue { it.size == 1 }
+
+        input.value = input.value.copy(seekCount = 2)
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(2.seconds, calls.value[1].startingAt)
+    }
+
+    @Test
     fun `given playing click track when playback is cancelled then playback state is cleared`() = runTest {
         suspendPlayback = true
         val id = clickTrackRepository.insert(clickTrack.copy(loop = true))

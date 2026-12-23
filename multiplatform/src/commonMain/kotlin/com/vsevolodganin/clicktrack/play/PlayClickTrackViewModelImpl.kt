@@ -10,6 +10,7 @@ import com.vsevolodganin.clicktrack.model.CuePosition
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.previousCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
@@ -22,7 +23,6 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -113,8 +113,7 @@ class PlayClickTrackViewModelImpl(
     override fun onPreviousCue() {
         val clickTrack = state.value?.clickTrack?.value ?: return
         val cue = currentCue() ?: return
-        val isPreviousWanted = cue.elapsed <= PREVIOUS_CUE_THRESHOLD && cue.index > 0
-        onSeek(if (isPreviousWanted) clickTrack.startOfCue(cue.index - 1) else cue.start)
+        onSeek(clickTrack.startOfCue(cue.previousCueIndex()))
     }
 
     override fun onNextCue() {
@@ -166,5 +165,3 @@ class PlayClickTrackViewModelImpl(
         }
     }
 }
-
-private val PREVIOUS_CUE_THRESHOLD = 1.5.seconds
