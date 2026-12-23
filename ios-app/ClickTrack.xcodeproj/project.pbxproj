@@ -10,7 +10,7 @@
 		1258B85D42EF675663B9FCBA /* PlaybackActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */; };
 		1E45717ED97592BB7CBDB0AB /* PlaybackActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */; };
 		290AD8928E2D2025F3431F2E /* PlaybackActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		35A6973380591A6D60BEFFEA /* TogglePlaybackIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */; };
+		35A6973380591A6D60BEFFEA /* PlaybackActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */; };
 		4A225DE529350F5281F4148B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */; };
 		4F3ABD9D293187EA00DB6023 /* ClickTrackApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3ABD9C293187EA00DB6023 /* ClickTrackApp.swift */; };
 		4F3ABD9F293187EA00DB6023 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3ABD9E293187EA00DB6023 /* ContentView.swift */; };
@@ -20,7 +20,7 @@
 		4FDAC2312F0B0FC100888848 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */; };
 		65EFB216EC47C7282190BFA4 /* PlaybackActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE7380883D0763026040A88 /* PlaybackActivityController.swift */; };
 		96CC1B52C9E49988B200F5E4 /* PlaybackActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */; };
-		ABB85E5913F2E147E00EE663 /* TogglePlaybackIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */; };
+		ABB85E5913F2E147E00EE663 /* PlaybackActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */; };
 		BFF46A42074BC83747395930 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 934DB72C81A155DBD19436FD /* KotlinMultiplatformLinkedPackage */; };
 		D2FD36C539D5A120B4E2423A /* ContinuedExportTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */; };
 		D35730F82542767341F5A4A0 /* PlaybackActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */; };
@@ -66,7 +66,7 @@
 		5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlaybackActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8C034F1351AD8B0F82C255B7 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TogglePlaybackIntent.swift; sourceTree = "<group>"; };
+		B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActionIntent.swift; sourceTree = "<group>"; };
 		CDE7380883D0763026040A88 /* PlaybackActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityController.swift; sourceTree = "<group>"; };
 		E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContinuedExportTasks.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -102,7 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */,
-				B56255BA1AE18F4A7753B4AD /* TogglePlaybackIntent.swift */,
+				B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -327,7 +327,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1258B85D42EF675663B9FCBA /* PlaybackActivityAttributes.swift in Sources */,
-				ABB85E5913F2E147E00EE663 /* TogglePlaybackIntent.swift in Sources */,
+				ABB85E5913F2E147E00EE663 /* PlaybackActionIntent.swift in Sources */,
 				1E45717ED97592BB7CBDB0AB /* PlaybackActivityBundle.swift in Sources */,
 				D35730F82542767341F5A4A0 /* PlaybackActivityWidget.swift in Sources */,
 			);
@@ -340,7 +340,7 @@
 				4F3ABD9F293187EA00DB6023 /* ContentView.swift in Sources */,
 				4F3ABD9D293187EA00DB6023 /* ClickTrackApp.swift in Sources */,
 				96CC1B52C9E49988B200F5E4 /* PlaybackActivityAttributes.swift in Sources */,
-				35A6973380591A6D60BEFFEA /* TogglePlaybackIntent.swift in Sources */,
+				35A6973380591A6D60BEFFEA /* PlaybackActionIntent.swift in Sources */,
 				65EFB216EC47C7282190BFA4 /* PlaybackActivityController.swift in Sources */,
 				D2FD36C539D5A120B4E2423A /* ContinuedExportTasks.swift in Sources */,
 			);

@@ -54,7 +54,7 @@ fun playerNotificationBuilder(
 }
 
 private fun compactActionIndices(content: PlayingNowNotificationContent): IntArray {
-    return content.actions.indices.filter { content.actions[it].type in COMPACT_ACTIONS }.toIntArray()
+    return content.buttons.indices.filter { content.buttons[it].action in COMPACT_ACTIONS }.toIntArray()
 }
 
 private fun notificationBuilder(
@@ -86,12 +86,12 @@ private fun notificationBuilder(
         .setVisibility(Notification.VISIBILITY_PUBLIC)
         .setOngoing(true)
 
-    content.actions.forEach { action ->
+    content.buttons.forEach { button ->
         builder.addAction(
             Notification.Action.Builder(
-                Icon.createWithResource(context, action.type.icon),
-                action.label,
-                actionIntents[action.type],
+                Icon.createWithResource(context, button.action.icon),
+                button.label,
+                actionIntents[button.action],
             ).build(),
         )
     }

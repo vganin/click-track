@@ -24,11 +24,13 @@ class PlaybackDisplayTest {
     )
     private val activityState = PlaybackActivityState(
         bpm = 120,
+        trackName = null,
         title = "Metronome",
         caption = "BPM, 4/4",
         isPaused = false,
-        toggleLabel = "Pause",
+        buttons = listOf(PlayingNowButton(PlayingNowAction.PAUSE, "Pause")),
         staleToggleLabel = "Play or pause",
+        tempoStep = 5,
         url = "clicktrack://metronome",
         track = null,
     )

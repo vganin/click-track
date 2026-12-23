@@ -25,7 +25,7 @@ fun PlayingNowNotificationPreview() = ClickTrackTheme {
         status = null,
         next = "Then Cue 2, 120 BPM, 5/4",
         track = PlayingNowNotificationContent.Track(PREVIEW_CLICK_TRACK_1.value, cueIndex = 0),
-        actions = emptyList(),
+        buttons = emptyList(),
     )
 
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

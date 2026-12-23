@@ -7,14 +7,38 @@ struct PlaybackActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PlaybackActivityAttributes.self) { context in
             PlaybackView(state: context.state, isStale: context.isStale)
-                .padding(14)
+                .padding(EdgeInsets(top: 12, leading: 14, bottom: 8, trailing: 14))
                 .activityBackgroundTint(.playbackBackground)
                 .activitySystemActionForegroundColor(.playbackText)
                 .widgetURL(URL(string: context.state.url))
         } dynamicIsland: { context in
             DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    TempoText(bpm: context.state.bpm)
+                        .font(.system(size: 28))
+                        .padding(.leading, 4)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        CaptionText(text: context.state.caption)
+                        if let track = context.state.track, !context.isStale {
+                            RemainingTimeText(track: track)
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                    .padding(.trailing, 4)
+                }
                 DynamicIslandExpandedRegion(.bottom) {
-                    PlaybackView(state: context.state, isStale: context.isStale)
+                    VStack(alignment: .leading, spacing: 0) {
+                        TitleView(state: context.state)
+                            .padding(.horizontal, 4)
+                        if let track = context.state.track, !track.strip.isEmpty {
+                            CueStripView(track: track)
+                                .frame(height: 8)
+                                .padding(.top, 5)
+                        }
+                        PlaybackButtons(state: context.state, isStale: context.isStale)
+                    }
                 }
             } compactLeading: {
                 if let track = context.state.track, !track.strip.isEmpty {
@@ -52,64 +76,133 @@ private struct PlaybackView: View {
     let isStale: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Text(verbatim: "\(state.bpm)")
-                    .font(.system(size: 46, weight: .semibold))
+                    .font(.system(size: 44, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Color.playbackText)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: state.title)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Color.playbackText)
-                    Text(verbatim: state.caption)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Color.playbackSecondaryText)
+                VStack(alignment: .leading, spacing: 0) {
+                    TitleView(state: state)
+                    CaptionText(text: state.caption)
                 }
-                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Button(intent: TogglePlaybackIntent()) {
-                    Image(systemName: toggleSymbol)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Color.playbackText)
-                        .frame(width: 46, height: 46)
-                        .background(Color.playbackButton, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: isStale ? state.staleToggleLabel : state.toggleLabel))
             }
             if let track = state.track {
                 if !track.strip.isEmpty {
                     CueStripView(track: track)
-                        .frame(height: 24)
+                        .frame(height: 12)
+                        .padding(.top, 5)
                 }
                 HStack(spacing: 8) {
-                    Text(verbatim: track.nextLabel)
-                        .lineLimit(1)
+                    CaptionText(text: track.nextLabel)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if !isStale {
-                        remainingTime(track)
-                            .monospacedDigit()
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 64, alignment: .trailing)
+                        RemainingTimeText(track: track)
                     }
                 }
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Color.playbackSecondaryText)
+                .padding(.top, 3)
             }
+            PlaybackButtons(state: state, isStale: isStale)
         }
     }
+}
 
-    private var toggleSymbol: String {
-        if isStale { return "playpause.fill" }
-        return state.isPaused ? "play.fill" : "pause.fill"
+private struct TitleView: View {
+    let state: PlaybackActivityAttributes.ContentState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let trackName = state.trackName {
+                CaptionText(text: trackName)
+            }
+            Text(verbatim: state.title)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.playbackText)
+                .lineLimit(1)
+        }
+    }
+}
+
+private struct CaptionText: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Color.playbackSecondaryText)
+            .lineLimit(1)
+    }
+}
+
+private struct RemainingTimeText: View {
+    let track: PlaybackActivityAttributes.ContentState.Track
+
+    var body: some View {
+        text
+            .font(.system(size: 13, weight: .medium))
+            .monospacedDigit()
+            .multilineTextAlignment(.trailing)
+            .foregroundStyle(Color.playbackSecondaryText)
+            .frame(width: 64, alignment: .trailing)
     }
 
-    private func remainingTime(_ track: PlaybackActivityAttributes.ContentState.Track) -> Text {
+    private var text: Text {
         if let seconds = track.pausedRemainingSeconds {
             return Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
         }
         return Text(timerInterval: track.cueStart...track.cueEnd, countsDown: true)
+    }
+}
+
+private struct PlaybackButtons: View {
+    let state: PlaybackActivityAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(state.buttons, id: \.action) { button in
+                PlaybackButton(button: button, state: state, isStale: isStale)
+            }
+        }
+        .padding(.top, 2)
+    }
+}
+
+private struct PlaybackButton: View {
+    let button: PlaybackActivityAttributes.ContentState.Button
+    let state: PlaybackActivityAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        Button(intent: PlaybackActionIntent(button.action)) {
+            icon
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.playbackText)
+                .frame(maxWidth: .infinity)
+                .frame(height: 36)
+                .background(isToggle ? Color.playbackButton : Color.playbackText.opacity(0.12), in: Capsule())
+                .frame(height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: isToggle && isStale ? state.staleToggleLabel : button.label))
+    }
+
+    private var isToggle: Bool {
+        button.action == .pause || button.action == .resume
+    }
+
+    @ViewBuilder private var icon: some View {
+        switch button.action {
+        case .previousCue: Image(systemName: "backward.end.fill")
+        case .nextCue: Image(systemName: "forward.end.fill")
+        case .slower: Text(verbatim: "\u{2212}\(state.tempoStep)")
+        case .faster: Text(verbatim: "+\(state.tempoStep)")
+        case .pause: Image(systemName: isStale ? "playpause.fill" : "pause.fill")
+        case .resume: Image(systemName: isStale ? "playpause.fill" : "play.fill")
+        case .stop: Image(systemName: "stop.fill")
+        }
     }
 }
 

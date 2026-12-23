@@ -111,4 +111,40 @@ class NowPlayingContentProviderTest {
         assertEquals(1000, track.strip[4])
         assertEquals(6.0, track.cueRemainingSeconds)
     }
+
+    @Test
+    fun `given track content when making activity state then it names the track and offers its cues`() = runTest {
+        val content = content(clickTrack, position = 4.seconds)
+
+        val state = content.toActivityState()
+
+        assertEquals("Song", state.trackName)
+        assertEquals(
+            listOf(PlayingNowAction.PREVIOUS_CUE, PlayingNowAction.RESUME, PlayingNowAction.NEXT_CUE, PlayingNowAction.STOP),
+            state.buttons.map { it.action },
+        )
+    }
+
+    @Test
+    fun `given cue named like its track when making activity state then the name is shown once`() = runTest {
+        val content = content(clickTrack.copy(name = "Verse"), position = 4.seconds)
+
+        val state = content.toActivityState()
+
+        assertEquals("Verse", state.title)
+        assertNull(state.trackName)
+    }
+
+    @Test
+    fun `given polyrhythm when making activity state then its tempo can be changed`() = runTest {
+        val content = assertNotNull(provider.content(TwoLayerPolyrhythmId, isPaused = false, flowOf(null)).first())
+
+        val state = content.toActivityState()
+
+        assertNull(state.trackName)
+        assertEquals(
+            listOf(PlayingNowAction.SLOWER, PlayingNowAction.PAUSE, PlayingNowAction.FASTER, PlayingNowAction.STOP),
+            state.buttons.map { it.action },
+        )
+    }
 }

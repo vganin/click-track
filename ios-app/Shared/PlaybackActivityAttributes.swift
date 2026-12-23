@@ -13,12 +13,19 @@ struct PlaybackActivityAttributes: ActivityAttributes {
             let pausedRemainingSeconds: Int?
         }
 
+        struct Button: Codable, Hashable {
+            let action: PlaybackAction
+            let label: String
+        }
+
         let bpm: Int
+        let trackName: String?
         let title: String
         let caption: String
         let isPaused: Bool
-        let toggleLabel: String
+        let buttons: [Button]
         let staleToggleLabel: String
+        let tempoStep: Int
         let url: String
         let track: Track?
     }
