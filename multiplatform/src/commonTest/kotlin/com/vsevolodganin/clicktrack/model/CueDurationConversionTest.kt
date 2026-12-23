@@ -64,6 +64,24 @@ class CueDurationConversionTest {
     }
 
     @Test
+    fun `given durations when setting count then unit is kept`() {
+        val durations = listOf(CueDuration.Beats(1), CueDuration.Measures(1), CueDuration.Time(1.seconds))
+
+        val counted = durations.map { it.withCount(90) }
+
+        assertEquals(listOf(CueDuration.Beats(90), CueDuration.Measures(90), CueDuration.Time(90.seconds)), counted)
+    }
+
+    @Test
+    fun `given durations when setting count to zero then shortest durations are picked`() {
+        val durations = listOf(CueDuration.Beats(4), CueDuration.Measures(4), CueDuration.Time(4.seconds))
+
+        val counted = durations.map { it.withCount(0) }
+
+        assertEquals(listOf(CueDuration.Beats(1), CueDuration.Measures(1), CueDuration.Time(1.seconds)), counted)
+    }
+
+    @Test
     fun `given times near the longest one when stepping up then they stop at ten hours`() {
         val times = listOf(10.hours - 2.seconds, 10.hours - 500.milliseconds, 10.hours)
 
@@ -88,6 +106,15 @@ class CueDurationConversionTest {
         val converted = duration.convertedTo(CueDuration.Type.TIME, tempo = 1.bpm, timeSignature = timeSignature)
 
         assertEquals(CueDuration.Time(10.hours), converted)
+    }
+
+    @Test
+    fun `given durations when setting count over the range then longest durations are picked`() {
+        val durations = listOf(CueDuration.Beats(4), CueDuration.Measures(4), CueDuration.Time(4.seconds))
+
+        val counted = durations.map { it.withCount(99 * 3600) }
+
+        assertEquals(listOf(CueDuration.Beats(999), CueDuration.Measures(999), CueDuration.Time(10.hours)), counted)
     }
 
     @Test

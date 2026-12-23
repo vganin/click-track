@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +56,7 @@ import com.vsevolodganin.clicktrack.model.EDITABLE_TIME_RANGE
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.steppedBy
 import com.vsevolodganin.clicktrack.model.steppedBySeconds
+import com.vsevolodganin.clicktrack.model.withCount
 import com.vsevolodganin.clicktrack.training.TrainingClickTrackGenerator
 import com.vsevolodganin.clicktrack.training.TrainingEndingKind
 import com.vsevolodganin.clicktrack.training.TrainingMode
@@ -64,19 +67,23 @@ import com.vsevolodganin.clicktrack.training.toValidState
 import com.vsevolodganin.clicktrack.ui.piece.CUE_DURATION_TYPES
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
+import com.vsevolodganin.clicktrack.ui.piece.NumberInputFormat
 import com.vsevolodganin.clicktrack.ui.piece.ResetButton
 import com.vsevolodganin.clicktrack.ui.piece.SegmentedChoice
 import com.vsevolodganin.clicktrack.ui.piece.Stepper
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
 import com.vsevolodganin.clicktrack.ui.piece.TempoControlSize
-import com.vsevolodganin.clicktrack.ui.piece.TempoEditorState
 import com.vsevolodganin.clicktrack.ui.piece.displayName
 import com.vsevolodganin.clicktrack.ui.piece.displayValue
-import com.vsevolodganin.clicktrack.ui.piece.finishTempoEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.inputFormat
+import com.vsevolodganin.clicktrack.ui.piece.keepInViewWhileEditing
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import com.vsevolodganin.clicktrack.utils.time.toClockString
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.pluralStringResource
@@ -85,7 +92,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
-    val tempoEditorStates = remember { TempoEditorStates() }
+    val editorStates = remember { TrainingEditorStates() }
 
     Scaffold(
         topBar = {
@@ -102,44 +109,52 @@ fun TrainingScreenView(viewModel: TrainingViewModel, modifier: Modifier = Modifi
             )
         },
         modifier = modifier
-            .finishTempoEditingOnOutsideTouch(tempoEditorStates.start)
-            .finishTempoEditingOnOutsideTouch(tempoEditorStates.change)
-            .finishTempoEditingOnOutsideTouch(tempoEditorStates.end),
+            .imePadding()
+            .finishNumberEditingOnOutsideTouch(
+                editorStates.startingTempo,
+                editorStates.tempoChange,
+                editorStates.segmentLength,
+                editorStates.ending,
+            ),
     ) { paddingValues ->
         val contentModifier = Modifier.fillMaxSize().padding(paddingValues)
         if (isSystemInLandscape()) {
-            LandscapeContent(viewModel, state, tempoEditorStates, contentModifier)
+            LandscapeContent(viewModel, state, editorStates, contentModifier)
         } else {
-            PortraitContent(viewModel, state, tempoEditorStates, contentModifier)
+            PortraitContent(viewModel, state, editorStates, contentModifier)
         }
     }
 }
 
-private class TempoEditorStates {
-    val start = TempoEditorState()
-    val change = TempoEditorState()
-    val end = TempoEditorState()
+private class TrainingEditorStates {
+    val startingTempo = NumberEditorState()
+    val tempoChange = NumberEditorState()
+    val segmentLength = NumberEditorState()
+    val ending = NumberEditorState()
 }
 
 @Composable
 private fun PortraitContent(
     viewModel: TrainingViewModel,
     state: TrainingState,
-    tempoEditorStates: TempoEditorStates,
+    editorStates: TrainingEditorStates,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
         ) {
             Summary(state = state, stripHeight = 112.dp)
             Form(
                 viewModel = viewModel,
                 settings = state.settings,
-                tempoEditorStates = tempoEditorStates,
+                editorStates = editorStates,
+                scrollState = scrollState,
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
@@ -154,9 +169,11 @@ private fun PortraitContent(
 private fun LandscapeContent(
     viewModel: TrainingViewModel,
     state: TrainingState,
-    tempoEditorStates: TempoEditorStates,
+    editorStates: TrainingEditorStates,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+
     Row(
         modifier = modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -174,10 +191,11 @@ private fun LandscapeContent(
         Form(
             viewModel = viewModel,
             settings = state.settings,
-            tempoEditorStates = tempoEditorStates,
+            editorStates = editorStates,
+            scrollState = scrollState,
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(vertical = 16.dp),
         )
     }
@@ -195,25 +213,29 @@ private fun Summary(state: TrainingState, stripHeight: Dp, modifier: Modifier = 
                 .fillMaxWidth()
                 .height(stripHeight),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = stringResource(
-                    Res.string.training_tempo_range,
-                    state.settings.startingTempo.value,
-                    (cues.lastOrNull()?.bpm ?: state.settings.startingTempo).value,
-                ),
+        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
                 modifier = Modifier.alignByBaseline(),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
-                maxLines = 1,
-            )
-            Text(
-                text = stringResource(Res.string.metronome_bpm_label),
-                modifier = Modifier
-                    .alignByBaseline()
-                    .weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        Res.string.training_tempo_range,
+                        state.settings.startingTempo.value,
+                        (cues.lastOrNull()?.bpm ?: state.settings.startingTempo).value,
+                    ),
+                    modifier = Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(Res.string.metronome_bpm_label),
+                    modifier = Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
             Text(
                 text = "$steps, ${state.clickTrack.durationInTime.toClockString()}",
                 modifier = Modifier.alignByBaseline(),
@@ -229,22 +251,32 @@ private fun Summary(state: TrainingState, stripHeight: Dp, modifier: Modifier = 
 private fun Form(
     viewModel: TrainingViewModel,
     settings: TrainingSettings,
-    tempoEditorStates: TempoEditorStates,
+    editorStates: TrainingEditorStates,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FormRow(label = stringResource(Res.string.training_starting_tempo)) {
+        FormRow(
+            label = stringResource(Res.string.training_starting_tempo),
+            modifier = Modifier.keepInViewWhileEditing(editorStates.startingTempo, scrollState),
+        ) {
             TempoControl(
                 bpm = settings.startingTempo,
                 onBpmChange = { viewModel.onStartingTempoChange(settings.startingTempo + it) },
                 onBpmSet = viewModel::onStartingTempoChange,
-                editorState = tempoEditorStates.start,
+                editorState = editorStates.startingTempo,
                 size = TempoControlSize.SMALL,
             )
         }
-        TempoChangeRow(viewModel, settings, tempoEditorStates.change)
+        TempoChangeRow(
+            viewModel = viewModel,
+            settings = settings,
+            editorState = editorStates.tempoChange,
+            modifier = Modifier.keepInViewWhileEditing(editorStates.tempoChange, scrollState),
+        )
         FormRow(
             label = stringResource(Res.string.training_every),
+            modifier = Modifier.keepInViewWhileEditing(editorStates.segmentLength, scrollState),
             choice = {
                 SegmentedChoice(
                     options = CUE_DURATION_TYPES,
@@ -256,22 +288,35 @@ private fun Form(
         ) {
             Stepper(
                 value = settings.segmentLength.displayValue(),
+                onValueSet = { viewModel.onSegmentLengthChange(settings.segmentLength.withCount(it)) },
                 onDecrease = { viewModel.onSegmentLengthChange(settings.segmentLength.steppedBy(-1)) },
                 onIncrease = { viewModel.onSegmentLengthChange(settings.segmentLength.steppedBy(1)) },
                 decreaseDescription = stringResource(Res.string.training_shorter),
                 increaseDescription = stringResource(Res.string.training_longer),
+                editorState = editorStates.segmentLength,
+                format = settings.segmentLength.inputFormat,
                 canDecrease = settings.segmentLength.steppedBy(-1) != settings.segmentLength,
                 canIncrease = settings.segmentLength.steppedBy(1) != settings.segmentLength,
                 minValueWidth = STEPPER_VALUE_WIDTH,
                 valueStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
             )
         }
-        EndingRow(viewModel, settings, tempoEditorStates.end)
+        EndingRow(
+            viewModel = viewModel,
+            settings = settings,
+            editorState = editorStates.ending,
+            modifier = Modifier.keepInViewWhileEditing(editorStates.ending, scrollState),
+        )
     }
 }
 
 @Composable
-private fun TempoChangeRow(viewModel: TrainingViewModel, settings: TrainingSettings, editorState: TempoEditorState) {
+private fun TempoChangeRow(
+    viewModel: TrainingViewModel,
+    settings: TrainingSettings,
+    editorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
     val label = when (settings.mode) {
         TrainingMode.INCREASE_TEMPO -> Res.string.training_speed_up_by
         TrainingMode.DECREASE_TEMPO -> Res.string.training_slow_down_by
@@ -279,6 +324,7 @@ private fun TempoChangeRow(viewModel: TrainingViewModel, settings: TrainingSetti
 
     FormRow(
         label = stringResource(label),
+        modifier = modifier,
         choice = {
             SegmentedChoice(
                 options = TrainingMode.entries,
@@ -306,7 +352,12 @@ private fun TempoChangeRow(viewModel: TrainingViewModel, settings: TrainingSetti
 }
 
 @Composable
-private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, editorState: TempoEditorState) {
+private fun EndingRow(
+    viewModel: TrainingViewModel,
+    settings: TrainingSettings,
+    editorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
     val label = when (settings.endingKind) {
         TrainingEndingKind.BY_TEMPO -> Res.string.training_stop_at
         TrainingEndingKind.BY_TIME -> Res.string.training_stop_after
@@ -314,6 +365,7 @@ private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, 
 
     FormRow(
         label = stringResource(label),
+        modifier = modifier,
         choice = {
             SegmentedChoice(
                 options = TrainingEndingKind.entries,
@@ -338,10 +390,13 @@ private fun EndingRow(viewModel: TrainingViewModel, settings: TrainingSettings, 
             )
             TrainingEndingKind.BY_TIME -> Stepper(
                 value = settings.endingTime.toClockString(),
+                onValueSet = { viewModel.onEndingTimeChange(it.seconds.coerceIn(EDITABLE_TIME_RANGE)) },
                 onDecrease = { viewModel.onEndingTimeChange(settings.endingTime.steppedBySeconds(-1)) },
                 onIncrease = { viewModel.onEndingTimeChange(settings.endingTime.steppedBySeconds(1)) },
                 decreaseDescription = stringResource(Res.string.training_shorter),
                 increaseDescription = stringResource(Res.string.training_longer),
+                editorState = editorState,
+                format = NumberInputFormat.CLOCK,
                 canDecrease = settings.endingTime > EDITABLE_TIME_RANGE.start,
                 canIncrease = settings.endingTime < EDITABLE_TIME_RANGE.endInclusive,
                 minValueWidth = STEPPER_VALUE_WIDTH,

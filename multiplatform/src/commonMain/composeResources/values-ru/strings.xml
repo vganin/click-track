@@ -71,6 +71,7 @@
     <string name="edit_click_track_title_hint">Назовите клик-трек</string>
     <string name="edit_click_track_undo">Отменить последнее изменение</string>
     <string name="general_cancel">Отмена</string>
+    <string name="general_change_sign">Сменить знак</string>
     <string name="general_menu">Открыть меню</string>
     <string name="general_metronome_click_track_title">Метроном</string>
     <string name="general_ok">ОК</string>
@@ -79,6 +80,7 @@
     <string name="general_play">Играть</string>
     <string name="general_save">Сохранить</string>
     <string name="general_stop">Остановить</string>
+    <string name="general_type_number">Ввести число</string>
     <string name="general_undo">Отменить</string>
     <string name="general_unnamed_click_track_template">Безымянный клик-трек</string>
     <string name="general_unnamed_training_click_track_template">Тренировочный клик-трек</string>

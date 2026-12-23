@@ -1,15 +1,18 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -104,14 +107,16 @@ import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.ui.piece.CueEditor
+import com.vsevolodganin.clicktrack.ui.piece.CueEditorStates
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
+import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
+import com.vsevolodganin.clicktrack.ui.piece.NumberInputFormat
 import com.vsevolodganin.clicktrack.ui.piece.Stepper
-import com.vsevolodganin.clicktrack.ui.piece.TempoEditorState
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.description
-import com.vsevolodganin.clicktrack.ui.piece.finishTempoEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.piece.plainTextFieldColors
 import com.vsevolodganin.clicktrack.ui.piece.tempoFillLevel
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
@@ -129,18 +134,20 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 fun EditClickTrackScreenView(viewModel: EditClickTrackViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val tempoEditorState = remember { TempoEditorState() }
+    val editorStates = remember { EditClickTrackEditorStates() }
 
     Scaffold(
         topBar = { TopBar(viewModel) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = modifier.finishTempoEditingOnOutsideTouch(tempoEditorState),
+        modifier = modifier
+            .imePadding()
+            .finishNumberEditingOnOutsideTouch(editorStates.tempoOffset, editorStates.cue.tempo, editorStates.cue.length),
     ) { paddingValues ->
         val loadedState = state ?: return@Scaffold
         if (isSystemInLandscape()) {
-            LandscapeContent(viewModel, loadedState, tempoEditorState, Modifier.padding(paddingValues))
+            LandscapeContent(viewModel, loadedState, editorStates, Modifier.padding(paddingValues))
         } else {
-            PortraitContent(viewModel, loadedState, tempoEditorState, paddingValues)
+            PortraitContent(viewModel, loadedState, editorStates, paddingValues)
         }
     }
 
@@ -170,6 +177,11 @@ private fun LeaveConfirmation(viewModel: EditClickTrackViewModel) {
             },
         )
     }
+}
+
+private class EditClickTrackEditorStates {
+    val tempoOffset = NumberEditorState()
+    val cue = CueEditorStates()
 }
 
 @Composable
@@ -219,7 +231,7 @@ private fun RemovedMessage(viewModel: EditClickTrackViewModel, snackbarHostState
 private fun PortraitContent(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
-    tempoEditorState: TempoEditorState,
+    editorStates: EditClickTrackEditorStates,
     paddingValues: PaddingValues,
 ) {
     var isCueOpened by rememberSaveable { mutableStateOf(false) }
@@ -227,6 +239,7 @@ private fun PortraitContent(
     CueList(
         viewModel = viewModel,
         state = state,
+        tempoOffsetEditorState = editorStates.tempoOffset,
         activeCueIndex = state.selectedCueIndex.takeIf { isCueOpened },
         onCueOpen = {
             viewModel.onCueSheetOpened()
@@ -243,15 +256,17 @@ private fun PortraitContent(
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             ),
         ) {
+            val scrollState = rememberScrollState()
             CuePanel(
                 viewModel = viewModel,
                 state = state,
-                tempoEditorState = tempoEditorState,
+                editorStates = editorStates.cue,
                 onRemoved = { isCueOpened = false },
                 hasUndo = true,
+                scrollState = scrollState,
                 modifier = Modifier
-                    .finishTempoEditingOnOutsideTouch(tempoEditorState)
-                    .verticalScroll(rememberScrollState())
+                    .finishNumberEditingOnOutsideTouch(editorStates.cue.tempo, editorStates.cue.length)
+                    .verticalScroll(scrollState)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
                     .navigationBarsPadding(),
             )
@@ -263,13 +278,14 @@ private fun PortraitContent(
 private fun LandscapeContent(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
-    tempoEditorState: TempoEditorState,
+    editorStates: EditClickTrackEditorStates,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxSize()) {
         CueList(
             viewModel = viewModel,
             state = state,
+            tempoOffsetEditorState = editorStates.tempoOffset,
             activeCueIndex = state.selectedCueIndex,
             onCueOpen = {},
             contentPadding = PaddingValues(),
@@ -281,14 +297,16 @@ private fun LandscapeContent(
                 .fillMaxHeight(),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
+            val scrollState = rememberScrollState()
             CuePanel(
                 viewModel = viewModel,
                 state = state,
-                tempoEditorState = tempoEditorState,
+                editorStates = editorStates.cue,
                 onRemoved = {},
                 hasUndo = false,
+                scrollState = scrollState,
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 16.dp),
             )
         }
@@ -299,6 +317,7 @@ private fun LandscapeContent(
 private fun CueList(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
+    tempoOffsetEditorState: NumberEditorState,
     activeCueIndex: Int?,
     onCueOpen: () -> Unit,
     contentPadding: PaddingValues,
@@ -353,6 +372,7 @@ private fun CueList(
             Options(
                 viewModel = viewModel,
                 state = state,
+                tempoOffsetEditorState = tempoOffsetEditorState,
                 modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 10.dp),
             )
         }
@@ -397,27 +417,46 @@ private fun CueList(
 }
 
 @Composable
-private fun Options(viewModel: EditClickTrackViewModel, state: EditClickTrackState, modifier: Modifier = Modifier) {
-    Row(
+private fun Options(
+    viewModel: EditClickTrackViewModel,
+    state: EditClickTrackState,
+    tempoOffsetEditorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        LoopChip(isLooped = state.loop, onToggle = viewModel::onToggleLoop, modifier = Modifier.padding(end = 8.dp))
+        TempoOffset(viewModel, state.tempoOffset.value, tempoOffsetEditorState)
+    }
+}
+
+@Composable
+private fun TempoOffset(viewModel: EditClickTrackViewModel, offset: Int, editorState: NumberEditorState) {
+    Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LoopChip(isLooped = state.loop, onToggle = viewModel::onToggleLoop)
-        Text(
-            text = stringResource(Res.string.edit_click_track_all_tempos),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
-        )
-        val offset = state.tempoOffset.value
+        if (!editorState.isEditing) {
+            Text(
+                text = stringResource(Res.string.edit_click_track_all_tempos),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Stepper(
             value = signedNumber(offset),
+            onValueSet = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(it.coerceIn(TEMPO_OFFSET_RANGE))) },
             onDecrease = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(offset - 1)) },
             onIncrease = { viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(offset + 1)) },
             decreaseDescription = stringResource(Res.string.edit_click_track_decrease_all_tempos),
             increaseDescription = stringResource(Res.string.edit_click_track_increase_all_tempos),
+            editorState = editorState,
+            format = NumberInputFormat.SIGNED,
             canDecrease = offset > TEMPO_OFFSET_RANGE.first,
             canIncrease = offset < TEMPO_OFFSET_RANGE.last,
             minValueWidth = 44.dp,
@@ -432,12 +471,13 @@ private fun signedNumber(value: Int): String = when {
 }
 
 @Composable
-private fun LoopChip(isLooped: Boolean, onToggle: () -> Unit) {
+private fun LoopChip(isLooped: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
         checked = isLooped,
         onCheckedChange = { onToggle() },
+        modifier = modifier,
         shape = CircleShape,
         color = if (isLooped) colors.inverseSurface else colors.controlContainer,
         contentColor = if (isLooped) colors.inverseOnSurface else colors.onSurface,
@@ -542,9 +582,10 @@ private fun TempoCell(fillLevel: Float, isActive: Boolean, modifier: Modifier = 
 private fun CuePanel(
     viewModel: EditClickTrackViewModel,
     state: EditClickTrackState,
-    tempoEditorState: TempoEditorState,
+    editorStates: CueEditorStates,
     onRemoved: () -> Unit,
     hasUndo: Boolean,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     val (id, cue) = state.selectedCue ?: return
@@ -569,7 +610,8 @@ private fun CuePanel(
                 onPatternChange = { viewModel.onCuePatternChange(id, it) },
                 onDurationChange = { viewModel.onCueDurationChange(id, it) },
                 onDurationTypeChange = { viewModel.onCueDurationTypeChange(id, it) },
-                tempoEditorState = tempoEditorState,
+                editorStates = editorStates,
+                scrollState = scrollState,
             )
         }
 
@@ -727,16 +769,18 @@ fun EditClickTrackScreenPreview() = ClickTrackTheme {
 @Composable
 fun EditCuePreview() = ClickTrackTheme {
     val viewModel = remember { previewViewModel() }
+    val scrollState = rememberScrollState()
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         CuePanel(
             viewModel = viewModel,
             state = checkNotNull(viewModel.state.value),
-            tempoEditorState = remember { TempoEditorState() },
+            editorStates = remember { CueEditorStates() },
             onRemoved = {},
             hasUndo = true,
+            scrollState = scrollState,
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(20.dp),
         )
     }

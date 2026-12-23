@@ -64,6 +64,7 @@
     <string name="edit_click_track_title_hint">Name your click track</string>
     <string name="edit_click_track_undo">Undo last change</string>
     <string name="general_cancel">Cancel</string>
+    <string name="general_change_sign">Change sign</string>
     <string name="general_menu">Open menu</string>
     <string name="general_metronome_click_track_title">Metronome</string>
     <string name="general_ok">OK</string>
@@ -72,6 +73,7 @@
     <string name="general_play">Play</string>
     <string name="general_save">Save</string>
     <string name="general_stop">Stop</string>
+    <string name="general_type_number">Type a number</string>
     <string name="general_undo">Undo</string>
     <string name="general_unnamed_click_track_template">Unnamed click track</string>
     <string name="general_unnamed_training_click_track_template">Training</string>

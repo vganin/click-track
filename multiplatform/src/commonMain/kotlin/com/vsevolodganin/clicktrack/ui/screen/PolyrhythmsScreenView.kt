@@ -1,21 +1,22 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,15 +31,17 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_play
 import clicktrack.multiplatform.generated.resources.general_stop
+import clicktrack.multiplatform.generated.resources.general_type_number
 import clicktrack.multiplatform.generated.resources.polyrhythms_against
 import clicktrack.multiplatform.generated.resources.polyrhythms_description
 import clicktrack.multiplatform.generated.resources.polyrhythms_fewer_inner_beats
@@ -54,14 +57,15 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.polyrhythm.PolyrhythmsState
 import com.vsevolodganin.clicktrack.polyrhythm.PolyrhythmsViewModel
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.NumberControl
+import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.PlayStopIcon
 import com.vsevolodganin.clicktrack.ui.piece.PolyrhythmCircle
-import com.vsevolodganin.clicktrack.ui.piece.RepeatingIconButton
 import com.vsevolodganin.clicktrack.ui.piece.ResetButton
 import com.vsevolodganin.clicktrack.ui.piece.TempoControl
 import com.vsevolodganin.clicktrack.ui.piece.TempoControlSize
-import com.vsevolodganin.clicktrack.ui.piece.TempoEditorState
-import com.vsevolodganin.clicktrack.ui.piece.finishTempoEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
+import com.vsevolodganin.clicktrack.ui.piece.keepInViewWhileEditing
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import kotlin.time.Duration
@@ -73,7 +77,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PolyrhythmsScreenView(viewModel: PolyrhythmsViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
-    val tempoEditorState = remember { TempoEditorState() }
+    val editorStates = remember { PolyrhythmsEditorStates() }
 
     Scaffold(
         topBar = {
@@ -89,40 +93,56 @@ fun PolyrhythmsScreenView(viewModel: PolyrhythmsViewModel, modifier: Modifier = 
                 },
             )
         },
-        modifier = modifier.finishTempoEditingOnOutsideTouch(tempoEditorState),
+        modifier = modifier
+            .imePadding()
+            .finishNumberEditingOnOutsideTouch(editorStates.layer1, editorStates.layer2, editorStates.tempo),
     ) { paddingValues ->
         val loadedState = state ?: return@Scaffold
         val contentModifier = Modifier.fillMaxSize().padding(paddingValues)
         if (isSystemInLandscape()) {
-            LandscapeContent(viewModel, loadedState, tempoEditorState, contentModifier)
+            LandscapeContent(viewModel, loadedState, editorStates, contentModifier)
         } else {
-            PortraitContent(viewModel, loadedState, tempoEditorState, contentModifier)
+            PortraitContent(viewModel, loadedState, editorStates, contentModifier)
         }
     }
+}
+
+private class PolyrhythmsEditorStates {
+    val layer1 = NumberEditorState()
+    val layer2 = NumberEditorState()
+    val tempo = NumberEditorState()
 }
 
 @Composable
 private fun PortraitContent(
     viewModel: PolyrhythmsViewModel,
     state: PolyrhythmsState,
-    tempoEditorState: TempoEditorState,
+    editorStates: PolyrhythmsEditorStates,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceAround,
-    ) {
-        Layers(viewModel, state.twoLayerPolyrhythm)
-        Circle(
-            state = state,
-            onTogglePlay = viewModel::onTogglePlay,
+    val scrollState = rememberScrollState()
+
+    BoxWithConstraints(modifier = modifier) {
+        val contentHeight = maxOf(maxHeight, MIN_PORTRAIT_CONTENT_HEIGHT)
+        Column(
             modifier = Modifier
-                .weight(1f, fill = false)
-                .padding(vertical = 16.dp)
-                .sizeIn(maxWidth = 320.dp, maxHeight = 320.dp),
-        )
-        Tempo(viewModel, state.twoLayerPolyrhythm, tempoEditorState)
+                .verticalScroll(scrollState)
+                .height(contentHeight)
+                .padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceAround,
+        ) {
+            Layers(viewModel, state.twoLayerPolyrhythm, editorStates, scrollState)
+            Circle(
+                state = state,
+                onTogglePlay = viewModel::onTogglePlay,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(vertical = 16.dp)
+                    .sizeIn(maxWidth = 320.dp, maxHeight = 320.dp),
+            )
+            Tempo(viewModel, state.twoLayerPolyrhythm, editorStates.tempo, Modifier.keepInViewWhileEditing(editorStates.tempo, scrollState))
+        }
     }
 }
 
@@ -130,21 +150,25 @@ private fun PortraitContent(
 private fun LandscapeContent(
     viewModel: PolyrhythmsViewModel,
     state: PolyrhythmsState,
-    tempoEditorState: TempoEditorState,
+    editorStates: PolyrhythmsEditorStates,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+
     Row(
         modifier = modifier.padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Layers(viewModel, state.twoLayerPolyrhythm)
-            Tempo(viewModel, state.twoLayerPolyrhythm, tempoEditorState)
+            Layers(viewModel, state.twoLayerPolyrhythm, editorStates, scrollState)
+            Tempo(viewModel, state.twoLayerPolyrhythm, editorStates.tempo, Modifier.keepInViewWhileEditing(editorStates.tempo, scrollState))
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Circle(
@@ -157,31 +181,48 @@ private fun LandscapeContent(
 }
 
 @Composable
-private fun Layers(viewModel: PolyrhythmsViewModel, polyrhythm: TwoLayerPolyrhythm) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        LayerControl(
-            value = polyrhythm.layer1,
-            onValueChange = viewModel::onLayer1Change,
-            color = MaterialTheme.colorScheme.primary,
-            decreaseDescription = stringResource(Res.string.polyrhythms_fewer_outer_beats),
-            increaseDescription = stringResource(Res.string.polyrhythms_more_outer_beats),
-            modifier = Modifier.weight(1f),
-        )
-        Box(modifier = Modifier.height(LAYER_NUMBER_HEIGHT), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(Res.string.polyrhythms_against),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun Layers(
+    viewModel: PolyrhythmsViewModel,
+    polyrhythm: TwoLayerPolyrhythm,
+    editorStates: PolyrhythmsEditorStates,
+    scrollState: ScrollState,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val buttonSize = if (maxWidth < NARROW_LAYERS_WIDTH) 44.dp else 56.dp
+
+        Row {
+            LayerControl(
+                value = polyrhythm.layer1,
+                onValueChange = viewModel::onLayer1Change,
+                color = MaterialTheme.colorScheme.primary,
+                decreaseDescription = stringResource(Res.string.polyrhythms_fewer_outer_beats),
+                increaseDescription = stringResource(Res.string.polyrhythms_more_outer_beats),
+                editorState = editorStates.layer1,
+                buttonSize = buttonSize,
+                modifier = Modifier
+                    .weight(1f)
+                    .keepInViewWhileEditing(editorStates.layer1, scrollState),
+            )
+            Box(modifier = Modifier.height(with(LocalDensity.current) { LAYER_NUMBER_SIZE.toDp() }), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(Res.string.polyrhythms_against),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            LayerControl(
+                value = polyrhythm.layer2,
+                onValueChange = viewModel::onLayer2Change,
+                color = MaterialTheme.colorScheme.onSurface,
+                decreaseDescription = stringResource(Res.string.polyrhythms_fewer_inner_beats),
+                increaseDescription = stringResource(Res.string.polyrhythms_more_inner_beats),
+                editorState = editorStates.layer2,
+                buttonSize = buttonSize,
+                modifier = Modifier
+                    .weight(1f)
+                    .keepInViewWhileEditing(editorStates.layer2, scrollState),
             )
         }
-        LayerControl(
-            value = polyrhythm.layer2,
-            onValueChange = viewModel::onLayer2Change,
-            color = MaterialTheme.colorScheme.onSurface,
-            decreaseDescription = stringResource(Res.string.polyrhythms_fewer_inner_beats),
-            increaseDescription = stringResource(Res.string.polyrhythms_more_inner_beats),
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 
@@ -192,46 +233,49 @@ private fun LayerControl(
     color: Color,
     decreaseDescription: String,
     increaseDescription: String,
+    editorState: NumberEditorState,
+    buttonSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val range = TwoLayerPolyrhythm.VALID_LAYER_RANGE
 
-    Column(
+    NumberControl(
+        text = value.toString(),
+        onNumberSet = onValueChange,
+        onDecrease = { onValueChange(value - 1) },
+        onIncrease = { onValueChange(value + 1) },
+        decreaseDescription = decreaseDescription,
+        increaseDescription = increaseDescription,
+        editDescription = stringResource(Res.string.general_type_number),
+        editorState = editorState,
+        textStyle = MaterialTheme.typography.displayLarge.copy(
+            color = color,
+            fontSize = LAYER_NUMBER_SIZE,
+            lineHeight = LAYER_NUMBER_SIZE,
+        ),
+        canDecrease = value > range.first,
+        canIncrease = value < range.last,
+        buttonSize = buttonSize,
+        spacing = 8.dp,
+        isNumberOnTop = true,
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(modifier = Modifier.height(LAYER_NUMBER_HEIGHT), contentAlignment = Alignment.Center) {
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 72.sp,
-                    lineHeight = 72.sp,
-                    fontWeight = FontWeight.Medium,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = color,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RepeatingIconButton(onClick = { onValueChange(value - 1) }, enabled = value > range.first) {
-                Icon(imageVector = Icons.Default.Remove, contentDescription = decreaseDescription)
-            }
-            RepeatingIconButton(onClick = { onValueChange(value + 1) }, enabled = value < range.last) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = increaseDescription)
-            }
-        }
-    }
+    )
 }
 
 @Composable
-private fun Tempo(viewModel: PolyrhythmsViewModel, polyrhythm: TwoLayerPolyrhythm, editorState: TempoEditorState) {
+private fun Tempo(
+    viewModel: PolyrhythmsViewModel,
+    polyrhythm: TwoLayerPolyrhythm,
+    editorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
     TempoControl(
         bpm = polyrhythm.bpm,
         onBpmChange = { viewModel.onBpmChange(polyrhythm.bpm + it) },
         onBpmSet = viewModel::onBpmChange,
         editorState = editorState,
         size = TempoControlSize.MEDIUM,
+        modifier = modifier,
     )
 }
 
@@ -276,7 +320,9 @@ private fun playPhase(progress: PlayProgress?, totalDuration: Duration): State<F
     return phase
 }
 
-private val LAYER_NUMBER_HEIGHT = 72.dp
+private val LAYER_NUMBER_SIZE = 72.sp
+private val NARROW_LAYERS_WIDTH = 320.dp
+private val MIN_PORTRAIT_CONTENT_HEIGHT = 440.dp
 
 @Preview
 @Composable

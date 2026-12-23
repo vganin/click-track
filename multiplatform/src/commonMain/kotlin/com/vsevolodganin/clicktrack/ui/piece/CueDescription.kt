@@ -40,6 +40,12 @@ fun CueDuration.displayValue(): String = when (this) {
     is CueDuration.Time -> value.toClockString()
 }
 
+val CueDuration.inputFormat: NumberInputFormat
+    get() = when (this) {
+        is CueDuration.Beats, is CueDuration.Measures -> NumberInputFormat.COUNT
+        is CueDuration.Time -> NumberInputFormat.CLOCK
+    }
+
 val CUE_DURATION_TYPES = listOf(CueDuration.Type.MEASURES, CueDuration.Type.BEATS, CueDuration.Type.TIME)
 
 @Composable

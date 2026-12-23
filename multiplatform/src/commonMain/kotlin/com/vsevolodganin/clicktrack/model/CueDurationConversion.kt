@@ -39,3 +39,9 @@ fun Duration.steppedBySeconds(steps: Int): Duration = when {
     steps < 0 && this <= EDITABLE_TIME_RANGE.start -> this
     else -> (this + steps.seconds).coerceIn(EDITABLE_TIME_RANGE)
 }
+
+fun CueDuration.withCount(count: Int): CueDuration = when (this) {
+    is CueDuration.Beats -> CueDuration.Beats(count.coerceIn(EDITABLE_COUNT_RANGE))
+    is CueDuration.Measures -> CueDuration.Measures(count.coerceIn(EDITABLE_COUNT_RANGE))
+    is CueDuration.Time -> CueDuration.Time(count.seconds.coerceIn(EDITABLE_TIME_RANGE))
+}
