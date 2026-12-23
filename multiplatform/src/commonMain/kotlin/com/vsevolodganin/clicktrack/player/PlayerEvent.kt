@@ -102,7 +102,7 @@ fun Sequence<PlayerEvent>.startingAt(startAt: Duration): Sequence<PlayerEvent> {
     var runningDuration = Duration.ZERO
     var dropCount = 0
     for (event in this) {
-        if (runningDuration >= startAt) {
+        if (runningDuration + Const.CLICK_MIN_DELTA > startAt) {
             break
         }
         dropCount += 1

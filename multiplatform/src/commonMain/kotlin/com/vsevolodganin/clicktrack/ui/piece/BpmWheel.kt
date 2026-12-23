@@ -69,7 +69,7 @@ fun BpmWheel(
             val intChange = newFloatState.roundToInt() - floatState.roundToInt()
             floatState = newFloatState
             if (intChange != 0) {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 onValueChange(BeatsPerMinuteOffset(intChange))
             }
         },
