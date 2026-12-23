@@ -7,6 +7,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
+import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
@@ -400,6 +401,26 @@ fun LandscapeDrawer() = DrawerPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeDrawer() = DrawerPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun DrawerWithoutExports() = DrawerWithoutExportsPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkDrawerWithoutExports() = DrawerWithoutExportsPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeDrawerWithoutExports() = DrawerWithoutExportsPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeDrawerWithoutExports() = DrawerWithoutExportsPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)

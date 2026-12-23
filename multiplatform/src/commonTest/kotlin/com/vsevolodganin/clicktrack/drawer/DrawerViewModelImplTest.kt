@@ -2,11 +2,13 @@ package com.vsevolodganin.clicktrack.drawer
 
 import com.arkivanov.essenty.lifecycle.stop
 import com.vsevolodganin.clicktrack.ScreenConfiguration
+import com.vsevolodganin.clicktrack.export.ExportsFolder
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.testutil.FakeExportsFolder
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
@@ -15,6 +17,7 @@ import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
 import com.vsevolodganin.clicktrack.testutil.screenStackOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 class DrawerViewModelImplTest {
@@ -24,6 +27,7 @@ class DrawerViewModelImplTest {
     private val screenStack = mutableScreenStackOf(ScreenConfiguration.ClickTrackList)
 
     private val userPreferences = TestUserPreferences()
+    private val exportsFolder = FakeExportsFolder()
 
     private val viewModel = DrawerViewModelImpl(
         componentContext = componentContext.context,
@@ -31,6 +35,7 @@ class DrawerViewModelImplTest {
         drawerNavigationSource = drawerNavigation,
         screenStackState = screenStack,
         userPreferences = userPreferences.repository,
+        exportsFolder = exportsFolder,
     )
 
     @Test
@@ -52,6 +57,47 @@ class DrawerViewModelImplTest {
         userPreferences.repository.selectedSoundsId.value = soundsId
 
         viewModel.state.awaitValue { it.metronomeBpm == 77.bpm && it.polyrhythm == polyrhythm && it.soundsId == soundsId }
+    }
+
+    @Test
+    fun `given first export finished when opening drawer then it shows that there are exports`() = runTest {
+        viewModel.state.awaitValue { it.hasExports == false }
+        exportsFolder.isEmpty = false
+
+        viewModel.openDrawer()
+
+        viewModel.state.awaitValue { it.hasExports == true }
+    }
+
+    @Test
+    fun `given exports when opening them then drawer closes and folder is opened`() = runTest {
+        exportsFolder.isEmpty = false
+        viewModel.openDrawer()
+
+        viewModel.openExports()
+
+        assertEquals(false, viewModel.state.value.isOpened)
+        exportsFolder.openCount.awaitValue { it == 1 }
+    }
+
+    @Test
+    fun `given no exports when opening them then message says so and folder stays closed`() = runTest {
+        exportsFolder.isEmpty = true
+
+        viewModel.openExports()
+
+        assertEquals(DrawerMessage.NoExports, viewModel.messages.first())
+        assertEquals(0, exportsFolder.openCount.value)
+    }
+
+    @Test
+    fun `given folder that no app can open when opening exports then message tells where they are`() = runTest {
+        exportsFolder.isEmpty = false
+        exportsFolder.result = ExportsFolder.Result.Failed("Music/ClickTrack")
+
+        viewModel.openExports()
+
+        assertEquals(DrawerMessage.ExportsNotOpened("Music/ClickTrack"), viewModel.messages.first())
     }
 
     @Test

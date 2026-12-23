@@ -109,6 +109,12 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `MediaMuxer` doesn't say why it failed, so `ExportFailureReason` compares the free space with the size of two copies: the temporary file and the one in the media library.
 - The progress view uses the system's notification text styles and translucent colors, so it fits the light and the dark theme. Only the playing now notification is red. `notification/CueStripBitmap.kt` draws the track shape for both.
 
+**Exports in the menu.**
+- `ExportsFolder` looks for saved exports and opens their folder. The menu checks again each time it opens and when the app comes to the foreground, so the row changes between "None yet" and the arrow.
+- On Android, `ExportsFolderImpl` opens the folder as a document of the external storage provider. `MediaStoreAccess.mayHaveAudioFiles` asks the media store, which without a permission lists only the files of this installation: after a reinstall, older exports aren't counted until the next export. Before Android 10 exports go straight to `Music`, so it never claims that there are none.
+- On iOS it goes through `ExportPresenter.showInFiles`, like the export sheet.
+- Messages from the menu and from iOS exports are shown in `RootView`, above the screens. A screen's bottom bar uses `keepBelowAppMessages`, so that they don't cover it.
+
 **Metronome accents.**
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.

@@ -101,6 +101,7 @@ import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
 import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
 import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
 import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
+import com.vsevolodganin.clicktrack.ui.piece.keepBelowAppMessages
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_2
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
@@ -149,6 +150,7 @@ fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modif
                     onClick = viewModel::onDockClick,
                     onTogglePlay = viewModel::onDockTogglePlay,
                     onStop = viewModel::onDockStop,
+                    modifier = Modifier.keepBelowAppMessages(),
                 )
             }
         },

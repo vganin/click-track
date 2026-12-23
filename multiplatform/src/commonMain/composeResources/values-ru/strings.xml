@@ -92,6 +92,8 @@
         <item quantity="other">Удалить %1$d звука?</item>
     </plurals>
     <string name="drawer_about">О приложении</string>
+    <string name="drawer_exports">Экспорт</string>
+    <string name="drawer_exports_none">Пока нет</string>
     <string name="drawer_metronome">Метроном</string>
     <string name="drawer_metronome_value">%1$d уд/мин</string>
     <string name="drawer_polyrhythms">Полиритмы</string>
@@ -137,6 +139,10 @@
     <string name="export_share">Поделиться</string>
     <string name="export_show_in_files">Открыть Файлы</string>
     <string name="export_try_again">Повторить</string>
+    <string name="exports_empty">Экспортированных файлов пока нет</string>
+    <string name="exports_empty_text">Откройте клик-трек и выберите «%1$s».</string>
+    <string name="exports_not_opened">Не удалось открыть папку</string>
+    <string name="exports_not_opened_text">Экспортированные файлы находятся в %1$s.</string>
     <string name="general_cancel">Отмена</string>
     <string name="general_change_sign">Сменить знак</string>
     <string name="general_done">Готово</string>
