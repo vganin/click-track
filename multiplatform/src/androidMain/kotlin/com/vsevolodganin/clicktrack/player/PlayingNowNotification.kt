@@ -45,12 +45,11 @@ fun playerNotificationBuilder(
     actionIntents: Map<PlayingNowAction, PendingIntent>,
     sessionToken: MediaSession.Token,
 ): Notification.Builder {
-    val playerContent = content.copy(actions = content.actions.filter { it.type !in TEMPO_ACTIONS })
-    return notificationBuilder(context, channelId, playerContent, contentIntent, actionIntents)
+    return notificationBuilder(context, channelId, content, contentIntent, actionIntents)
         .setStyle(
             Notification.MediaStyle()
                 .setMediaSession(sessionToken)
-                .setShowActionsInCompactView(*compactActionIndices(playerContent)),
+                .setShowActionsInCompactView(*compactActionIndices(content)),
         )
 }
 
@@ -124,7 +123,7 @@ private fun PlayingNowNotificationContent.Track.toBitmap(metrics: DisplayMetrics
 }
 
 @get:DrawableRes
-private val PlayingNowAction.icon: Int
+val PlayingNowAction.icon: Int
     get() = when (this) {
         PlayingNowAction.PREVIOUS_CUE -> R.drawable.ic_notification_previous
         PlayingNowAction.NEXT_CUE -> R.drawable.ic_notification_next
@@ -136,6 +135,5 @@ private val PlayingNowAction.icon: Int
     }
 
 private val COMPACT_ACTIONS = setOf(PlayingNowAction.PAUSE, PlayingNowAction.RESUME, PlayingNowAction.STOP)
-private val TEMPO_ACTIONS = setOf(PlayingNowAction.SLOWER, PlayingNowAction.FASTER)
 private const val STRIP_TRACK_COLOR = 0x29FFFFFF
 private const val STRIP_IDLE_COLOR = 0x6BFFFFFF

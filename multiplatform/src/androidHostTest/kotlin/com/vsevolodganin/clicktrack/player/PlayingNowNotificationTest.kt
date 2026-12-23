@@ -70,13 +70,13 @@ class PlayingNowNotificationTest : PlatformTest() {
     }
 
     @Test
-    fun `given polyrhythm in system player when building notification then it has no tempo actions`() = runTest {
+    fun `given polyrhythm in system player when building notification then its tempo can be changed`() = runTest {
         val content = polyrhythmNotificationContent(TwoLayerPolyrhythm(bpm = 80.bpm, layer1 = 3, layer2 = 4), isPaused = false)
 
         val notification = buildPlayer(content)
 
-        assertEquals(listOf("Pause", "Stop"), notification.actions.map { it.title.toString() })
-        assertEquals(listOf(0, 1), notification.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS)?.toList())
+        assertEquals(listOf("Slower by 5", "Pause", "Faster by 5", "Stop"), notification.actions.map { it.title.toString() })
+        assertEquals(listOf(1, 3), notification.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS)?.toList())
     }
 
     @Test
