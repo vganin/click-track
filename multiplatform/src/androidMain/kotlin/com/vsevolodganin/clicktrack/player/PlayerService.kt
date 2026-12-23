@@ -22,7 +22,6 @@ import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.ListenableFuture
 import com.vsevolodganin.clicktrack.IntentFactory
 import com.vsevolodganin.clicktrack.applicationComponent
-import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
@@ -281,13 +280,7 @@ class PlayerService : Service() {
         }
     }
 
-    private fun changeTempo(difference: Int) {
-        when (state.value?.id) {
-            ClickTrackId.Builtin.Metronome -> userPreferences.metronomeBpm.edit { it + BeatsPerMinuteOffset(difference) }
-            TwoLayerPolyrhythmId -> userPreferences.polyrhythm.edit { it.copy(bpm = it.bpm + BeatsPerMinuteOffset(difference)) }
-            else -> Unit
-        }
-    }
+    private fun changeTempo(difference: Int) = userPreferences.changeTempo(state.value?.id, difference)
 
     private fun progressOf(id: PlayableId): Flow<PlayProgress?> {
         return player.playbackState().map { playbackState -> playbackState?.takeIf { it.id == id }?.progress }

@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.testutil
 
 import com.vsevolodganin.clicktrack.player.PlaybackActivity
 import com.vsevolodganin.clicktrack.player.PlaybackActivityState
+import com.vsevolodganin.clicktrack.player.PlayingNowAction
 
 class FakePlaybackActivity(
     private val isAvailable: Boolean = true,
@@ -9,11 +10,11 @@ class FakePlaybackActivity(
 ) : PlaybackActivity {
     var shown: PlaybackActivityState? = null
     var showCount = 0
-    var onToggle: () -> Unit = {}
+    var onAction: (PlayingNowAction) -> Unit = {}
     var onAvailabilityChange: (Boolean) -> Unit = {}
 
-    override fun handleToggle(onToggle: () -> Unit) {
-        this.onToggle = onToggle
+    override fun handleActions(onAction: (PlayingNowAction) -> Unit) {
+        this.onAction = onAction
     }
 
     override fun observeAvailability(onChange: (Boolean) -> Unit) {

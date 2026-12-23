@@ -175,7 +175,7 @@ class PlayingNowNotificationTest : PlatformTest() {
 
         assertEquals("Metronome", content.title)
         assertEquals("90 BPM, 4/4", content.text)
-        assertEquals(listOf("Slower by 5", "Pause", "Faster by 5", "Stop"), content.actions.map { it.label })
+        assertEquals(listOf("Slower by 5", "Pause", "Faster by 5", "Stop"), content.buttons.map { it.label })
     }
 
     @Test
@@ -186,7 +186,7 @@ class PlayingNowNotificationTest : PlatformTest() {
 
         assertEquals("Polyrhythm 3 against 4", content.title)
         assertEquals("80 BPM", content.text)
-        assertEquals(listOf("Slower by 5", "Resume", "Faster by 5", "Stop"), content.actions.map { it.label })
+        assertEquals(listOf("Slower by 5", "Resume", "Faster by 5", "Stop"), content.buttons.map { it.label })
         assertTrue(content.isPaused)
     }
 

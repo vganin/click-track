@@ -2,19 +2,12 @@ package com.vsevolodganin.clicktrack.player
 
 import clicktrack.multiplatform.generated.resources.bpm_value
 import clicktrack.multiplatform.generated.resources.cue_default_name
-import clicktrack.multiplatform.generated.resources.general_pause
-import clicktrack.multiplatform.generated.resources.general_stop
 import clicktrack.multiplatform.generated.resources.now_playing_metronome
-import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
-import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
 import clicktrack.multiplatform.generated.resources.player_service_notification_cue
-import clicktrack.multiplatform.generated.resources.player_service_notification_faster
 import clicktrack.multiplatform.generated.resources.player_service_notification_next_cue
 import clicktrack.multiplatform.generated.resources.player_service_notification_next_end
 import clicktrack.multiplatform.generated.resources.player_service_notification_paused
 import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
-import clicktrack.multiplatform.generated.resources.player_service_notification_resume
-import clicktrack.multiplatform.generated.resources.player_service_notification_slower
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.nextCueIndex
@@ -28,18 +21,12 @@ data class PlayingNowNotificationContent(
     val status: String?,
     val next: String?,
     val track: Track?,
-    val actions: List<Action>,
+    val buttons: List<PlayingNowButton>,
 ) {
     data class Track(val clickTrack: ClickTrack, val cueIndex: Int)
 
-    data class Action(val type: PlayingNowAction, val label: String)
-
-    val isPaused: Boolean get() = actions.any { it.type == PlayingNowAction.RESUME }
+    val isPaused: Boolean get() = buttons.any { it.action == PlayingNowAction.RESUME }
 }
-
-enum class PlayingNowAction { PREVIOUS_CUE, NEXT_CUE, SLOWER, FASTER, PAUSE, RESUME, STOP }
-
-const val PLAYING_NOW_TEMPO_STEP = 5
 
 suspend fun clickTrackNotificationContent(clickTrack: ClickTrack, cueIndex: Int, isPaused: Boolean): PlayingNowNotificationContent {
     val nextCueIndex = clickTrack.nextCueIndex(cueIndex)
@@ -53,18 +40,7 @@ suspend fun clickTrackNotificationContent(clickTrack: ClickTrack, cueIndex: Int,
             getString(MultiplatformRes.string.player_service_notification_next_end)
         },
         track = PlayingNowNotificationContent.Track(clickTrack, cueIndex),
-        actions = listOf(
-            PlayingNowNotificationContent.Action(
-                type = PlayingNowAction.PREVIOUS_CUE,
-                label = getString(MultiplatformRes.string.play_click_track_previous_cue),
-            ),
-            pauseOrResume(isPaused),
-            PlayingNowNotificationContent.Action(
-                type = PlayingNowAction.NEXT_CUE,
-                label = getString(MultiplatformRes.string.play_click_track_next_cue),
-            ),
-            stop(),
-        ),
+        buttons = cueButtons(isPaused),
     )
 }
 
@@ -81,7 +57,7 @@ suspend fun metronomeNotificationContent(metronome: ClickTrack, isPaused: Boolea
         status = status(isPaused),
         next = null,
         track = null,
-        actions = tempoActions(isPaused),
+        buttons = tempoButtons(isPaused),
     )
 }
 
@@ -95,7 +71,7 @@ suspend fun polyrhythmNotificationContent(polyrhythm: TwoLayerPolyrhythm, isPaus
     status = status(isPaused),
     next = null,
     track = null,
-    actions = tempoActions(isPaused),
+    buttons = tempoButtons(isPaused),
 )
 
 private suspend fun ClickTrack.cueDescription(index: Int): String {
@@ -112,28 +88,3 @@ private suspend fun ClickTrack.cueDescription(index: Int): String {
 private suspend fun status(isPaused: Boolean): String? {
     return if (isPaused) getString(MultiplatformRes.string.player_service_notification_paused) else null
 }
-
-private suspend fun tempoActions(isPaused: Boolean) = listOf(
-    PlayingNowNotificationContent.Action(
-        type = PlayingNowAction.SLOWER,
-        label = getString(MultiplatformRes.string.player_service_notification_slower, PLAYING_NOW_TEMPO_STEP),
-    ),
-    pauseOrResume(isPaused),
-    PlayingNowNotificationContent.Action(
-        type = PlayingNowAction.FASTER,
-        label = getString(MultiplatformRes.string.player_service_notification_faster, PLAYING_NOW_TEMPO_STEP),
-    ),
-    stop(),
-)
-
-private suspend fun pauseOrResume(isPaused: Boolean) = PlayingNowNotificationContent.Action(
-    type = if (isPaused) PlayingNowAction.RESUME else PlayingNowAction.PAUSE,
-    label = getString(
-        if (isPaused) MultiplatformRes.string.player_service_notification_resume else MultiplatformRes.string.general_pause,
-    ),
-)
-
-private suspend fun stop() = PlayingNowNotificationContent.Action(
-    type = PlayingNowAction.STOP,
-    label = getString(MultiplatformRes.string.general_stop),
-)

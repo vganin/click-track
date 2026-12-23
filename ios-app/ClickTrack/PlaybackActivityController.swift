@@ -3,7 +3,7 @@ import ClickTrackMultiplatform
 import UIKit
 
 final class UnavailablePlaybackActivity: PlaybackActivity {
-    func handleToggle(onToggle: @escaping () -> Void) {}
+    func handleActions(onAction: @escaping (PlayingNowAction) -> Void) {}
 
     func observeAvailability(onChange: @escaping (KotlinBoolean) -> Void) {}
 
@@ -42,8 +42,8 @@ final class PlaybackActivityController: PlaybackActivity {
         _ = done.wait(timeout: .now() + 1)
     }
 
-    func handleToggle(onToggle: @escaping () -> Void) {
-        Task { @MainActor in TogglePlaybackIntent.onToggle = onToggle }
+    func handleActions(onAction: @escaping (PlayingNowAction) -> Void) {
+        Task { @MainActor in PlaybackActionIntent.onAction = { onAction($0.playingNowAction) } }
     }
 
     func observeAvailability(onChange: @escaping (KotlinBoolean) -> Void) {
@@ -128,11 +128,15 @@ final class PlaybackActivityController: PlaybackActivity {
     private func contentState(_ state: PlaybackActivityState) -> PlaybackActivityAttributes.ContentState {
         PlaybackActivityAttributes.ContentState(
             bpm: Int(state.bpm),
+            trackName: state.trackName,
             title: state.title,
             caption: state.caption,
             isPaused: state.isPaused,
-            toggleLabel: state.toggleLabel,
+            buttons: state.buttons.compactMap { button in
+                PlaybackAction(button.action).map { .init(action: $0, label: button.label) }
+            },
             staleToggleLabel: state.staleToggleLabel,
+            tempoStep: Int(state.tempoStep),
             url: state.url,
             track: state.track.map { track in
                 let now = Date()
@@ -147,6 +151,25 @@ final class PlaybackActivityController: PlaybackActivity {
                 )
             }
         )
+    }
+}
+
+private extension PlaybackAction {
+    init?(_ action: PlayingNowAction) {
+        guard let match = Self.allCases.first(where: { $0.playingNowAction == action }) else { return nil }
+        self = match
+    }
+
+    var playingNowAction: PlayingNowAction {
+        switch self {
+        case .previousCue: .previousCue
+        case .nextCue: .nextCue
+        case .slower: .slower
+        case .faster: .faster
+        case .pause: .pause
+        case .resume: .resume
+        case .stop: .stop
+        }
     }
 }
 

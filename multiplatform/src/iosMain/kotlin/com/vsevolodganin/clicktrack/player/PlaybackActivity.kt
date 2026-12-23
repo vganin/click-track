@@ -1,7 +1,7 @@
 package com.vsevolodganin.clicktrack.player
 
 interface PlaybackActivity {
-    fun handleToggle(onToggle: () -> Unit)
+    fun handleActions(onAction: (PlayingNowAction) -> Unit)
 
     fun observeAvailability(onChange: (Boolean) -> Unit)
 
@@ -12,11 +12,13 @@ interface PlaybackActivity {
 
 data class PlaybackActivityState(
     val bpm: Int,
+    val trackName: String?,
     val title: String,
     val caption: String,
     val isPaused: Boolean,
-    val toggleLabel: String,
+    val buttons: List<PlayingNowButton>,
     val staleToggleLabel: String,
+    val tempoStep: Int,
     val url: String,
     val track: Track?,
 ) {

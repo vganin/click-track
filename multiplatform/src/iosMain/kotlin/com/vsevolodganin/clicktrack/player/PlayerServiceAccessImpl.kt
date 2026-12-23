@@ -148,7 +148,7 @@ class PlayerServiceAccessImpl(
     )
 
     private fun handleRemoteCommands() {
-        playbackActivity.handleToggle { if (state.value != null) togglePause() else playbackDisplay.hide() }
+        playbackActivity.handleActions(::onActivityAction)
         nowPlaying.setCommandHandler(
             object : NowPlaying.CommandHandler {
                 override fun onPlay() = resume()
@@ -159,17 +159,36 @@ class PlayerServiceAccessImpl(
 
                 override fun onStop() = stop()
 
-                override fun onPreviousCue() = seekInClickTrack { clickTrack, position ->
-                    clickTrack.cueAt(position)?.previousCueIndex()?.let(clickTrack::startOfCue)
-                }
+                override fun onPreviousCue() = seekToPreviousCue()
 
-                override fun onNextCue() = seekInClickTrack { clickTrack, position ->
-                    clickTrack.cueAt(position)?.let { clickTrack.nextCueIndex(it.index) }?.let(clickTrack::startOfCue)
-                }
+                override fun onNextCue() = seekToNextCue()
 
                 override fun onSeek(position: Duration) = seekInClickTrack { _, _ -> position }
             },
         )
+    }
+
+    private fun onActivityAction(action: PlayingNowAction) {
+        if (state.value == null) {
+            playbackDisplay.hide()
+            return
+        }
+        when (action) {
+            PlayingNowAction.PREVIOUS_CUE -> seekToPreviousCue()
+            PlayingNowAction.NEXT_CUE -> seekToNextCue()
+            PlayingNowAction.SLOWER -> userPreferences.changeTempo(state.value?.id, -PLAYING_NOW_TEMPO_STEP)
+            PlayingNowAction.FASTER -> userPreferences.changeTempo(state.value?.id, PLAYING_NOW_TEMPO_STEP)
+            PlayingNowAction.PAUSE, PlayingNowAction.RESUME -> togglePause()
+            PlayingNowAction.STOP -> stop()
+        }
+    }
+
+    private fun seekToPreviousCue() = seekInClickTrack { clickTrack, position ->
+        clickTrack.cueAt(position)?.previousCueIndex()?.let(clickTrack::startOfCue)
+    }
+
+    private fun seekToNextCue() = seekInClickTrack { clickTrack, position ->
+        clickTrack.cueAt(position)?.let { clickTrack.nextCueIndex(it.index) }?.let(clickTrack::startOfCue)
     }
 
     private fun togglePause() {
