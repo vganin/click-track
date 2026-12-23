@@ -10,11 +10,10 @@ import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlin.coroutines.resume
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.yield
 
 @Inject
@@ -51,13 +50,16 @@ actual class PrimitiveAudioPlayer(
         soundSourceProvider: SoundSourceProvider,
     ) {
         try {
-            audioTrack.play()
-
-            reportProgress(startingAt)
-
             val samplesNumber = convertDurationToFramesNumber(singleIterationDuration)
             val samplesChunks = primitiveAudioMonoRenderer.renderToMonoSamples(playerEvents, soundSourceProvider)
                 .chunked(BUFFER_LENGTH_IN_FRAMES, List<Float>::toFloatArray)
+                .iterator()
+
+            if (!samplesChunks.hasNext()) return
+
+            audioTrack.play()
+
+            reportProgress(startingAt)
 
             audioTrack.notificationMarkerPosition = samplesNumber - convertDurationToFramesNumber(startingAt)
             audioTrack.setPlaybackPositionUpdateListener(
@@ -71,6 +73,7 @@ actual class PrimitiveAudioPlayer(
                 },
             )
 
+            var framesWritten = 0
             for (samplesChunk in samplesChunks) {
                 var samplesWritten = 0
                 while (samplesWritten < samplesChunk.size) {
@@ -88,6 +91,7 @@ actual class PrimitiveAudioPlayer(
                     } else if (result > 0) {
                         yield()
                         samplesWritten += result
+                        framesWritten += result
                     } else {
                         logger.logError(TAG, "Got unexpected result: $result")
                         return
@@ -95,21 +99,24 @@ actual class PrimitiveAudioPlayer(
                 }
             }
 
-            suspendCancellableCoroutine { continuation ->
-                audioTrack.setPlaybackPositionUpdateListener(
-                    object : AudioTrack.OnPlaybackPositionUpdateListener {
-                        override fun onMarkerReached(track: AudioTrack) = continuation.resume(Unit)
-                        override fun onPeriodicNotification(track: AudioTrack) = Unit
-                    },
-                )
-                if (audioTrack.playbackHeadPosition >= audioTrack.notificationMarkerPosition) {
-                    continuation.resume(Unit)
-                }
+            audioTrack.setPlaybackPositionUpdateListener(null)
+            fillBufferWithSilence()
+            while (audioTrack.playbackHeadPosition < framesWritten) {
+                val remainingFrames = framesWritten - audioTrack.playbackHeadPosition
+                delay(convertFramesNumberToDuration(remainingFrames, SAMPLE_RATE).coerceAtLeast(MIN_END_CHECK_INTERVAL))
             }
         } finally {
             audioTrack.setPlaybackPositionUpdateListener(null)
             audioTrack.pause()
             audioTrack.flush()
+        }
+    }
+
+    private fun fillBufferWithSilence() {
+        val silence = FloatArray(audioTrack.bufferCapacityInFrames)
+        val result = audioTrack.write(silence, 0, silence.size, AudioTrack.WRITE_NON_BLOCKING)
+        if (result < 0) {
+            logger.logError(TAG, "Failed to write trailing silence: $result")
         }
     }
 
@@ -133,5 +140,7 @@ actual class PrimitiveAudioPlayer(
         const val SAMPLE_RATE = 44100
         const val BUFFER_LENGTH_IN_SECONDS = 2
         const val BUFFER_LENGTH_IN_FRAMES = SAMPLE_RATE * BUFFER_LENGTH_IN_SECONDS
+
+        val MIN_END_CHECK_INTERVAL = 10.milliseconds
     }
 }

@@ -24,9 +24,12 @@ class UserSelectedSounds(
     userPreferencesRepository: UserPreferencesRepository,
     private val clickSoundsRepository: ClickSoundsRepository,
 ) {
-    @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
-    private val cached = userPreferencesRepository.selectedSoundsId.flow
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val flow: Flow<ClickSounds?> = userPreferencesRepository.selectedSoundsId.flow
         .flatMapLatest(::soundsById)
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private val cached = flow
         .stateIn(
             scope = GlobalScope,
             started = SharingStarted.Eagerly,

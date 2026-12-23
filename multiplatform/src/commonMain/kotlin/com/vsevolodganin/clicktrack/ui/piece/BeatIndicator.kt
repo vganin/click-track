@@ -161,7 +161,7 @@ private fun BeatCell(
             .then(
                 if (onClick != null) {
                     Modifier.clickable(onClickLabel = clickLabel, role = Role.Button) {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onClick()
                     }
                 } else {
