@@ -11,7 +11,9 @@ interface EditClickTrackViewModel {
     val state: StateFlow<EditClickTrackState?>
     val canUndo: StateFlow<Boolean>
     val canUndoInCueSheet: StateFlow<Boolean>
-    val removedCue: StateFlow<RemovedCue?>
+    val removedCues: StateFlow<RemovedCues?>
+    val selectionIds: StateFlow<Set<String>>
+    val stackLeadId: StateFlow<String?>
     val isLeaveConfirmationShown: StateFlow<Boolean>
 
     fun onBackClick()
@@ -44,6 +46,14 @@ interface EditClickTrackViewModel {
 
     fun onCueRemove(id: String)
 
+    fun onCueSelectionToggle(id: String)
+
+    fun onSelectionToggleAll()
+
+    fun onSelectionClose()
+
+    fun onSelectionRemove()
+
     fun onCueDuplicate(id: String)
 
     fun onCueNameChange(id: String, name: String)
@@ -58,9 +68,11 @@ interface EditClickTrackViewModel {
 
     fun onCuePatternChange(id: String, pattern: NotePattern)
 
+    fun onItemMoveStarted(id: String)
+
     fun onItemMove(from: Int, to: Int)
 
     fun onItemMoveFinished()
 }
 
-data class RemovedCue(val name: String?, val index: Int)
+data class RemovedCues(val firstName: String?, val firstIndex: Int, val count: Int)

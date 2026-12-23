@@ -100,12 +100,12 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
         repository.insert(second)
         val viewModel = viewModel()
         viewModel.onItemRemove(id)
-        viewModel.removedName.awaitValue { it == "First" }
+        viewModel.message.awaitValue { it == ClickTrackListMessage.Removed(listOf("First")) }
 
-        viewModel.onUndoRemove()
+        viewModel.onMessageUndo()
 
         viewModel.state.awaitValue { state -> state.items.map { it.value } == listOf(first, second) }
-        viewModel.removedName.awaitValue { it == null }
+        viewModel.message.awaitValue { it == null }
     }
 
     @Test
@@ -250,5 +250,96 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
         val recreated = viewModel(componentContext.recreate())
 
         assertEquals(listOf(first), recreated.state.value.items.map { it.value })
+    }
+
+    @Test
+    fun `given selected click tracks when removing them then they disappear and selection ends`() = runTest {
+        val ids = listOf(first, second, first.copy(name = "Third")).map(repository::insert)
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it.items.size == 3 }
+        viewModel.onItemSelectionToggle(ids[0])
+        viewModel.onItemSelectionToggle(ids[2])
+
+        viewModel.onSelectionRemove()
+
+        viewModel.state.awaitValue { state -> state.items.map { it.id } == listOf(ids[1]) }
+        viewModel.message.awaitValue { it == ClickTrackListMessage.Removed(listOf("First", "Third")) }
+        assertEquals(emptySet(), viewModel.selectedIds.value)
+    }
+
+    @Test
+    fun `given several removed click tracks when undoing then all of them return to their places`() = runTest {
+        val ids = listOf(first, second, first.copy(name = "Third")).map(repository::insert)
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it.items.size == 3 }
+        viewModel.onSelectionToggleAll()
+        viewModel.onSelectionRemove()
+        viewModel.message.awaitValue { it == ClickTrackListMessage.Removed(listOf("First", "Second", "Third")) }
+
+        viewModel.onMessageUndo()
+
+        viewModel.state.awaitValue { state -> state.items.map { it.id } == ids }
+    }
+
+    @Test
+    fun `given playing click track among selected when removing them then playback stops`() = runTest {
+        val ids = listOf(first, second).map(repository::insert)
+        playerServiceAccess.playbackState.value = playbackState(ids[1])
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it.items.size == 2 }
+        viewModel.dock.awaitValue { it is DockState.ClickTrack }
+        viewModel.onSelectionToggleAll()
+
+        viewModel.onSelectionRemove()
+
+        assertEquals(listOf<Call>(Call.Stop), playerServiceAccess.calls)
+    }
+
+    @Test
+    fun `given selected click track when it is removed elsewhere then selection ends`() = runTest {
+        val id = repository.insert(first)
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it.items.size == 1 }
+        viewModel.onItemSelectionToggle(id)
+
+        repository.remove(listOf(id))
+
+        viewModel.selectedIds.awaitValue { it.isEmpty() }
+    }
+
+    private suspend fun stackedViewModel(): Pair<ClickTrackListViewModelImpl, List<ClickTrackId.Database>> {
+        val ids = List(5) { repository.insert(first.copy(name = "$it")) }
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it.items.size == 5 }
+        viewModel.onItemSelectionToggle(ids[0])
+        viewModel.onItemSelectionToggle(ids[3])
+        return viewModel to ids
+    }
+
+    @Test
+    fun `given selected click tracks when dragging one of them then all land together in their order`() = runTest {
+        val (viewModel, ids) = stackedViewModel()
+
+        viewModel.onItemMoveStarted(ids[3])
+        viewModel.onItemMove(2, 1)
+        viewModel.onItemMoveFinished()
+
+        val expected = listOf(ids[1], ids[0], ids[3], ids[2], ids[4])
+        assertEquals(expected, repository.getAll().first().map { it.id })
+        assertEquals(setOf(ids[0], ids[3]), viewModel.selectedIds.value)
+        viewModel.message.awaitValue { it == ClickTrackListMessage.Moved(2) }
+    }
+
+    @Test
+    fun `given moved selection when undoing then previous order returns`() = runTest {
+        val (viewModel, ids) = stackedViewModel()
+        viewModel.onItemMoveStarted(ids[3])
+        viewModel.onItemMove(2, 1)
+        viewModel.onItemMoveFinished()
+
+        viewModel.onMessageUndo()
+
+        assertEquals(ids, repository.getAll().first().map { it.id })
+        viewModel.message.awaitValue { it == null }
     }
 }

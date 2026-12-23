@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
+import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
@@ -14,6 +15,8 @@ import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenEndingAfterTimePreview
@@ -324,6 +327,66 @@ fun DarkLandscapeEditCueScreen() = EditCuePreview()
 @Preview(device = DEVICE)
 @Composable
 fun PlayingNowNotification() = PlayingNowNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSelectingClickTrackListScreen() = SelectingClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSelectingEditClickTrackScreen() = SelectingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun DeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"

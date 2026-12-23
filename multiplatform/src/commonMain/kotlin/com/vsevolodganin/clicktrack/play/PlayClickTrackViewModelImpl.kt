@@ -146,7 +146,7 @@ class PlayClickTrackViewModelImpl(
     override fun onRemoveClick() {
         if (isPlayed()) playerServiceAccess.stop()
         scope.launch {
-            clickTrackRemover.remove(config.id)
+            clickTrackRemover.remove(listOf(config.id))
             withContext(Dispatchers.Main) {
                 navigation.pop()
             }

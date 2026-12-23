@@ -89,24 +89,32 @@ class ClickTrackRepository(
         }
     }
 
-    fun remove(id: ClickTrackId.Database): RemovedClickTrack? {
+    fun remove(ids: Collection<ClickTrackId.Database>): List<RemovedClickTrack> {
         return database.sqlClickTrackQueries.run {
             transactionWithResult {
-                val clickTrack = getById(id.value).executeAsOneOrNull()
-                removeById(id.value)
-                clickTrack?.let(::RemovedClickTrack)
+                ids.mapNotNull { id ->
+                    val clickTrack = getById(id.value).executeAsOneOrNull()
+                    removeById(id.value)
+                    clickTrack?.let(::RemovedClickTrack)
+                }
             }
         }
     }
 
-    fun restore(clickTrack: RemovedClickTrack) {
-        val row = clickTrack.row
-        database.sqlClickTrackQueries.restore(
-            id = row.id,
-            name = row.name,
-            serializedValue = row.serializedValue,
-            ordinal = row.ordinal,
-        )
+    fun restore(clickTracks: List<RemovedClickTrack>) {
+        database.sqlClickTrackQueries.run {
+            transaction {
+                for (clickTrack in clickTracks) {
+                    val row = clickTrack.row
+                    val isIdTaken = getById(row.id).executeAsOneOrNull() != null
+                    if (isIdTaken) {
+                        insert(name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                    } else {
+                        restore(id = row.id, name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                    }
+                }
+            }
+        }
     }
 
     private fun StorageClickTrack.toCommon(): ClickTrackWithDatabaseId {

@@ -17,8 +17,16 @@
     <string name="click_track_list_empty_generate">Generate one for training</string>
     <string name="click_track_list_empty_title">Build your first click track</string>
     <string name="click_track_list_item_description">%1$s, %2$s BPM, %3$s</string>
-    <string name="click_track_list_screen_title">Click Tracks</string>
+    <string name="click_track_list_screen_title">Home</string>
     <string name="click_track_removed">%1$s deleted</string>
+    <plurals name="click_tracks_moved">
+        <item quantity="one">%1$d click track moved</item>
+        <item quantity="other">%1$d click tracks moved</item>
+    </plurals>
+    <plurals name="click_tracks_removed">
+        <item quantity="one">%1$d click track deleted</item>
+        <item quantity="other">%1$d click tracks deleted</item>
+    </plurals>
     <plurals name="cue_count">
         <item quantity="one">%1$d cue</item>
         <item quantity="other">%1$d cues</item>
@@ -40,6 +48,20 @@
     <string name="cue_subdivision_septuplets">septuplets</string>
     <string name="cue_subdivision_straight">%1$d per beat</string>
     <string name="cue_subdivision_triplets">triplets</string>
+    <plurals name="cues_removed">
+        <item quantity="one">%1$d cue deleted</item>
+        <item quantity="other">%1$d cues deleted</item>
+    </plurals>
+    <plurals name="delete_click_tracks_confirmation">
+        <item quantity="one">Delete %1$d click track?</item>
+        <item quantity="other">Delete %1$d click tracks?</item>
+    </plurals>
+    <string name="delete_confirmation">Delete “%1$s”?</string>
+    <string name="delete_confirmation_action">Delete</string>
+    <plurals name="delete_cues_confirmation">
+        <item quantity="one">Delete %1$d cue?</item>
+        <item quantity="other">Delete %1$d cues?</item>
+    </plurals>
     <string name="drawer_about">About</string>
     <string name="drawer_metronome">Metronome</string>
     <string name="drawer_polyrhythms">Polyrhythms</string>
@@ -56,6 +78,7 @@
     <string name="edit_click_track_duplicate_cue">Duplicate</string>
     <string name="edit_click_track_increase_all_tempos">Increase all tempos</string>
     <string name="edit_click_track_increase_length">Make cue longer</string>
+    <string name="edit_click_track_last_cue">A click track needs at least one cue</string>
     <string name="edit_click_track_leave_description">If you don’t save, the changes to this click track will be lost.</string>
     <string name="edit_click_track_leave_discard">Don’t save</string>
     <string name="edit_click_track_leave_title">Save changes?</string>
@@ -132,6 +155,12 @@
     <string name="polyrhythms_more_outer_beats">More beats on the outer ring</string>
     <string name="polyrhythms_reset">Reset polyrhythm</string>
     <string name="polyrhythms_screen_title">Polyrhythms</string>
+    <string name="selection_all">Select all</string>
+    <string name="selection_close">Stop selecting</string>
+    <string name="selection_count">%1$d selected</string>
+    <string name="selection_delete">Delete selected</string>
+    <string name="selection_none">Select none</string>
+    <string name="selection_start">Select</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
     <string name="settings_language">Language</string>

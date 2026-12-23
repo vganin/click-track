@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ClickTrackRemover
+import com.vsevolodganin.clicktrack.common.ItemSelection
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigation
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -79,9 +81,23 @@ class ClickTrackListViewModelImpl(
         }
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
-    override val removedName: StateFlow<String?> = clickTrackRemover.lastRemoved
-        .map { it?.name }
-        .stateIn(scope, SharingStarted.Eagerly, null)
+    private class StackMove(val count: Int, val previousOrdering: List<ClickTrackId.Database>)
+
+    private val lastStackMove = MutableStateFlow<StackMove?>(null)
+    private var orderingBeforeMove: List<ClickTrackId.Database>? = null
+
+    override val message: StateFlow<ClickTrackListMessage?> = combine(clickTrackRemover.lastRemoved, lastStackMove) { removed, move ->
+        when {
+            move != null -> ClickTrackListMessage.Moved(move.count)
+            removed.isNotEmpty() -> ClickTrackListMessage.Removed(removed.map { it.name })
+            else -> null
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    private val selection = ItemSelection(componentContext, ClickTrackId.Database.serializer())
+
+    override val selectedIds: StateFlow<Set<ClickTrackId.Database>> = selection.selected
+    override val stackLeadId: StateFlow<ClickTrackId.Database?> = selection.stackLead
 
     init {
         registerSaveStateFor(state)
@@ -89,7 +105,10 @@ class ClickTrackListViewModelImpl(
         scope.launch {
             clickTrackRepository.getAll()
                 .map { ClickTrackListState(items = it) }
-                .collect { _state.value = it }
+                .collect { state ->
+                    _state.value = state
+                    selection.retain(state.items.map { it.id })
+                }
         }
     }
 
@@ -108,20 +127,42 @@ class ClickTrackListViewModelImpl(
         }
     }
 
-    override fun onItemRemove(id: ClickTrackId.Database) {
-        if (dock.value.progressOf(id) != null) playerServiceAccess.stop()
+    override fun onItemRemove(id: ClickTrackId.Database) = remove(listOf(id))
+
+    override fun onItemSelectionToggle(id: ClickTrackId.Database) = selection.toggle(id)
+
+    override fun onSelectionToggleAll() = selection.toggleAll(_state.value.items.map { it.id })
+
+    override fun onSelectionClose() = selection.clear()
+
+    override fun onSelectionRemove() {
+        remove(selection.selected.value)
+        selection.clear()
+    }
+
+    private fun remove(ids: Collection<ClickTrackId.Database>) {
+        if (ids.any { dock.value.progressOf(it) != null }) playerServiceAccess.stop()
+        lastStackMove.value = null
         scope.launch {
-            clickTrackRemover.remove(id)
+            clickTrackRemover.remove(ids)
         }
     }
 
-    override fun onUndoRemove() {
-        scope.launch {
-            clickTrackRemover.undo()
+    override fun onMessageUndo() {
+        val stackMove = lastStackMove.getAndUpdate { null }
+        if (stackMove != null) {
+            clickTrackRepository.updateOrdering(stackMove.previousOrdering)
+        } else {
+            scope.launch {
+                clickTrackRemover.undo()
+            }
         }
     }
 
-    override fun onRemovedMessageDismiss() = clickTrackRemover.forget()
+    override fun onMessageDismiss() {
+        lastStackMove.value = null
+        clickTrackRemover.forget()
+    }
 
     override fun onDockClick() {
         when (val dock = dock.value) {
@@ -146,13 +187,30 @@ class ClickTrackListViewModelImpl(
 
     override fun onMenuClick() = drawerNavigation.openDrawer()
 
+    override fun onItemMoveStarted(id: ClickTrackId.Database) {
+        orderingBeforeMove = ordering()
+        selection.startMove(id)
+    }
+
     override fun onItemMove(from: Int, to: Int) {
-        _state.update {
-            it.copy(items = it.items.move(from, to))
+        _state.update { state ->
+            state.copy(items = selection.move(state.items, from, to) { it.id })
         }
     }
 
     override fun onItemMoveFinished() {
-        clickTrackRepository.updateOrdering(_state.value.items.map(ClickTrackWithDatabaseId::id))
+        val previousOrdering = orderingBeforeMove
+        orderingBeforeMove = null
+        if (selection.stackLead.value != null) {
+            onItemMove(0, 0)
+            selection.finishMove()
+            if (previousOrdering != null && previousOrdering != ordering()) {
+                clickTrackRemover.forget()
+                lastStackMove.value = StackMove(count = selection.selected.value.size, previousOrdering = previousOrdering)
+            }
+        }
+        clickTrackRepository.updateOrdering(ordering())
     }
+
+    private fun ordering() = _state.value.items.map(ClickTrackWithDatabaseId::id)
 }

@@ -121,9 +121,16 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Switching the unit of a cue's length stops at the limits of the new unit. `CueLengthConverter` remembers the length before the switch, so switching back without editing returns it exactly.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
 
+**Selecting several items.**
+- Click tracks and cues are selected the same way: a long press starts, taps add and remove, and removing the last one ends it. `common/ItemSelection.kt` holds the selected ids and the back callback. Create it after the screen's own back callbacks, because the last registered one goes first. Call `retain` whenever the list changes.
+- `ui/piece/Selection.kt` has the shared look: `SelectionTopBar`, `SelectableCard` and `SelectionMark`. Swiping is off while selecting.
+- Dragging a selected item gathers the whole selection into one stack (`stackLead`). The other selected items leave the lazy list while it's dragged (`collapsed`), so move indices refer to the collapsed list, and `ItemSelection.move` translates them. The stack lands in one place in the original order. `KeepDraggedItemInPlace` scrolls the list, because removing rows above the finger would otherwise shift it.
+- A Delete button (also for a selection) asks first with `DeleteConfirmationDialog`, which names the item or the count. The button that a swipe reveals deletes right away. Undo is offered in both cases.
+- One Undo reverses a bulk deletion or a stack move. In the list it's in the message at the bottom, in Edit it's a normal history step.
+
 **Click track list.**
 - The dock at the bottom shows whatever is playing, or the metronome when nothing is. `ClickTrackListViewModel.dock` decides which. Play means pause and resume for a click track, but start and stop for the metronome and a polyrhythm, which have no position worth keeping.
-- Remove click tracks through `ClickTrackRemover`, never straight through the repository. It keeps the last removed row so that the list can offer Undo, and restoring reuses the id and ordinal, so the click track returns to its place. Stop playback yourself before removing: `Player` doesn't end when its click track disappears.
+- Remove click tracks through `ClickTrackRemover`, never straight through the repository. It keeps the rows of the last removal so that the list can offer Undo, and restoring reuses the ids and ordinals, so the click tracks return to their places. If a click track saved in the meantime took a freed id, the restored one gets a new id. Stop playback yourself before removing: `Player` doesn't end when its click track disappears.
 - `rememberCurrentCueIndex` recomposes only when the cue changes. Shift the progress with `PlayProgress.since(startOfCue(index))` before passing it to `BeatIndicator`, which counts beats from zero.
 
 **Play screen.**
@@ -141,7 +148,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `resetTo` (drawer, notification, shortcuts) keeps an open edit screen below the new one, so leaving that way doesn't lose unsaved changes. Decompose requires unique configurations, so `resetTo` and `pushIfUnique` move a configuration that is already in the stack to the top.
 - `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges. Undo in the cue sheet uses the same history but stops at the checkpoint set when the sheet opens, because the sheet hides everything else. Undo selects the cue it changes.
 - The cue panel is a bottom sheet in portrait and the right half of the screen in landscape. The view model tracks which cue is selected; whether the sheet is open is UI state.
-- A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
+- A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. With all cues selected, the delete button is dimmed and explains why. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
 
 **Training screen.**
 - `TrainingSettings` holds the form, `TrainingValidState` is what's stored in preferences. The generated click track is part of the screen state, and the same cues are saved by "Create click track".

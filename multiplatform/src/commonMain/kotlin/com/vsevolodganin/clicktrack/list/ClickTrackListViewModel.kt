@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface ClickTrackListViewModel {
     val state: StateFlow<ClickTrackListState>
     val dock: StateFlow<DockState?>
-    val removedName: StateFlow<String?>
+    val message: StateFlow<ClickTrackListMessage?>
+    val selectedIds: StateFlow<Set<ClickTrackId.Database>>
+    val stackLeadId: StateFlow<ClickTrackId.Database?>
 
     fun onAddClick()
 
@@ -18,9 +20,17 @@ interface ClickTrackListViewModel {
 
     fun onItemRemove(id: ClickTrackId.Database)
 
-    fun onUndoRemove()
+    fun onItemSelectionToggle(id: ClickTrackId.Database)
 
-    fun onRemovedMessageDismiss()
+    fun onSelectionToggleAll()
+
+    fun onSelectionClose()
+
+    fun onSelectionRemove()
+
+    fun onMessageUndo()
+
+    fun onMessageDismiss()
 
     fun onDockClick()
 
@@ -29,6 +39,8 @@ interface ClickTrackListViewModel {
     fun onDockStop()
 
     fun onMenuClick()
+
+    fun onItemMoveStarted(id: ClickTrackId.Database)
 
     fun onItemMove(from: Int, to: Int)
 

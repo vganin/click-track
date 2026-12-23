@@ -15,6 +15,12 @@ data class ClickTrackListState(
     val isLoading: Boolean = false,
 )
 
+sealed interface ClickTrackListMessage {
+    data class Removed(val names: List<String>) : ClickTrackListMessage
+
+    data class Moved(val count: Int) : ClickTrackListMessage
+}
+
 sealed interface DockState {
     val progress: PlayProgress?
 
