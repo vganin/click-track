@@ -21,12 +21,10 @@ class PlaybackDisplay(
         playbackActivity.observeAvailability { _isActivityAvailable.value = it }
     }
 
-    fun show(content: NowPlayingContent, activityState: PlaybackActivityState, controls: PlaybackControls, isMixingWithOthers: Boolean) {
-        val canShowPlayer = !isMixingWithOthers
-        val isActivityWanted = controls.showsNotification || !canShowPlayer
-        val isActivityShown = isActivityWanted && showActivity(activityState)
+    fun show(content: NowPlayingContent, activityState: PlaybackActivityState, controls: PlaybackControls) {
+        val isActivityShown = controls.showsNotification && showActivity(activityState)
         if (!isActivityShown) playbackActivity.end()
-        val isPlayerShown = !isActivityShown || (controls.showsPlayer && canShowPlayer)
+        val isPlayerShown = controls.showsPlayer || !isActivityShown
         if (isPlayerShown) nowPlaying.show(content) else nowPlaying.hide()
     }
 

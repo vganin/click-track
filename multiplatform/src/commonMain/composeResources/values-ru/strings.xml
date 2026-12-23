@@ -228,11 +228,11 @@
     <string name="settings_language_system_english">English</string>
     <string name="settings_language_system_russian">Русский</string>
     <string name="settings_lock_screen_controls">Управление на экране блокировки</string>
-    <string name="settings_lock_screen_controls_both_description">Плеер и Live Activity вместе. Кнопки на наушниках работают. Если включено «Воспроизводить вместе с другим аудио», показывается только Live Activity.</string>
+    <string name="settings_lock_screen_controls_both_description">Плеер и Live Activity вместе. Кнопки на наушниках работают. Если включено «Воспроизводить вместе с другим аудио», iOS показывает только Live Activity.</string>
     <string name="settings_lock_screen_controls_live_activity">Live Activity</string>
-    <string name="settings_lock_screen_controls_live_activity_description">Показывает текущую часть, темп и что будет дальше. Не обновляется, пока телефон заблокирован. Кнопки сначала просят разблокировать телефон. Кнопки на наушниках могут запустить музыкальное приложение и остановить клик.</string>
+    <string name="settings_lock_screen_controls_live_activity_description">Показывает текущую часть, темп и что будет дальше. Пока телефон заблокирован, может не обновляться, а её кнопки могут просить его разблокировать. Кнопки на наушниках могут запустить музыкальное приложение и остановить клик.</string>
     <string name="settings_lock_screen_controls_player">Плеер</string>
-    <string name="settings_lock_screen_controls_player_description">Системный плеер на экране блокировки. Кнопки на наушниках работают. Если включено «Воспроизводить вместе с другим аудио», вместо плеера показывается Live Activity.</string>
+    <string name="settings_lock_screen_controls_player_description">Системный плеер на экране блокировки. Кнопки на наушниках работают. Если включено «Воспроизводить вместе с другим аудио», iOS не показывает плеер.</string>
     <string name="settings_playback">Воспроизведение</string>
     <string name="settings_playback_controls">Управление воспроизведением</string>
     <string name="settings_playback_controls_both">Оба</string>
