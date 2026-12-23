@@ -66,14 +66,15 @@ internal class AudioSwitcher(
 
     private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, isClickShared: Boolean) {
         val previous = current
-        next.start(delayFrames)
         val isPreviousKept = previous != null &&
             if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, isClickShared)
+        val isSwapImmediate = delayFrames == 0
+        if (!isPreviousKept && isSwapImmediate) previous?.stop()
+        next.start(delayFrames)
+        if (!isPreviousKept && !isSwapImmediate) previous?.stop()
         if (previous != null && isPreviousKept) {
             if (ringing.size == outputs.size - 2) ringing.removeFirst().stop()
             ringing += previous
-        } else {
-            previous?.stop()
         }
         current = next
     }
