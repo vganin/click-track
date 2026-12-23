@@ -107,6 +107,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `ui/piece/TempoControl.kt` is the tempo editor for every screen that changes a tempo. The screen owns a `TempoEditorState` and puts `finishTempoEditingOnOutsideTouch` on its root, which is what makes a touch elsewhere apply the typed value.
 - `ui/piece/CueStrip.kt` draws a click track as one segment per cue: width is the cue's share of the playing time, height its tempo. Heights are relative to the slowest and fastest cue, but a spread under 30 BPM isn't stretched to the full range, so nearly equal tempos look nearly equal.
 - `SubdivisionSheet` is the only bottom sheet for choosing a subdivision. It has the title and animates closing, so every screen that changes a subdivision looks and behaves the same.
+- − and + always change the value by 1, or by 1 second for times, and holding them repeats the step.
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
 - Times can be set from 1 second to 10 hours (`EDITABLE_TIME_RANGE`), beats and bars from 1 to 999 (`EDITABLE_COUNT_RANGE`). Older versions allowed more, so a stored cue can be outside the range. It keeps its length until the user changes it.
 - Switching the unit of a cue's length stops at the limits of the new unit. `CueLengthConverter` remembers the length before the switch, so switching back without editing returns it exactly.
@@ -133,6 +134,10 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges. Undo in the cue sheet uses the same history but stops at the checkpoint set when the sheet opens, because the sheet hides everything else. Undo selects the cue it changes.
 - The cue panel is a bottom sheet in portrait and the right half of the screen in landscape. The view model tracks which cue is selected; whether the sheet is open is UI state.
 - A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
+
+**Training screen.**
+- `TrainingSettings` holds the form, `TrainingValidState` is what's stored in preferences. The generated click track is part of the screen state, and the same cues are saved by "Create click track".
+- When the training ends at a tempo, the direction follows from the start and end tempos, so there's nothing to choose. When it ends after a time, the tempo change card shows a choice between speeding up and slowing down.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.

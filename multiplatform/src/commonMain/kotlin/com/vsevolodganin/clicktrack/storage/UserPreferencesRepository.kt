@@ -15,7 +15,7 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.NO_APP_VERSION_CODE
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.REVIEW_NOT_REQUESTED
 import com.vsevolodganin.clicktrack.theme.Theme
-import com.vsevolodganin.clicktrack.training.TrainingEditState.TrainingMode
+import com.vsevolodganin.clicktrack.training.TrainingMode
 import com.vsevolodganin.clicktrack.training.TrainingValidState
 import com.vsevolodganin.clicktrack.utils.settings.PreferenceKey
 import dev.zacsweers.metro.Inject

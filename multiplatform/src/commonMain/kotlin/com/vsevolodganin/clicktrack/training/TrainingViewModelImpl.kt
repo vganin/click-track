@@ -9,24 +9,19 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
 import com.vsevolodganin.clicktrack.common.StringResolver
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CueDuration
-import com.vsevolodganin.clicktrack.model.DefaultBeatsDuration
-import com.vsevolodganin.clicktrack.model.DefaultMeasuresDuration
-import com.vsevolodganin.clicktrack.model.DefaultTimeDuration
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
-import com.vsevolodganin.clicktrack.utils.optionalCast
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
-import kotlinx.coroutines.CoroutineStart
+import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -36,7 +31,6 @@ class TrainingViewModelImpl(
     private val navigation: ScreenStackNavigation,
     private val clickTrackRepository: ClickTrackRepository,
     private val userPreferences: UserPreferencesRepository,
-    private val stateValidator: TrainingStateValidator,
     private val newClickTrackNameSuggester: NewClickTrackNameSuggester,
     private val trainingClickTrackGenerator: TrainingClickTrackGenerator,
     private val stringResolver: StringResolver,
@@ -51,32 +45,23 @@ class TrainingViewModelImpl(
 
     private val scope = coroutineScope()
 
-    private val _state: MutableStateFlow<TrainingEditState> = MutableStateFlow(
-        userPreferences.trainingState.value.toEditState(),
-    )
+    private val defaultSettings = userPreferences.trainingState.defaultValue.toSettings()
 
-    override val state: StateFlow<TrainingEditState> = _state
+    private val _state = MutableStateFlow(userPreferences.trainingState.value.toSettings().toState())
 
-    init {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            _state
-                .drop(1)
-                .collect(::onTrainingStateChange)
-        }
-    }
+    override val state: StateFlow<TrainingState> = _state
 
     override fun onBackClick() = navigation.pop()
 
-    override fun onAcceptClick() {
+    override fun onCreateClick() {
+        val cues = _state.value.clickTrack.cues
         scope.launch {
-            val trainingState = userPreferences.trainingState.flow.first()
-            val suggestedName = newClickTrackNameSuggester.suggest(
+            val name = newClickTrackNameSuggester.suggest(
                 withContext(Dispatchers.Main) {
                     stringResolver.resolve(Res.string.general_unnamed_training_click_track_template)
                 },
             )
-            val newClickTrack = trainingClickTrackGenerator.generate(trainingState, suggestedName)
-            val newClickTrackId = clickTrackRepository.insert(newClickTrack)
+            val newClickTrackId = clickTrackRepository.insert(ClickTrack(name = name, cues = cues, loop = false))
 
             withContext(Dispatchers.Main) {
                 navigation.replaceCurrent(ScreenConfiguration.PlayClickTrack(newClickTrackId))
@@ -84,82 +69,33 @@ class TrainingViewModelImpl(
         }
     }
 
-    override fun onStartingTempoChange(startingTempo: Int) {
-        reduceState { copy(startingTempo = startingTempo) }
+    override fun onStartingTempoChange(tempo: BeatsPerMinute) = update { withStartingTempo(tempo) }
+
+    override fun onTempoChangeSet(tempoChange: BeatsPerMinute) = update { copy(tempoChange = tempoChange) }
+
+    override fun onModeChange(mode: TrainingMode) = update { withMode(mode) }
+
+    override fun onSegmentLengthChange(segmentLength: CueDuration) = update { copy(segmentLength = segmentLength) }
+
+    override fun onSegmentLengthTypeChange(type: CueDuration.Type) = update { withSegmentLengthType(type) }
+
+    override fun onEndingKindChange(kind: TrainingEndingKind) = update { withEndingKind(kind) }
+
+    override fun onEndingTempoChange(tempo: BeatsPerMinute) = update { withEndingTempo(tempo) }
+
+    override fun onEndingTimeChange(time: Duration) = update { copy(endingTime = time) }
+
+    override fun onReset() = update { defaultSettings }
+
+    private fun update(transform: TrainingSettings.() -> TrainingSettings) {
+        val newSettings = _state.value.settings.transform()
+        _state.value = newSettings.toState()
+        userPreferences.trainingState.value = newSettings.toValidState()
     }
 
-    override fun onModeSelect(mode: TrainingEditState.TrainingMode) {
-        reduceState { copy(mode = mode) }
-    }
-
-    override fun onSegmentLengthChange(segmentLength: CueDuration) {
-        reduceState {
-            when (segmentLength) {
-                is CueDuration.Beats -> copy(segmentLengthBeats = segmentLength)
-                is CueDuration.Measures -> copy(segmentLengthMeasures = segmentLength)
-                is CueDuration.Time -> copy(segmentLengthTime = segmentLength)
-            }
-        }
-    }
-
-    override fun onSegmentLengthTypeChange(segmentLengthType: CueDuration.Type) {
-        reduceState { copy(activeSegmentLengthType = segmentLengthType) }
-    }
-
-    override fun onTempoChangeChange(tempoChange: Int) {
-        reduceState { copy(tempoChange = tempoChange) }
-    }
-
-    override fun onEndingChange(ending: TrainingEditState.Ending) {
-        reduceState {
-            when (ending) {
-                is TrainingEditState.Ending.ByTempo -> copy(endingByTempo = ending)
-                is TrainingEditState.Ending.ByTime -> copy(endingByTime = ending)
-            }
-        }
-    }
-
-    override fun onEndingKindChange(endingKind: TrainingEndingKind) {
-        reduceState { copy(activeEndingKind = endingKind) }
-    }
-
-    private fun onTrainingStateChange(trainingState: TrainingEditState?) {
-        trainingState ?: return
-
-        val stateValidationResult = stateValidator.validate(trainingState)
-
-        stateValidationResult.persistableState?.let { persistableState ->
-            userPreferences.trainingState.value = persistableState
-        }
-
-        reduceState {
-            copy(errors = stateValidationResult.errors)
-        }
-    }
-
-    private fun reduceState(reduce: TrainingEditState.() -> TrainingEditState) {
-        _state.update { it.reduce() }
-    }
-
-    private fun TrainingValidState.toEditState(): TrainingEditState {
-        val endingEditState = ending.toEditState()
-        return TrainingEditState(
-            startingTempo = startingTempo.value,
-            mode = mode,
-            activeSegmentLengthType = segmentLength.type,
-            segmentLengthBeats = segmentLength.optionalCast<CueDuration.Beats>() ?: DefaultBeatsDuration,
-            segmentLengthMeasures = segmentLength.optionalCast<CueDuration.Measures>() ?: DefaultMeasuresDuration,
-            segmentLengthTime = segmentLength.optionalCast<CueDuration.Time>() ?: DefaultTimeDuration,
-            tempoChange = tempoChange.value,
-            activeEndingKind = endingEditState.kind,
-            endingByTempo = endingEditState.optionalCast<TrainingEditState.Ending.ByTempo>() ?: DefaultEndingByTempo,
-            endingByTime = endingEditState.optionalCast<TrainingEditState.Ending.ByTime>() ?: DefaultEndingByTime,
-            errors = emptySet(),
-        )
-    }
-
-    private fun TrainingValidState.Ending.toEditState(): TrainingEditState.Ending = when (this) {
-        is TrainingValidState.Ending.ByTempo -> TrainingEditState.Ending.ByTempo(endingTempo.value)
-        is TrainingValidState.Ending.ByTime -> TrainingEditState.Ending.ByTime(duration)
-    }
+    private fun TrainingSettings.toState() = TrainingState(
+        settings = this,
+        clickTrack = trainingClickTrackGenerator.generate(toValidState(), name = ""),
+        canReset = this != defaultSettings,
+    )
 }

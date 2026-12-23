@@ -54,9 +54,6 @@
     <string name="drawer_sound_library">Библиотека звуков</string>
     <string name="drawer_training">Тренировка</string>
     <string name="drawer_version">версия %1$s</string>
-    <string name="duration_picker_hours">ч</string>
-    <string name="duration_picker_minutes">м</string>
-    <string name="duration_picker_seconds">с</string>
     <string name="edit_click_track_add_cue">Добавить часть</string>
     <string name="edit_click_track_all_tempos">Все темпы</string>
     <string name="edit_click_track_cue_name">Название части (необязательно)</string>
@@ -189,13 +186,26 @@
         <item quantity="many">%1$d целых нот в такте</item>
         <item quantity="other">%1$d целой ноты в такте</item>
     </plurals>
-    <string name="training_decrease_by">Уменьшать на</string>
-    <string name="training_decrease_every">Уменьшать каждые</string>
-    <string name="training_increase_by">Увеличивать на</string>
-    <string name="training_increase_every">Увеличивать каждые</string>
-    <string name="training_max_tempo">Макс. темп</string>
-    <string name="training_min_tempo">Мин. темп</string>
-    <string name="training_play_for">Играть</string>
-    <string name="training_screen_title">Сгенерировать клик-трек</string>
+    <string name="training_create">Создать клик-трек</string>
+    <string name="training_end_after_time">По времени</string>
+    <string name="training_end_at_tempo">По темпу</string>
+    <string name="training_every">Каждые</string>
+    <string name="training_longer">Дольше</string>
+    <string name="training_reset">Сбросить тренировку</string>
+    <string name="training_screen_title">Тренировка</string>
+    <string name="training_shorter">Короче</string>
+    <string name="training_slow_down">Замедлять</string>
+    <string name="training_slow_down_by">Замедлять на</string>
+    <string name="training_speed_up">Ускорять</string>
+    <string name="training_speed_up_by">Ускорять на</string>
     <string name="training_starting_tempo">Начать с</string>
+    <plurals name="training_steps">
+        <item quantity="one">%1$d шаг</item>
+        <item quantity="few">%1$d шага</item>
+        <item quantity="many">%1$d шагов</item>
+        <item quantity="other">%1$d шага</item>
+    </plurals>
+    <string name="training_stop_after">Закончить через</string>
+    <string name="training_stop_at">Закончить на</string>
+    <string name="training_tempo_range">%1$d – %2$d</string>
 </resources>
