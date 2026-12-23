@@ -105,8 +105,10 @@ class NowPlayingTest {
             position = 15.seconds,
             cueIndex = 1,
             hasNextCue = false,
-            isLooping = false,
-            summary = "2 cues, 90–120 BPM",
+            cueName = "Bridge",
+            nextLabel = "Then the end of the track",
+            cueDuration = 20.seconds,
+            cueRemaining = 15.seconds,
         )
 
         nowPlaying.show(content(isPaused = false, track = track))

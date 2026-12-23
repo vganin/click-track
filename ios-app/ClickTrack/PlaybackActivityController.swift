@@ -24,12 +24,10 @@ final class PlaybackActivityController: PlaybackActivity {
 
     init() {
         Self.endAll()
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.didBecomeActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            self?.synchronize()
+        for name in [UIApplication.didBecomeActiveNotification, UIApplication.protectedDataDidBecomeAvailableNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.synchronize()
+            }
         }
     }
 
@@ -61,8 +59,7 @@ final class PlaybackActivityController: PlaybackActivity {
         let content = ActivityContent(state: contentState(state), staleDate: staleDate(state))
         shownContent = content
         if let activity, [.active, .stale].contains(activity.activityState) || activity.content.state.url == state.url {
-            changeCount += 1
-            enqueue { await activity.update(content) }
+            apply(retrying: state.isPaused) { await activity.update(content) }
             return true
         }
         do {
@@ -80,7 +77,7 @@ final class PlaybackActivityController: PlaybackActivity {
         guard let activity else { return }
         self.activity = nil
         shownContent = nil
-        endWithRetry(activity)
+        apply(retrying: true) { await activity.end(nil, dismissalPolicy: .immediate) }
     }
 
     private func synchronize() {
@@ -99,13 +96,14 @@ final class PlaybackActivityController: PlaybackActivity {
         }
     }
 
-    private func endWithRetry(_ activity: PlaybackLiveActivity) {
+    private func apply(retrying: Bool, _ change: @escaping () async -> Void) {
         changeCount += 1
-        let change = changeCount
-        enqueue { await activity.end(nil, dismissalPolicy: .immediate) }
+        let count = changeCount
+        enqueue(change)
+        guard retrying else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.retryDelay) { [weak self] in
-            guard let self, self.changeCount == change else { return }
-            self.enqueue { await activity.end(nil, dismissalPolicy: .immediate) }
+            guard let self, self.changeCount == count else { return }
+            self.enqueue(change)
         }
     }
 
@@ -120,19 +118,34 @@ final class PlaybackActivityController: PlaybackActivity {
     }
 
     private func staleDate(_ state: PlaybackActivityState) -> Date? {
-        state.remainingSeconds.map { Date().addingTimeInterval($0.doubleValue) }
+        guard !state.isPaused, let track = state.track else { return nil }
+        return Date().addingTimeInterval(track.cueRemainingSeconds + Self.staleDelay)
     }
 
+    private static let staleDelay: TimeInterval = 2
     private static let retryDelay: TimeInterval = 1
 
     private func contentState(_ state: PlaybackActivityState) -> PlaybackActivityAttributes.ContentState {
         PlaybackActivityAttributes.ContentState(
-            bpm: state.bpm?.intValue,
+            bpm: Int(state.bpm),
             title: state.title,
             caption: state.caption,
+            isPaused: state.isPaused,
             toggleLabel: state.toggleLabel,
+            staleToggleLabel: state.staleToggleLabel,
             url: state.url,
-            strip: state.strip.map(\.intValue)
+            track: state.track.map { track in
+                let now = Date()
+                let cueEnd = now.addingTimeInterval(track.cueRemainingSeconds)
+                return PlaybackActivityAttributes.ContentState.Track(
+                    strip: track.strip.map(\.intValue),
+                    cueIndex: Int(track.cueIndex),
+                    nextLabel: track.nextLabel,
+                    cueStart: min(now, cueEnd.addingTimeInterval(-track.cueDurationSeconds)),
+                    cueEnd: cueEnd,
+                    pausedRemainingSeconds: state.isPaused ? Int(track.cueRemainingSeconds.rounded(.up)) : nil
+                )
+            }
         )
     }
 }

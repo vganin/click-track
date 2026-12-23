@@ -26,10 +26,11 @@ class PlaybackDisplayTest {
         bpm = 120,
         title = "Metronome",
         caption = "BPM, 4/4",
-        toggleLabel = "Play or pause",
+        isPaused = false,
+        toggleLabel = "Pause",
+        staleToggleLabel = "Play or pause",
         url = "clicktrack://metronome",
-        strip = emptyList(),
-        remainingSeconds = null,
+        track = null,
     )
 
     @AfterTest

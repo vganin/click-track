@@ -1,9 +1,10 @@
 import AppIntents
 
 @available(iOS 17.0, *)
-struct TogglePlaybackIntent: AudioPlaybackIntent, LiveActivityIntent {
+struct TogglePlaybackIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Play or pause"
     static let isDiscoverable = false
+    static let authenticationPolicy = IntentAuthenticationPolicy.alwaysAllowed
 
     @MainActor static var onToggle: (() -> Void)?
 
