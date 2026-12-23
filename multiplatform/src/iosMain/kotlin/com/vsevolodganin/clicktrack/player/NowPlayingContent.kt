@@ -1,8 +1,6 @@
 package com.vsevolodganin.clicktrack.player
 
-import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.PlayableId
-import com.vsevolodganin.clicktrack.ui.piece.CueStripSegment
 import kotlin.time.Duration
 
 data class NowPlayingContent(
@@ -23,12 +21,4 @@ data class NowPlayingContent(
         val cueDuration: Duration,
         val cueRemaining: Duration,
     )
-}
-
-data class TempoArtwork(
-    val bpm: BeatsPerMinute,
-    val caption: String,
-    val strip: Strip?,
-) {
-    data class Strip(val segments: List<CueStripSegment>, val cueIndex: Int)
 }

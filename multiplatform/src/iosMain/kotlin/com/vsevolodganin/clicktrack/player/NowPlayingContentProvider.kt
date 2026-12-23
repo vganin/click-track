@@ -2,7 +2,6 @@ package com.vsevolodganin.clicktrack.player
 
 import clicktrack.multiplatform.generated.resources.bpm_value
 import clicktrack.multiplatform.generated.resources.cue_default_name
-import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import clicktrack.multiplatform.generated.resources.now_playing_metronome
 import clicktrack.multiplatform.generated.resources.player_service_notification_cue
 import clicktrack.multiplatform.generated.resources.player_service_notification_next_cue
@@ -13,12 +12,10 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
-import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
-import com.vsevolodganin.clicktrack.ui.piece.cueStripSegments
 import com.vsevolodganin.clicktrack.utils.MultiplatformRes
 import com.vsevolodganin.clicktrack.utils.string
 import dev.zacsweers.metro.Inject
@@ -66,7 +63,6 @@ class NowPlayingContentProvider(
         isPaused: Boolean,
     ): NowPlayingContent? {
         val cue = clickTrack.cues.getOrNull(cueIndex) ?: return null
-        val bpm = cue.bpm + clickTrack.tempoOffset
         val nextCueIndex = clickTrack.nextCueIndex(cueIndex)
         val cueDuration = cue.durationAsTimeWithBpmOffset(clickTrack.tempoOffset)
         return NowPlayingContent(
@@ -74,11 +70,7 @@ class NowPlayingContentProvider(
             title = clickTrack.name,
             subtitle = clickTrack.cueDescription(cueIndex),
             isPaused = isPaused,
-            artwork = TempoArtwork(
-                bpm = bpm,
-                caption = artworkCaption(cue.timeSignature),
-                strip = TempoArtwork.Strip(clickTrack.cueStripSegments(), cueIndex),
-            ),
+            artwork = clickTrack.cueArtwork(cueIndex),
             track = NowPlayingContent.Track(
                 duration = clickTrack.durationInTime,
                 position = position.coerceIn(Duration.ZERO, clickTrack.durationInTime),
@@ -123,7 +115,7 @@ class NowPlayingContentProvider(
                 cue.timeSignature.noteValue,
             ),
             isPaused = isPaused,
-            artwork = TempoArtwork(cue.bpm, artworkCaption(cue.timeSignature), strip = null),
+            artwork = metronomeArtwork(metronome),
             track = null,
         )
     }
@@ -137,12 +129,7 @@ class NowPlayingContentProvider(
         ),
         subtitle = getString(MultiplatformRes.string.bpm_value, polyrhythm.bpm.value),
         isPaused = isPaused,
-        artwork = TempoArtwork(polyrhythm.bpm, artworkCaption(timeSignature = null), strip = null),
+        artwork = polyrhythmArtwork(polyrhythm),
         track = null,
     )
-
-    private suspend fun artworkCaption(timeSignature: TimeSignature?): String {
-        val label = getString(MultiplatformRes.string.metronome_bpm_label)
-        return if (timeSignature != null) "$label, ${timeSignature.noteCount}/${timeSignature.noteValue}" else label
-    }
 }

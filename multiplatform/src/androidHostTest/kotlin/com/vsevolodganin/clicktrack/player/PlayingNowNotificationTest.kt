@@ -22,6 +22,7 @@ import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -53,6 +54,7 @@ class PlayingNowNotificationTest : PlatformTest() {
         )
         assertFalse(notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))
         assertTrue(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
+        assertNull(notification.getLargeIcon())
         assertEquals(ResourcesCompat.getColor(application.resources, R.color.blood_red, null), notification.color)
         assertNull(notification.publicVersion)
     }
@@ -66,6 +68,7 @@ class PlayingNowNotificationTest : PlatformTest() {
         assertEquals(Notification.MediaStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
         assertTrue(notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))
         assertFalse(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
+        assertNotNull(notification.getLargeIcon())
         assertEquals(listOf("Previous cue", "Pause", "Next cue", "Stop"), notification.actions.map { it.title.toString() })
     }
 
@@ -208,6 +211,7 @@ class PlayingNowNotificationTest : PlatformTest() {
             contentIntent = null,
             actionIntents = emptyMap(),
             sessionToken = MediaSession(application, "test").sessionToken,
+            artwork = content.artwork.toBitmap(side = 64),
         ).build()
     }
 

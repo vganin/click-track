@@ -44,8 +44,10 @@ fun playerNotificationBuilder(
     contentIntent: PendingIntent?,
     actionIntents: Map<PlayingNowAction, PendingIntent>,
     sessionToken: MediaSession.Token,
+    artwork: Bitmap?,
 ): Notification.Builder {
     return notificationBuilder(context, channelId, content, contentIntent, actionIntents)
+        .setLargeIcon(artwork)
         .setStyle(
             Notification.MediaStyle()
                 .setMediaSession(sessionToken)

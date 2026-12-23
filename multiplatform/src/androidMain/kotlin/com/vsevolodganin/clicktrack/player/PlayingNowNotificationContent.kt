@@ -22,6 +22,7 @@ data class PlayingNowNotificationContent(
     val next: String?,
     val track: Track?,
     val buttons: List<PlayingNowButton>,
+    val artwork: PlayerArtwork,
 ) {
     data class Track(val clickTrack: ClickTrack, val cueIndex: Int)
 
@@ -41,6 +42,7 @@ suspend fun clickTrackNotificationContent(clickTrack: ClickTrack, cueIndex: Int,
         },
         track = PlayingNowNotificationContent.Track(clickTrack, cueIndex),
         buttons = cueButtons(isPaused),
+        artwork = clickTrackPlayerArtwork(clickTrack, cueIndex),
     )
 }
 
@@ -58,6 +60,7 @@ suspend fun metronomeNotificationContent(metronome: ClickTrack, isPaused: Boolea
         next = null,
         track = null,
         buttons = tempoButtons(isPaused),
+        artwork = metronomePlayerArtwork(metronome),
     )
 }
 
@@ -72,6 +75,7 @@ suspend fun polyrhythmNotificationContent(polyrhythm: TwoLayerPolyrhythm, isPaus
     next = null,
     track = null,
     buttons = tempoButtons(isPaused),
+    artwork = polyrhythmPlayerArtwork(polyrhythm),
 )
 
 private suspend fun ClickTrack.cueDescription(index: Int): String {

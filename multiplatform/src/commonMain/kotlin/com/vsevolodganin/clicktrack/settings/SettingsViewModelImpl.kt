@@ -7,7 +7,10 @@ import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
 import com.vsevolodganin.clicktrack.player.PlaybackControls
+import com.vsevolodganin.clicktrack.player.canPlayWithOtherAudio
 import com.vsevolodganin.clicktrack.player.orAvailable
+import com.vsevolodganin.clicktrack.player.playsWithOtherAudio
+import com.vsevolodganin.clicktrack.player.playsWithOtherAudioFlow
 import com.vsevolodganin.clicktrack.settings.debug.KotlinCrash
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -43,13 +46,14 @@ class SettingsViewModelImpl(
 
     override val state: StateFlow<SettingsState> = combine(
         userPreferences.theme.flow,
-        userPreferences.ignoreAudioFocus.flow,
+        userPreferences.playsWithOtherAudioFlow,
         languageStore.appLanguage,
         userPreferences.playbackControls.flow,
     ) { theme, ignoreAudioFocus, language, playbackControls ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
+            isIgnoreAudioFocusAvailable = playbackControls.orAvailable().canPlayWithOtherAudio,
             language = language,
             playbackControls = playbackControls.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
@@ -59,7 +63,8 @@ class SettingsViewModelImpl(
         started = SharingStarted.Eagerly,
         initialValue = SettingsState(
             theme = userPreferences.theme.value,
-            ignoreAudioFocus = userPreferences.ignoreAudioFocus.value,
+            ignoreAudioFocus = userPreferences.playsWithOtherAudio,
+            isIgnoreAudioFocusAvailable = userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio,
             language = languageStore.appLanguage.value,
             playbackControls = userPreferences.playbackControls.value.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
@@ -77,7 +82,9 @@ class SettingsViewModelImpl(
     }
 
     override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) {
-        userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
+        if (userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio) {
+            userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
+        }
     }
 
     override fun onPlaybackControlsChange(playbackControls: PlaybackControls) {
