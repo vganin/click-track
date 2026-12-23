@@ -8,6 +8,7 @@ import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
@@ -24,6 +25,26 @@ fun AboutScreen() = AboutScreenPreview()
 @Preview(device = DEVICE)
 @Composable
 fun ClickTrackListScreen() = ClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun EmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkEmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeEmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeEmptyClickTrackListScreen() = EmptyClickTrackListScreenPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)

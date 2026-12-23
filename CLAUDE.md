@@ -93,7 +93,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.
 - The metronome stores accents in `metronome_beat_accents` without trimming them on time signature changes. Readers call `fittedTo(noteCount)`, so accents for beats beyond the current count come back if the count grows again.
-- A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable.
+- A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable. Cells that can't be tapped (Play screen, dock) are one solid block without the split and the outlines, so they don't look like buttons.
 - The metronome shows two first-time hints, each stored in its own preference. The line under the cells (`metronome_accent_hint_dismissed`) stays until the first tap on a cell. The dial nudge (`metronome_wheel_hint_shown`) plays once, moves only the drawing and never the tempo, and stops as soon as the dial is touched. Reset doesn't bring them back.
 - In portrait, `PortraitLayout` keeps the hint, the tempo, the settings and the dial apart. On short screens the beat cells and the dial shrink first, and below their minimum sizes the screen scrolls. The Short and Small screenshots cover an iPhone SE and a small Android phone.
 - The dial has no handle: the whole ring is ridged, and the ridges light up around the finger while it's held (`drawRingRidges`). Red is kept for the play button and the beat.
@@ -108,6 +108,11 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `SubdivisionSheet` is the only bottom sheet for choosing a subdivision. It has the title and animates closing, so every screen that changes a subdivision looks and behaves the same.
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
 - `ClickTrack.cueAt(position)` maps a playback position to the cue and the time elapsed in it. At a boundary it returns the next cue.
+
+**Click track list.**
+- The dock at the bottom shows whatever is playing, or the metronome when nothing is. `ClickTrackListViewModel.dock` decides which. Play means pause and resume for a click track, but start and stop for the metronome and a polyrhythm, which have no position worth keeping.
+- Remove click tracks through `ClickTrackRemover`, never straight through the repository. It keeps the last removed row so that the list can offer Undo, and restoring reuses the id and ordinal, so the click track returns to its place. Stop playback yourself before removing: `Player` doesn't end when its click track disappears.
+- `rememberCurrentCueIndex` recomposes only when the cue changes. Shift the progress with `PlayProgress.since(startOfCue(index))` before passing it to `BeatIndicator`, which counts beats from zero.
 
 **Storage.**
 - SQLDelight database `Database` (package `com.vsevolodganin.clicktrack`). The `.sq` files are in `commonMain/sqldelight/.../storage`, migrations are in `sqldelight/migrations/N.sqm`, and schema snapshots are in `sqldelight/schema/N.db`.

@@ -9,6 +9,10 @@ data class CuePosition(
     val duration: Duration,
 )
 
+fun ClickTrack.startOfCue(index: Int): Duration {
+    return cues.take(index).fold(Duration.ZERO) { start, cue -> start + cue.durationAsTimeWithBpmOffset(tempoOffset) }
+}
+
 fun ClickTrack.cueAt(position: Duration): CuePosition? {
     var start = Duration.ZERO
     cues.forEachIndexed { index, cue ->
