@@ -127,7 +127,7 @@ jobs:
           cp ios-app/ExportOptions.plist "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack string $PROVISIONING_PROFILE_UUID" "$export_options_path"
-          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack.PlaybackActivity string $PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID" "$export_options_path"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack.liveactivity string $PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID" "$export_options_path"
 
           xcodebuild \
             -exportArchive \
