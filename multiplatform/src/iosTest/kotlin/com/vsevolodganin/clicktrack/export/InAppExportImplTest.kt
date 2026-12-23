@@ -53,7 +53,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     private val shared = mutableListOf<NSURL>()
     private val backgroundTask = RecordingBackgroundTask()
     private var isInBackground = false
-    private var cancelFromSystem: () -> Unit = {}
+    private val cancelFromSystem = MutableStateFlow<(() -> Unit)?>(null)
 
     private val notifications = object : ExportNotifications {
         override fun requestAuthorization() = Unit
@@ -79,7 +79,7 @@ class InAppExportImplTest : MainDispatcherTest() {
 
     private val backgroundTasks = object : ExportBackgroundTasks {
         override fun begin(title: String, subtitle: String, onCancel: () -> Unit): ExportBackgroundTask {
-            cancelFromSystem = onCancel
+            cancelFromSystem.value = onCancel
             return backgroundTask
         }
     }
@@ -225,7 +225,7 @@ class InAppExportImplTest : MainDispatcherTest() {
     fun `given running export when it is cancelled then nothing is saved`() = runTest {
         val id = insertTrack(duration = 2.hours)
         export.start(id)
-        export.states.awaitValue { id in it }
+        cancelFromSystem.awaitValue { it != null }
 
         export.cancel(id)
 
@@ -251,9 +251,9 @@ class InAppExportImplTest : MainDispatcherTest() {
         val id = insertTrack(duration = 2.hours)
         export.openSheet(id)
         export.start(id)
-        export.states.awaitValue { id in it }
+        val cancelExport = cancelFromSystem.awaitValue { it != null }!!
 
-        cancelFromSystem()
+        cancelExport()
 
         assertEquals(listOf(false), backgroundTask.results.awaitValue { it.isNotEmpty() })
         assertTrue(export.states.value.isEmpty())
