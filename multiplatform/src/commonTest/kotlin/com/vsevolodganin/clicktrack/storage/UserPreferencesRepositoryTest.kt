@@ -9,6 +9,7 @@ import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -38,6 +39,7 @@ class UserPreferencesRepositoryTest {
         assertEquals(ClickSoundsId.Builtin(BuiltinClickSounds.BEEP), repository.selectedSoundsId.value)
         assertEquals(TwoLayerPolyrhythm(120.bpm, 3, 2), repository.polyrhythm.value)
         assertEquals(false, repository.ignoreAudioFocus.value)
+        assertEquals(PlaybackControls.NOTIFICATION, repository.playbackControls.value)
     }
 
     @Test
@@ -64,6 +66,7 @@ class UserPreferencesRepositoryTest {
                 "metronome_time_signature" to """{"noteCount":3,"noteDuration":8}""",
                 "theme" to "DARK",
                 "ignore_audio_focus" to true,
+                "playback_controls" to "BOTH",
                 "polyrhythm" to """{"bpm":{"value":60},"layer1":5,"layer2":4}""",
             ),
         )
@@ -77,6 +80,7 @@ class UserPreferencesRepositoryTest {
         assertEquals(TimeSignature(3, 8), repository.metronomeTimeSignature.value)
         assertEquals(Theme.DARK, repository.theme.value)
         assertEquals(true, repository.ignoreAudioFocus.value)
+        assertEquals(PlaybackControls.BOTH, repository.playbackControls.value)
         assertEquals(TwoLayerPolyrhythm(60.bpm, 5, 4), repository.polyrhythm.value)
     }
 

@@ -98,12 +98,12 @@ class PlayerServiceAccessImpl(
     }
 
     private fun initializePlayer() {
+        handleRemoteCommands()
         scope.apply {
             launch { audioSession.followMixing(userPreferences.ignoreAudioFocus.flow) }
             launch { interruptionComponent() }
             launch { pauseDisplayComponent() }
             launch { nowPlayingComponent() }
-            launch { remoteCommandsComponent() }
             launch { playbackComponent() }
         }
     }
@@ -129,16 +129,27 @@ class PlayerServiceAccessImpl(
                 if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, progressOf(item.id))
             }
             .combine(isSessionActive) { content, isSessionActive -> content.takeIf { isSessionActive } }
-            .combine(playbackDisplay.isActivityAvailable, ::Pair)
+            .combine(displaySettings(), ::Pair)
             .distinctUntilChanged()
-            .collectLatest { (content, _) ->
-                if (content != null) playbackDisplay.show(content, content.toActivityState()) else playbackDisplay.hide()
+            .collectLatest { (content, settings) ->
+                if (content != null) {
+                    playbackDisplay.show(content, content.toActivityState(), settings.controls, settings.isMixingWithOthers)
+                } else {
+                    playbackDisplay.hide()
+                }
             }
     }
 
-    private suspend fun remoteCommandsComponent() {
-        playbackActivity.handleToggle(::togglePause)
-        nowPlaying.handleCommands(
+    private fun displaySettings(): Flow<DisplaySettings> = combine(
+        userPreferences.playbackControls.flow,
+        userPreferences.ignoreAudioFocus.flow,
+        playbackDisplay.isActivityAvailable,
+        ::DisplaySettings,
+    )
+
+    private fun handleRemoteCommands() {
+        playbackActivity.handleToggle { if (state.value != null) togglePause() else playbackDisplay.hide() }
+        nowPlaying.setCommandHandler(
             object : NowPlaying.CommandHandler {
                 override fun onPlay() = resume()
 
@@ -223,6 +234,12 @@ class PlayerServiceAccessImpl(
     }
 
     private data class NowPlayingItem(val id: PlayableId, val isPaused: Boolean)
+
+    private data class DisplaySettings(
+        val controls: PlaybackControls,
+        val isMixingWithOthers: Boolean,
+        val isActivityAvailable: Boolean,
+    )
 
     private companion object {
         const val MAX_SEEK_PROGRESS = 0.999

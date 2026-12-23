@@ -10,11 +10,14 @@ import org.junit.Test
 
 class MediaSessionPlayerTest : PlatformTest() {
     private val playWhenReadyChanges = mutableListOf<Boolean>()
+    private val cueChanges = mutableListOf<String>()
     private var stopCount = 0
 
     private val player = MediaSessionPlayer(
         looper = Looper.getMainLooper(),
         onPlayWhenReadyChange = { playWhenReadyChanges += it },
+        onPreviousCue = { cueChanges += "previous" },
+        onNextCue = { cueChanges += "next" },
         onStop = { stopCount++ },
     )
 
@@ -75,6 +78,33 @@ class MediaSessionPlayerTest : PlatformTest() {
         player.stop()
 
         assertEquals(1, stopCount)
+    }
+
+    @Test
+    fun `given content with cues when seeking to next then next cue is requested`() {
+        player.setContent(MediaSessionPlayer.Content(title = "Track", subtitle = "Cue", isPaused = false, canChangeCue = true))
+
+        player.seekToNext()
+
+        assertEquals(listOf("next"), cueChanges)
+    }
+
+    @Test
+    fun `given content with cues when seeking to previous then previous cue is requested`() {
+        player.setContent(MediaSessionPlayer.Content(title = "Track", subtitle = "Cue", isPaused = false, canChangeCue = true))
+
+        player.seekToPrevious()
+
+        assertEquals(listOf("previous"), cueChanges)
+    }
+
+    @Test
+    fun `given content without cues when seeking to next then nothing is requested`() {
+        player.setContent(MediaSessionPlayer.Content(title = "Metronome", subtitle = "120 BPM", isPaused = false))
+
+        player.seekToNext()
+
+        assertEquals(emptyList(), cueChanges)
     }
 
     @Test

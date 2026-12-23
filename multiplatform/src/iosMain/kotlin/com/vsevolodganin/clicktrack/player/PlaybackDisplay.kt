@@ -21,16 +21,19 @@ class PlaybackDisplay(
         playbackActivity.observeAvailability { _isActivityAvailable.value = it }
     }
 
-    fun show(content: NowPlayingContent, activityState: PlaybackActivityState) {
-        if (isActivityAvailable.value && !isActivityRejected) {
-            isActivityRejected = !playbackActivity.show(activityState)
-        }
-        if (isActivityAvailable.value && !isActivityRejected) {
-            nowPlaying.hide()
-        } else {
-            playbackActivity.end()
-            nowPlaying.show(content)
-        }
+    fun show(content: NowPlayingContent, activityState: PlaybackActivityState, controls: PlaybackControls, isMixingWithOthers: Boolean) {
+        val canShowPlayer = !isMixingWithOthers
+        val isActivityWanted = controls.showsNotification || !canShowPlayer
+        val isActivityShown = isActivityWanted && showActivity(activityState)
+        if (!isActivityShown) playbackActivity.end()
+        val isPlayerShown = !isActivityShown || (controls.showsPlayer && canShowPlayer)
+        if (isPlayerShown) nowPlaying.show(content) else nowPlaying.hide()
+    }
+
+    private fun showActivity(state: PlaybackActivityState): Boolean {
+        if (!isActivityAvailable.value || isActivityRejected) return false
+        isActivityRejected = !playbackActivity.show(state)
+        return !isActivityRejected
     }
 
     fun hide() {

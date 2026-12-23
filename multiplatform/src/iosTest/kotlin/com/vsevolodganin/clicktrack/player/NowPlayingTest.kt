@@ -11,10 +11,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import platform.CoreGraphics.CGSizeMake
 import platform.MediaPlayer.MPMediaItemPropertyTitle
 import platform.MediaPlayer.MPNowPlayingInfoCenter
@@ -22,9 +18,9 @@ import platform.MediaPlayer.MPNowPlayingInfoPropertyElapsedPlaybackTime
 import platform.MediaPlayer.MPNowPlayingInfoPropertyPlaybackRate
 import platform.MediaPlayer.MPRemoteCommandCenter
 
-@OptIn(ExperimentalCoroutinesApi::class, ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class)
 class NowPlayingTest {
-    private val nowPlaying = NowPlaying()
+    private val nowPlaying = NowPlaying().apply { setCommandHandler(NoOpCommandHandler) }
     private val infoCenter = MPNowPlayingInfoCenter.defaultCenter()
 
     private object NoOpCommandHandler : NowPlaying.CommandHandler {
@@ -81,14 +77,24 @@ class NowPlayingTest {
     }
 
     @Test
-    fun `given command handling when started then remote commands are enabled`() = runTest {
+    fun `given command handler when showing then remote commands are enabled`() {
         val commandCenter = MPRemoteCommandCenter.sharedCommandCenter()
 
-        val job = backgroundScope.launch { nowPlaying.handleCommands(NoOpCommandHandler) }
-        runCurrent()
+        nowPlaying.show(content(isPaused = false))
 
         assertTrue(commandCenter.playCommand.enabled && commandCenter.pauseCommand.enabled && commandCenter.stopCommand.enabled)
-        job.cancel()
+    }
+
+    @Test
+    fun `given shown item when hiding then remote commands are disabled`() {
+        val commandCenter = MPRemoteCommandCenter.sharedCommandCenter()
+        nowPlaying.show(content(isPaused = false))
+
+        nowPlaying.hide()
+
+        assertFalse(
+            commandCenter.playCommand.enabled || commandCenter.togglePlayPauseCommand.enabled || commandCenter.nextTrackCommand.enabled,
+        )
     }
 
     @Test
@@ -99,10 +105,8 @@ class NowPlayingTest {
             position = 15.seconds,
             cueIndex = 1,
             hasNextCue = false,
-            cueName = "Bridge",
-            nextLabel = "Then the end of the track",
-            cueDuration = 20.seconds,
-            cueRemaining = 15.seconds,
+            isLooping = false,
+            summary = "2 cues, 90–120 BPM",
         )
 
         nowPlaying.show(content(isPaused = false, track = track))

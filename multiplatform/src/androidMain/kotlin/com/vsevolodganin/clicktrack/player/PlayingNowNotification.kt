@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Icon
+import android.media.session.MediaSession
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.View
@@ -22,9 +23,50 @@ fun playingNowNotificationBuilder(
     contentIntent: PendingIntent?,
     actionIntents: Map<PlayingNowAction, PendingIntent>,
 ): Notification.Builder {
-    val isColorizationSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-    val builder = if (isColorizationSupported) {
-        Notification.Builder(context, channelId).setColorized(true)
+    val builder = notificationBuilder(context, channelId, content, contentIntent, actionIntents)
+    val compactActionIndices = compactActionIndices(content)
+
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        builder
+            .setColorized(true)
+            .setCustomContentView(playingNowNotificationView(context, content, isExpanded = false))
+            .setCustomBigContentView(playingNowNotificationView(context, content, isExpanded = true))
+            .setStyle(Notification.DecoratedMediaCustomViewStyle().setShowActionsInCompactView(*compactActionIndices))
+    } else {
+        builder.setStyle(Notification.MediaStyle().setShowActionsInCompactView(*compactActionIndices))
+    }
+}
+
+fun playerNotificationBuilder(
+    context: Context,
+    channelId: String,
+    content: PlayingNowNotificationContent,
+    contentIntent: PendingIntent?,
+    actionIntents: Map<PlayingNowAction, PendingIntent>,
+    sessionToken: MediaSession.Token,
+): Notification.Builder {
+    val playerContent = content.copy(actions = content.actions.filter { it.type !in TEMPO_ACTIONS })
+    return notificationBuilder(context, channelId, playerContent, contentIntent, actionIntents)
+        .setStyle(
+            Notification.MediaStyle()
+                .setMediaSession(sessionToken)
+                .setShowActionsInCompactView(*compactActionIndices(playerContent)),
+        )
+}
+
+private fun compactActionIndices(content: PlayingNowNotificationContent): IntArray {
+    return content.actions.indices.filter { content.actions[it].type in COMPACT_ACTIONS }.toIntArray()
+}
+
+private fun notificationBuilder(
+    context: Context,
+    channelId: String,
+    content: PlayingNowNotificationContent,
+    contentIntent: PendingIntent?,
+    actionIntents: Map<PlayingNowAction, PendingIntent>,
+): Notification.Builder {
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Notification.Builder(context, channelId)
     } else {
         @Suppress("DEPRECATION")
         Notification.Builder(context)
@@ -33,8 +75,6 @@ fun playingNowNotificationBuilder(
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
     }
-
-    val compactActionIndices = content.actions.indices.filter { content.actions[it].type in COMPACT_ACTIONS }.toIntArray()
 
     builder
         .setSmallIcon(R.drawable.ic_notification)
@@ -57,14 +97,7 @@ fun playingNowNotificationBuilder(
         )
     }
 
-    return if (isColorizationSupported) {
-        builder
-            .setCustomContentView(playingNowNotificationView(context, content, isExpanded = false))
-            .setCustomBigContentView(playingNowNotificationView(context, content, isExpanded = true))
-            .setStyle(Notification.DecoratedMediaCustomViewStyle().setShowActionsInCompactView(*compactActionIndices))
-    } else {
-        builder.setStyle(Notification.MediaStyle().setShowActionsInCompactView(*compactActionIndices))
-    }
+    return builder
 }
 
 fun playingNowNotificationView(context: Context, content: PlayingNowNotificationContent, isExpanded: Boolean): RemoteViews {
@@ -103,5 +136,6 @@ private val PlayingNowAction.icon: Int
     }
 
 private val COMPACT_ACTIONS = setOf(PlayingNowAction.PAUSE, PlayingNowAction.RESUME, PlayingNowAction.STOP)
+private val TEMPO_ACTIONS = setOf(PlayingNowAction.SLOWER, PlayingNowAction.FASTER)
 private const val STRIP_TRACK_COLOR = 0x29FFFFFF
 private const val STRIP_IDLE_COLOR = 0x6BFFFFFF

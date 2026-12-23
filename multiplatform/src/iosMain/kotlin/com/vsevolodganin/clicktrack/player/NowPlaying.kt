@@ -7,7 +7,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.awaitCancellation
 import platform.CoreGraphics.CGSizeMake
 import platform.MediaPlayer.MPChangePlaybackPositionCommandEvent
 import platform.MediaPlayer.MPMediaItemArtwork
@@ -45,9 +44,17 @@ class NowPlaying {
     private val infoCenter = MPNowPlayingInfoCenter.defaultCenter()
     private val commandCenter = MPRemoteCommandCenter.sharedCommandCenter()
 
+    private var commandHandler: CommandHandler? = null
+    private var commandTargets: List<Pair<MPRemoteCommand, Any>> = emptyList()
+
     private var shownArtwork: Pair<TempoArtwork, MPMediaItemArtwork>? = null
 
+    fun setCommandHandler(handler: CommandHandler) {
+        commandHandler = handler
+    }
+
     fun show(content: NowPlayingContent) {
+        addCommandTargets()
         val track = content.track
         infoCenter.nowPlayingInfo = buildMap<Any?, Any?> {
             put(MPMediaItemPropertyTitle, content.title)
@@ -65,11 +72,13 @@ class NowPlaying {
     fun hide() {
         infoCenter.nowPlayingInfo = null
         shownArtwork = null
-        enableTrackCommands(track = null)
+        removeCommandTargets()
     }
 
-    suspend fun handleCommands(handler: CommandHandler): Nothing {
-        val handlers = listOf(
+    private fun addCommandTargets() {
+        val handler = commandHandler ?: return
+        if (commandTargets.isNotEmpty()) return
+        val actions = listOf(
             commandCenter.playCommand to handler::onPlay,
             commandCenter.pauseCommand to handler::onPause,
             commandCenter.togglePlayPauseCommand to handler::onTogglePlayPause,
@@ -77,7 +86,7 @@ class NowPlaying {
             commandCenter.previousTrackCommand to handler::onPreviousCue,
             commandCenter.nextTrackCommand to handler::onNextCue,
         )
-        val targets = handlers.map { (command, action) ->
+        val actionTargets = actions.map { (command, action) ->
             command to command.addTargetWithHandler {
                 action()
                 MPRemoteCommandHandlerStatusSuccess
@@ -92,16 +101,16 @@ class NowPlaying {
                 MPRemoteCommandHandlerStatusCommandFailed
             }
         }
-        listOf(commandCenter.playCommand, commandCenter.pauseCommand, commandCenter.togglePlayPauseCommand, commandCenter.stopCommand)
-            .forEach { it.enabled = true }
-        enableTrackCommands(track = null)
+        commandTargets = actionTargets + (seekCommand to seekTarget)
+        commandTargets.forEach { (command, _) -> command.enabled = true }
+    }
 
-        try {
-            awaitCancellation()
-        } finally {
-            targets.forEach { (command: MPRemoteCommand, target) -> command.removeTarget(target) }
-            seekCommand.removeTarget(seekTarget)
+    private fun removeCommandTargets() {
+        commandTargets.forEach { (command, target) ->
+            command.removeTarget(target)
+            command.enabled = false
         }
+        commandTargets = emptyList()
     }
 
     private fun enableTrackCommands(track: NowPlayingContent.Track?) {

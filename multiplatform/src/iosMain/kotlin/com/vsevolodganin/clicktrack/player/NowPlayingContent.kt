@@ -18,10 +18,8 @@ data class NowPlayingContent(
         val position: Duration,
         val cueIndex: Int,
         val hasNextCue: Boolean,
-        val cueName: String,
-        val nextLabel: String,
-        val cueDuration: Duration,
-        val cueRemaining: Duration,
+        val isLooping: Boolean,
+        val summary: String,
     )
 }
 

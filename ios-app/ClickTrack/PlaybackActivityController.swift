@@ -18,10 +18,19 @@ final class PlaybackActivityController: PlaybackActivity {
 
     private let authorization = ActivityAuthorizationInfo()
     private var activity: PlaybackLiveActivity?
+    private var shownContent: ActivityContent<PlaybackActivityAttributes.ContentState>?
     private var updates: Task<Void, Never>?
+    private var changeCount = 0
 
     init() {
         Self.endAll()
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.synchronize()
+        }
     }
 
     static func endAll() {
@@ -50,12 +59,16 @@ final class PlaybackActivityController: PlaybackActivity {
 
     func show(state: PlaybackActivityState) -> Bool {
         let content = ActivityContent(state: contentState(state), staleDate: staleDate(state))
-        if let activity, activity.activityState == .active || activity.content.state.url == state.url {
+        shownContent = content
+        if let activity, [.active, .stale].contains(activity.activityState) || activity.content.state.url == state.url {
+            changeCount += 1
             enqueue { await activity.update(content) }
             return true
         }
         do {
             activity = try PlaybackLiveActivity.request(attributes: PlaybackActivityAttributes(), content: content)
+            changeCount += 1
+            endOthers()
             return true
         } catch {
             NSLog("Failed to start the playback activity: %@", "\(error)")
@@ -66,7 +79,34 @@ final class PlaybackActivityController: PlaybackActivity {
     func end() {
         guard let activity else { return }
         self.activity = nil
+        shownContent = nil
+        endWithRetry(activity)
+    }
+
+    private func synchronize() {
+        if let activity, let shownContent {
+            enqueue { await activity.update(shownContent) }
+        }
+        endOthers()
+    }
+
+    private func endOthers() {
+        let currentId = activity?.id
+        enqueue {
+            for other in PlaybackLiveActivity.activities where other.id != currentId {
+                await other.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
+    private func endWithRetry(_ activity: PlaybackLiveActivity) {
+        changeCount += 1
+        let change = changeCount
         enqueue { await activity.end(nil, dismissalPolicy: .immediate) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.retryDelay) { [weak self] in
+            guard let self, self.changeCount == change else { return }
+            self.enqueue { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
     }
 
     private func enqueue(_ update: @escaping () async -> Void) {
@@ -80,32 +120,19 @@ final class PlaybackActivityController: PlaybackActivity {
     }
 
     private func staleDate(_ state: PlaybackActivityState) -> Date? {
-        guard !state.isPaused, let track = state.track else { return nil }
-        return Date().addingTimeInterval(track.cueRemainingSeconds + Self.staleDelay)
+        state.remainingSeconds.map { Date().addingTimeInterval($0.doubleValue) }
     }
 
-    private static let staleDelay: TimeInterval = 15
+    private static let retryDelay: TimeInterval = 1
 
     private func contentState(_ state: PlaybackActivityState) -> PlaybackActivityAttributes.ContentState {
         PlaybackActivityAttributes.ContentState(
-            bpm: Int(state.bpm),
+            bpm: state.bpm?.intValue,
             title: state.title,
             caption: state.caption,
-            isPaused: state.isPaused,
             toggleLabel: state.toggleLabel,
             url: state.url,
-            track: state.track.map { track in
-                let now = Date()
-                let cueEnd = now.addingTimeInterval(track.cueRemainingSeconds)
-                return PlaybackActivityAttributes.ContentState.Track(
-                    strip: track.strip.map(\.intValue),
-                    cueIndex: Int(track.cueIndex),
-                    nextLabel: track.nextLabel,
-                    cueStart: min(now, cueEnd.addingTimeInterval(-track.cueDurationSeconds)),
-                    cueEnd: cueEnd,
-                    pausedRemainingSeconds: state.isPaused ? Int(track.cueRemainingSeconds.rounded(.up)) : nil
-                )
-            }
+            strip: state.strip.map(\.intValue)
         )
     }
 }
