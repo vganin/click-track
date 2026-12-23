@@ -43,7 +43,7 @@ actual class PrimitiveAudioPlayer(
         soundSourceProvider: SoundSourceProvider,
     ) {
         val output = outputs.first { it.value !== current && it.value !== ringing }.value
-        val sharedClickStart = current?.framesUntilImminentClick()
+        val sharedClickStart = (ringing?.framesUntilKeptClick() ?: current?.framesUntilImminentClick())
             ?.let { it - SAME_CLICK_TOLERANCE_FRAMES..it + SAME_CLICK_TOLERANCE_FRAMES }
             ?: IntRange.EMPTY
         val stream = PlaybackStream(
@@ -58,6 +58,7 @@ actual class PrimitiveAudioPlayer(
         output.load(stream, singleIterationDuration)
         replaceCurrentWith(output, isClickShared = stream.hasSkippedClick)
         reportProgress(startingAt)
+        if (!output.fill()) return
 
         while (!output.isEnded) {
             delay(minOf(REFILL_INTERVAL, output.timeUntilNextIteration(), ringing?.timeUntilSilenced() ?: REFILL_INTERVAL))

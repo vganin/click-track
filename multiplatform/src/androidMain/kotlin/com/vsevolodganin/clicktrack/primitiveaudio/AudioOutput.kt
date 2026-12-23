@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.primitiveaudio
 
 import android.media.AudioTrack
+import android.os.Build
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -23,7 +24,12 @@ internal class AudioOutput(val audioTrack: AudioTrack, private val logger: Logge
     fun load(stream: PlaybackStream, iterationDuration: Duration) {
         this.stream = stream
         this.iterationDuration = iterationDuration
-        fill()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioTrack.setStartThresholdInFrames(BLOCK_FRAMES)
+            fill(maxFrames = FIRST_FILL_FRAMES)
+        } else {
+            fill()
+        }
     }
 
     fun start() = audioTrack.play()
@@ -39,8 +45,8 @@ internal class AudioOutput(val audioTrack: AudioTrack, private val logger: Logge
         iterationStarts.clear()
     }
 
-    fun fill(): Boolean {
-        while (true) {
+    fun fill(maxFrames: Int? = null): Boolean {
+        while (maxFrames == null || framesWritten < maxFrames) {
             if (unwrittenSamples.isEmpty()) unwrittenSamples = nextSamples()
             val result = audioTrack.write(unwrittenSamples, 0, unwrittenSamples.size, AudioTrack.WRITE_NON_BLOCKING)
             if (result < 0) {
@@ -52,6 +58,7 @@ internal class AudioOutput(val audioTrack: AudioTrack, private val logger: Logge
             unwrittenSamples = unwrittenSamples.copyOfRange(result, unwrittenSamples.size)
             if (isFull) return true
         }
+        return true
     }
 
     fun position(): Duration? {
@@ -66,6 +73,8 @@ internal class AudioOutput(val audioTrack: AudioTrack, private val logger: Logge
         .firstOrNull { framesUntil(it.first) >= 0 }
         ?.let { framesUntil(it.first) }
         ?.takeIf { it < IMMINENT_CLICK_FRAMES }
+
+    fun framesUntilKeptClick(): Int? = framesUntilImminentClick()?.takeIf { it < framesUntil(silenceFrame) }
 
     fun letClickFinish(includeImminent: Boolean): Boolean {
         val frame = audioTrack.playbackHeadPosition + if (includeImminent) IMMINENT_CLICK_FRAMES else 0
@@ -111,6 +120,7 @@ internal class AudioOutput(val audioTrack: AudioTrack, private val logger: Logge
         const val SAMPLE_RATE = 44100
         private const val TAG = "AudioOutput"
         private const val BLOCK_FRAMES = SAMPLE_RATE / 100
+        private const val FIRST_FILL_FRAMES = BLOCK_FRAMES * 10
         private const val CLICK_START_TOLERANCE_FRAMES = SAMPLE_RATE / 500
         private const val IMMINENT_CLICK_FRAMES = SAMPLE_RATE / 20
         private const val NEXT_CLICK_MARGIN_FRAMES = SAMPLE_RATE * 3 / 100

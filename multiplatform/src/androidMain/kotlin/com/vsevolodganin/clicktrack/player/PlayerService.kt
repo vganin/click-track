@@ -254,6 +254,7 @@ class PlayerService : Service() {
             launch { foregroundComponent() }
             launch { mediaSessionProgressComponent() }
             launch { playbackComponent() }
+            launch { player.keepSelectedSoundsReady() }
         }
     }
 
@@ -348,17 +349,7 @@ class PlayerService : Service() {
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            state.map { it?.isPaused }.distinctUntilChanged().collectLatest { isPaused ->
-                when (isPaused) {
-                    true -> player.pause()
-                    false -> player.resume()
-                    null -> Unit
-                }
-            }
-        }
-
-        launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay && requestAudioFocus()) {

@@ -99,8 +99,11 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Every event is rounded to whole frames on its own, so the rendered audio can be a few frames shorter or longer than `durationInTime`. Never wait for a frame count computed from the duration: Android waits for the frames it has written, and iOS for a buffer scheduled after the last one.
 - Android starts a streaming `AudioTrack` only when its buffer is full, so the end of a track is padded with silence, or a track shorter than the buffer would never sound. `AudioTrack.stop()` doesn't fit there, because the playback head then reads 0.
 - `AVAudioPlayerNode.stop()` also calls the completion handlers of buffers that haven't played. On iOS they only send to a channel that belongs to one `play` call, so a stopped run can't report progress.
-- While paused, `InternalPlaybackState` is frozen (`isRunning = false`) at the position that was heard, latency included.
+- While paused, `InternalPlaybackState` is frozen (`Stage.PAUSED`) at the position that was heard, latency included.
 - `PlaybackState.seekCount` tells the UI which seek the player has reached. The Play screen shows the target of a seek (`PlayClickTrackState.pendingSeek`) until then, so the player stays the source of truth.
+- `Player` takes the pause flag as part of `Player.Input`, not as a separate call. When a seek and a resume arrive together, the old position would otherwise play and show for a moment.
+- Output latency is around half a second on Bluetooth, so the UI doesn't wait for it: a start, a seek and a pause are reported at once, and the position stands still until the sound is heard (`PlayProgress.notBefore`, `Stage` in `Player`). Only a change that continues from the current position, such as a tempo change, is reported when it's heard.
+- `PlayerService` prepares the selected sounds in advance, because decoding and resampling them would delay the first click. A new `AudioTrack` starts with 100 ms of audio and is filled up right after (Android 12+; older versions need the whole buffer).
 - `Player.Input.seekCount` makes a seek to the same position count as a new one. Without it the player ignores the second of two jumps to the start of the same cue. A seek while paused moves the reported position and stays paused.
 
 **Export on Android.**
