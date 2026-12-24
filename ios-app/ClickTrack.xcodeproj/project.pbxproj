@@ -17,7 +17,7 @@
 		4F3ABDA1293187EA00DB6023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F3ABDA0293187EA00DB6023 /* Assets.xcassets */; };
 		4F3ABDA4293187EA00DB6023 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F3ABDA3293187EA00DB6023 /* Preview Assets.xcassets */; };
 		4F5ED37F2F1421700038A196 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4F5ED37E2F1421700038A196 /* AppIcon.icon */; };
-		4FDAC2312F0B0FC100888848 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */; };
+		7D1C0A5E2F9B4E6100A1B202 /* AppIconDebug.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */; };
 		65EFB216EC47C7282190BFA4 /* PlaybackActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE7380883D0763026040A88 /* PlaybackActivityController.swift */; };
 		96CC1B52C9E49988B200F5E4 /* PlaybackActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */; };
 		ABB85E5913F2E147E00EE663 /* PlaybackActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */; };
@@ -59,8 +59,9 @@
 		4F3ABDA0293187EA00DB6023 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4F3ABDA3293187EA00DB6023 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		4F5ED37E2F1421700038A196 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIconDebug.icon; sourceTree = "<group>"; };
+		7D1C0A5E2F9B4E6100A1B203 /* Firebase */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Firebase; sourceTree = "<group>"; };
 		4FC0878F29F2074600ECE7A7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		5167D5241C7E16174992C65D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityBundle.swift; sourceTree = "<group>"; };
 		5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlaybackActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -140,11 +141,12 @@
 			isa = PBXGroup;
 			children = (
 				4FC0878F29F2074600ECE7A7 /* Info.plist */,
-				4FDAC2302F0B0FC100888848 /* GoogleService-Info.plist */,
+				7D1C0A5E2F9B4E6100A1B203 /* Firebase */,
 				4F3ABD9C293187EA00DB6023 /* ClickTrackApp.swift */,
 				4F3ABD9E293187EA00DB6023 /* ContentView.swift */,
 				4F3ABDA0293187EA00DB6023 /* Assets.xcassets */,
 				4F5ED37E2F1421700038A196 /* AppIcon.icon */,
+				7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */,
 				4F3ABDA2293187EA00DB6023 /* Preview Content */,
 				890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */,
 				CDE7380883D0763026040A88 /* PlaybackActivityController.swift */,
@@ -199,6 +201,7 @@
 				0C9D3465CAD7B5E461827BCA /* Compile Kotlin Framework */,
 				4F3ABD95293187EA00DB6023 /* Sources */,
 				4F3ABD97293187EA00DB6023 /* Resources */,
+				7D1C0A5E2F9B4E6100A1B204 /* Copy Firebase Config */,
 				0444A912D05438301350F401 /* Frameworks */,
 				7B2F307B6133C0C4314AEA7C /* Embed Foundation Extensions */,
 				4FDAC2322F0B19C200888848 /* Upload Symbols To Crashlytics */,
@@ -260,8 +263,8 @@
 			files = (
 				4F3ABDA4293187EA00DB6023 /* Preview Assets.xcassets in Resources */,
 				4F3ABDA1293187EA00DB6023 /* Assets.xcassets in Resources */,
-				4FDAC2312F0B0FC100888848 /* GoogleService-Info.plist in Resources */,
 				4F5ED37F2F1421700038A196 /* AppIcon.icon in Resources */,
+				7D1C0A5E2F9B4E6100A1B202 /* AppIconDebug.icon in Resources */,
 				4A225DE529350F5281F4148B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -317,7 +320,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    find \"${DWARF_DSYM_FOLDER_PATH}\" -name \"*.dSYM\" -exec \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\" \\\n        -gsp \"${PROJECT_DIR}/ClickTrack/GoogleService-Info.plist\" \\\n        -p ios \\\n        {} \\;\nfi\n";
+			shellScript = "upload_symbols() {\n    find \"${DWARF_DSYM_FOLDER_PATH}\" -name \"*.dSYM\" -exec \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\" \\\n        -gsp \"${PROJECT_DIR}/ClickTrack/Firebase/${CONFIGURATION}/GoogleService-Info.plist\" \\\n        -p ios \\\n        {} \\;\n}\nif [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    upload_symbols\nelif [ \"${PLATFORM_NAME}\" = \"iphoneos\" ]; then\n    upload_symbols > /dev/null 2>&1 &\nfi\n";
+		};
+		7D1C0A5E2F9B4E6100A1B204 /* Copy Firebase Config */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(PROJECT_DIR)/ClickTrack/Firebase/$(CONFIGURATION)/GoogleService-Info.plist",
+			);
+			name = "Copy Firebase Config";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cp \"${SCRIPT_INPUT_FILE_0}\" \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -374,7 +397,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.liveactivity;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.debug.liveactivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -503,7 +526,7 @@
 		4F3ABDA8293187EA00DB6023 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDebug;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 9;
@@ -531,7 +554,7 @@
 					"\"ClickTrackMultiplatform\"",
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.debug;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
