@@ -13,6 +13,8 @@
 		<string>en</string>
 		<string>ru</string>
 	</array>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<string>$(CLICKTRACK_CRASHLYTICS_COLLECTION_ENABLED)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

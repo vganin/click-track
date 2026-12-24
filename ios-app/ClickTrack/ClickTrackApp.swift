@@ -1,6 +1,7 @@
 import SwiftUI
 import ClickTrackMultiplatform
 import FirebaseCore
+import FirebaseCrashlytics
 
 @main
 struct ClickTrackApp: App {
@@ -45,6 +46,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
     ) -> Bool {
         FirebaseApp.configure()
+        #if DEBUG
+        Crashlytics.crashlytics().deleteUnsentReports()
+        #endif
         return true
       }
     
