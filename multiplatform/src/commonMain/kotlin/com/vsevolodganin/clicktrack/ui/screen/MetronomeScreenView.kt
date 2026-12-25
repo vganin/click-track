@@ -223,8 +223,8 @@ private fun PortraitLayout(
         val minPlaybackHeight = MIN_WHEEL_SIZE.roundToPx()
 
         val lacking = (fixedHeight + maxBeatsHeight + maxPlaybackHeight - constraints.minHeight).coerceAtLeast(0)
-        val beatsHeight = (maxBeatsHeight - lacking / 2).coerceAtLeast(minBeatsHeight)
-        val playbackHeight = (maxPlaybackHeight - (lacking - (maxBeatsHeight - beatsHeight))).coerceAtLeast(minPlaybackHeight)
+        val playbackHeight = (maxPlaybackHeight - (lacking + 1) / 2).coerceAtLeast(minPlaybackHeight)
+        val beatsHeight = (maxBeatsHeight - (lacking - (maxPlaybackHeight - playbackHeight))).coerceAtLeast(minBeatsHeight)
 
         val beatsPlaceable = beatsMeasurables.first().measure(Constraints.fixed(width, beatsHeight))
         val playbackPlaceable = playbackMeasurables.first().measure(Constraints(maxWidth = width, maxHeight = playbackHeight))
@@ -251,43 +251,47 @@ private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeStat
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
-            contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val scrollState = rememberScrollState()
+
+            LandscapeSettingsLayout(
+                beats = {
                     MetronomeBeatIndicator(
                         viewModel = viewModel,
                         state = state,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(72.dp),
+                        modifier = Modifier.fillMaxSize(),
                     )
+                },
+                hint = {
                     AccentHint(
                         isVisible = state.isAccentHintVisible,
                         modifier = Modifier.padding(top = 4.dp),
                     )
-                }
-                TempoControl(
-                    bpm = state.bpm,
-                    onBpmChange = viewModel::onBpmChange,
-                    onBpmSet = viewModel::onBpmSet,
-                    editorState = tempoEditorState,
-                )
-                MeterSettings(
-                    timeSignature = state.timeSignature,
-                    pattern = state.pattern,
-                    onTimeSignatureChange = viewModel::onTimeSignatureChange,
-                    onSubdivisionClick = viewModel::onToggleOptions,
-                )
-            }
+                },
+                tempo = {
+                    TempoControl(
+                        bpm = state.bpm,
+                        onBpmChange = viewModel::onBpmChange,
+                        onBpmSet = viewModel::onBpmSet,
+                        editorState = tempoEditorState,
+                    )
+                },
+                meter = {
+                    MeterSettings(
+                        timeSignature = state.timeSignature,
+                        pattern = state.pattern,
+                        onTimeSignatureChange = viewModel::onTimeSignatureChange,
+                        onSubdivisionClick = viewModel::onToggleOptions,
+                    )
+                },
+                modifier = Modifier
+                    .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
+                    .heightIn(min = maxHeight),
+            )
         }
 
         Box(
@@ -300,6 +304,45 @@ private fun LandscapeContent(viewModel: MetronomeViewModel, state: MetronomeStat
                 state = state,
                 viewModel = viewModel,
             )
+        }
+    }
+}
+
+@Composable
+private fun LandscapeSettingsLayout(
+    beats: @Composable () -> Unit,
+    hint: @Composable () -> Unit,
+    tempo: @Composable () -> Unit,
+    meter: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        contents = listOf(beats, hint, tempo, meter),
+        modifier = modifier.fillMaxWidth(),
+    ) { (beatsMeasurables, hintMeasurables, tempoMeasurables, meterMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val contentConstraints = Constraints(maxWidth = width)
+        val hintPlaceable = hintMeasurables.firstOrNull()?.measure(contentConstraints)
+        val tempoPlaceable = tempoMeasurables.first().measure(contentConstraints)
+        val meterPlaceable = meterMeasurables.first().measure(contentConstraints)
+
+        val hintHeight = hintPlaceable?.height ?: 0
+        val gap = 16.dp.roundToPx()
+        val fixedHeight = hintHeight + tempoPlaceable.height + meterPlaceable.height + gap * 2
+        val beatsHeight = (constraints.minHeight - fixedHeight)
+            .coerceIn(LANDSCAPE_MIN_BEATS_HEIGHT.roundToPx(), LANDSCAPE_MAX_BEATS_HEIGHT.roundToPx())
+        val beatsPlaceable = beatsMeasurables.first().measure(Constraints.fixed(width, beatsHeight))
+
+        val contentHeight = fixedHeight + beatsHeight
+        val height = maxOf(constraints.minHeight, contentHeight)
+        val beatsY = (height - contentHeight) / 2
+        val tempoY = beatsY + beatsHeight + hintHeight + gap
+
+        layout(width, height) {
+            beatsPlaceable.place(0, beatsY)
+            hintPlaceable?.place((width - hintPlaceable.width) / 2, beatsY + beatsHeight)
+            tempoPlaceable.place((width - tempoPlaceable.width) / 2, tempoY)
+            meterPlaceable.place(0, tempoY + tempoPlaceable.height + gap)
         }
     }
 }
@@ -433,7 +476,9 @@ private fun TapTempoButton(onTap: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 private val PORTRAIT_MAX_BEATS_HEIGHT = 112.dp
-private val PORTRAIT_MIN_BEATS_HEIGHT = 72.dp
+private val PORTRAIT_MIN_BEATS_HEIGHT = 60.dp
+private val LANDSCAPE_MAX_BEATS_HEIGHT = 72.dp
+private val LANDSCAPE_MIN_BEATS_HEIGHT = 40.dp
 private val PORTRAIT_MIN_GAP = 12.dp
 private val PORTRAIT_TEMPO_GAP = 24.dp
 private val MAX_WHEEL_SIZE = 208.dp

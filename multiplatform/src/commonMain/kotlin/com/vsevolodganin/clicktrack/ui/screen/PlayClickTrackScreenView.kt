@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -59,10 +61,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -72,7 +78,9 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -134,6 +142,7 @@ import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import com.vsevolodganin.clicktrack.utils.compose.sheetContentTransform
 import com.vsevolodganin.clicktrack.utils.time.toClockString
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -174,51 +183,106 @@ private fun Content(viewModel: PlayClickTrackViewModel, state: PlayClickTrackSta
     val playback = rememberPlayback(state.clickTrack.value, state.playProgress, state.pendingSeek)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        when {
-            isSystemInLandscape() -> LandscapeContent(viewModel, state, playback, isShort = maxHeight < 330.dp)
-            maxHeight < 560.dp -> PortraitContent(viewModel, state, playback, PortraitSizes.TINY, minHeight = maxHeight)
-            maxHeight < 620.dp -> PortraitContent(viewModel, state, playback, PortraitSizes.SMALL, minHeight = maxHeight)
-            maxHeight < 680.dp -> PortraitContent(viewModel, state, playback, PortraitSizes.MEDIUM, minHeight = maxHeight)
-            else -> PortraitContent(viewModel, state, playback, PortraitSizes.LARGE, minHeight = maxHeight)
+        if (isSystemInLandscape()) {
+            LandscapeContent(viewModel, state, playback, isShort = maxHeight < 330.dp)
+        } else {
+            PortraitContent(viewModel, state, playback, minHeight = maxHeight)
         }
     }
 }
 
-private enum class PortraitSizes(val beatsHeight: Dp, val tempoSize: TextUnit, val stripHeight: Dp, val ringSize: Dp) {
-    TINY(beatsHeight = 48.dp, tempoSize = 48.sp, stripHeight = 32.dp, ringSize = 144.dp),
-    SMALL(beatsHeight = 56.dp, tempoSize = 64.sp, stripHeight = 40.dp, ringSize = 160.dp),
-    MEDIUM(beatsHeight = 64.dp, tempoSize = 72.sp, stripHeight = 48.dp, ringSize = 184.dp),
-    LARGE(beatsHeight = 112.dp, tempoSize = 88.sp, stripHeight = 56.dp, ringSize = 208.dp),
+@Composable
+private fun PortraitContent(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, playback: Playback, minHeight: Dp) {
+    val scrollState = rememberScrollState()
+
+    PortraitLayout(
+        beats = { Beats(playback = playback, modifier = Modifier.fillMaxSize()) },
+        currentCue = { CurrentCue(playback = playback, tempoSize = 88.sp) },
+        nextCue = { NextCue(playback) },
+        position = { PositionStrip(playback = playback, onSeek = viewModel::onSeek, stripHeight = PORTRAIT_MAX_STRIP_HEIGHT) },
+        controls = { Controls(viewModel = viewModel, state = state, playback = playback, ringSize = PORTRAIT_MAX_RING_SIZE) },
+        barPosition = { BarPosition(playback) },
+        modifier = Modifier
+            .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
+            .heightIn(min = minHeight)
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
+    )
 }
 
 @Composable
-private fun PortraitContent(
-    viewModel: PlayClickTrackViewModel,
-    state: PlayClickTrackState,
-    playback: Playback,
-    sizes: PortraitSizes,
-    minHeight: Dp,
+private fun PortraitLayout(
+    beats: @Composable () -> Unit,
+    currentCue: @Composable () -> Unit,
+    nextCue: @Composable () -> Unit,
+    position: @Composable () -> Unit,
+    controls: @Composable () -> Unit,
+    barPosition: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState()
+    Layout(
+        contents = listOf(beats, currentCue, nextCue, position, controls, barPosition),
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val (beatsMeasurable, currentCueMeasurable, nextCueMeasurable) = measurables.take(3).map { it.first() }
+        val (positionMeasurable, controlsMeasurable, barPositionMeasurable) = measurables.drop(3).map { it.first() }
+        val width = constraints.maxWidth
+        val smallGap = 8.dp.roundToPx()
+        val largeGap = 16.dp.roundToPx()
 
-    Column(
-        modifier = Modifier
-            .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
-            .fillMaxWidth()
-            .heightIn(min = minHeight)
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Beats(playback = playback, modifier = Modifier.height(sizes.beatsHeight))
-        CurrentCue(playback = playback, tempoSize = sizes.tempoSize, modifier = Modifier.padding(vertical = 8.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            NextCue(playback)
-            PositionStrip(playback = playback, onSeek = viewModel::onSeek, stripHeight = sizes.stripHeight)
+        val nextCuePlaceable = nextCueMeasurable.measure(Constraints(maxWidth = width))
+        val barPositionPlaceable = barPositionMeasurable.measure(Constraints(maxWidth = width))
+
+        val maxBeatsHeight = PORTRAIT_MAX_BEATS_HEIGHT.roundToPx()
+        val maxCurrentCueHeight = currentCueMeasurable.maxIntrinsicHeight(width)
+        val maxPositionHeight = positionMeasurable.maxIntrinsicHeight(width)
+        val minRingSize = PORTRAIT_MIN_RING_SIZE.roundToPx()
+        val maxRingSize = (width - (CONTROL_BUTTON_SIZE + 12.dp).roundToPx() * 2).coerceIn(minRingSize, PORTRAIT_MAX_RING_SIZE.roundToPx())
+
+        val fixedHeight = nextCuePlaceable.height + barPositionPlaceable.height + smallGap * 4 + largeGap
+        var lacking = fixedHeight + maxBeatsHeight + maxCurrentCueHeight + maxPositionHeight + maxRingSize - constraints.minHeight
+
+        fun shrink(size: Int, minSize: Int, share: Float = 1f): Int {
+            val shrunkSize = (size - (lacking.coerceAtLeast(0) * share).roundToInt()).coerceAtLeast(minSize)
+            lacking -= size - shrunkSize
+            return shrunkSize
         }
-        Column(modifier = Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Controls(viewModel = viewModel, state = state, playback = playback, ringSize = sizes.ringSize)
-            BarPosition(playback = playback, modifier = Modifier.padding(top = 8.dp))
+
+        val beatsHeight = shrink(maxBeatsHeight, PORTRAIT_MIN_BEATS_HEIGHT.roundToPx())
+        val stripShrinkage = (PORTRAIT_MAX_STRIP_HEIGHT - PORTRAIT_MIN_STRIP_HEIGHT).roundToPx()
+        val positionHeight = shrink(maxPositionHeight, maxPositionHeight - stripShrinkage)
+        val sharedRingSize = shrink(maxRingSize, minRingSize, share = 0.5f)
+        val currentCueHeight = shrink(maxCurrentCueHeight, maxCurrentCueHeight - PORTRAIT_MAX_TEMPO_SHRINKAGE.roundToPx())
+        val ringSize = shrink(sharedRingSize, minRingSize)
+
+        val beatsPlaceable = beatsMeasurable.measure(Constraints.fixed(width, beatsHeight))
+        val currentCuePlaceable = currentCueMeasurable.measure(Constraints(maxWidth = width, maxHeight = currentCueHeight))
+        val positionPlaceable = positionMeasurable.measure(Constraints(maxWidth = width, maxHeight = positionHeight))
+        val controlsPlaceable = controlsMeasurable.measure(Constraints(maxWidth = width, maxHeight = ringSize))
+
+        val shrinkablePlaceables = listOf(beatsPlaceable, currentCuePlaceable, positionPlaceable, controlsPlaceable)
+        val contentHeight = fixedHeight + shrinkablePlaceables.sumOf { it.height }
+        val height = maxOf(constraints.minHeight, contentHeight)
+        val gap = (height - contentHeight) / 3
+
+        layout(width, height) {
+            var y = 0
+
+            fun Placeable.placeNext() {
+                place((width - this.width) / 2, y)
+                y += this.height
+            }
+
+            beatsPlaceable.placeNext()
+            y += gap + smallGap
+            currentCuePlaceable.placeNext()
+            y += smallGap + gap
+            nextCuePlaceable.placeNext()
+            y += largeGap
+            positionPlaceable.placeNext()
+            y += gap + smallGap
+            controlsPlaceable.placeNext()
+            y += smallGap
+            barPositionPlaceable.placeNext()
         }
     }
 }
@@ -284,6 +348,9 @@ private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifi
         )
         Text(
             text = bpm.value.toString(),
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .shrinkToHeight(),
             style = MaterialTheme.typography.displayLarge.copy(
                 fontSize = tempoSize,
                 lineHeight = tempoSize,
@@ -296,6 +363,18 @@ private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifi
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+private fun Modifier.shrinkToHeight(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val scale = if (placeable.height > constraints.maxHeight) constraints.maxHeight / placeable.height.toFloat() else 1f
+    layout(width = (placeable.width * scale).roundToInt(), height = (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(IntOffset.Zero) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
     }
 }
 
@@ -393,6 +472,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
             progress = heldPosition?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
             isPlayheadVisible = true,
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .height(stripHeight)
                 .semantics {
@@ -512,7 +592,9 @@ private fun Controls(viewModel: PlayClickTrackViewModel, state: PlayClickTrackSt
                     viewModel.onSeek(playback.clickTrack.startOfBar(cueIndex, bar))
                     playback.preview.release()
                 },
-                modifier = Modifier.size(ringSize),
+                modifier = Modifier
+                    .sizeIn(maxWidth = ringSize, maxHeight = ringSize)
+                    .aspectRatio(1f),
             )
             LargeFloatingActionButton(
                 onClick = viewModel::onTogglePlay,
@@ -547,7 +629,7 @@ private fun ControlButton(icon: ImageVector, description: String, onClick: () ->
     FilledTonalIconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(56.dp),
+        modifier = Modifier.size(CONTROL_BUTTON_SIZE),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.controlContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -562,7 +644,7 @@ private fun LoopButton(isLooped: Boolean, onToggle: () -> Unit) {
     FilledIconToggleButton(
         checked = isLooped,
         onCheckedChange = { onToggle() },
-        modifier = Modifier.size(56.dp),
+        modifier = Modifier.size(CONTROL_BUTTON_SIZE),
         colors = IconButtonDefaults.filledIconToggleButtonColors(
             containerColor = MaterialTheme.colorScheme.controlContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -803,6 +885,14 @@ private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?, pe
 }
 
 private val IDLE_PROGRESS = PlayProgress(position = Duration.ZERO, isPaused = true)
+private val CONTROL_BUTTON_SIZE = 56.dp
+private val PORTRAIT_MAX_BEATS_HEIGHT = 112.dp
+private val PORTRAIT_MIN_BEATS_HEIGHT = 48.dp
+private val PORTRAIT_MAX_STRIP_HEIGHT = 56.dp
+private val PORTRAIT_MIN_STRIP_HEIGHT = 32.dp
+private val PORTRAIT_MAX_RING_SIZE = 208.dp
+private val PORTRAIT_MIN_RING_SIZE = 144.dp
+private val PORTRAIT_MAX_TEMPO_SHRINKAGE = 48.sp
 private const val MAX_SEEK_FRACTION = 0.999
 private val CUE_SNAP_DISTANCE = 16.dp
 private val SEEK_TIMEOUT = 500.milliseconds
