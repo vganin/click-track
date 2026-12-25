@@ -131,13 +131,19 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - On iOS it goes through `ExportPresenter.showInFiles`, like the export sheet.
 - Messages from the menu and from exports are shown in `RootView`, above the screens. A screen's bottom bar uses `keepBelowAppMessages`, so that they don't cover it.
 
+**Fitting the screen.**
+- The screens used while playing (Play, Metronome, Polyrhythms) must fit without scrolling, in portrait and landscape and with larger system text. A control that has scrolled away is a problem mid-performance. They scroll only as a last resort, when every part is at its minimum size. Lists scroll, and so do forms and texts (Training, Settings, About).
+- Choose sizes by measuring the content, not by screen height thresholds, which don't know the text size: measure the texts first, then shrink the flexible parts by what is lacking, like `PortraitLayout` does on Play and Metronome.
+- `FitsScreenTest` checks this at several phone sizes and text scales. It only looks at the scroll range, so a part that shrinks to nothing passes. Check the screenshots too.
+- iOS scales all text linearly, while Android 14 and later scale large text less. The `LargeText` screenshots and `FitsScreenTest` use a linear scale, which is the harder case.
+
 **Metronome accents.**
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.
 - The metronome stores accents in `metronome_beat_accents` without trimming them on time signature changes. Readers call `fittedTo(noteCount)`, so accents for beats beyond the current count come back if the count grows again.
 - A beat cell is two stacked segments: both filled for strong, one for weak, none for muted. Empty segments keep an outline so a muted beat still looks tappable. Cells that can't be tapped (Play screen, dock) are one solid block without the split and the outlines, so they don't look like buttons.
 - The metronome shows two first-time hints, each stored in its own preference. The line under the cells (`metronome_accent_hint_dismissed`) stays until the first tap on a cell. The dial nudge (`metronome_wheel_hint_shown`) plays once, moves only the drawing and never the tempo, and stops as soon as the dial is touched. Reset doesn't bring them back.
-- In portrait, `PortraitLayout` keeps the hint, the tempo, the settings and the dial apart. On short screens the beat cells and the dial shrink first, and below their minimum sizes the screen scrolls. The Short and Small screenshots cover an iPhone SE and a small Android phone.
+- In portrait, `PortraitLayout` keeps the hint, the tempo, the settings and the dial apart. On short screens the beat cells and the dial shrink, and below their minimum sizes the screen scrolls. In landscape, `LandscapeSettingsLayout` shrinks only the beat cells. The Medium, Short and Small screenshots cover phones of different heights.
 - The dial has no handle: the whole ring is ridged, and the ridges light up around the finger while it's held (`drawRingRidges`). The bar ring on the Play screen stays plain, so that the two don't look like the same control. Red is kept for the play button and the beat.
 - Tempo names (`TempoMarking`) are Italian terms used as is in every language, so they are Kotlin strings, not compose resources.
 - The TAP button's progress dots use `BPM_METER_TIME_WINDOW_MILLIS` and `BPM_METER_MIN_TAP_COUNT` from `BpmMeter`, so they track the measurement it actually does.
@@ -178,7 +184,7 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 
 **Play screen.**
 - `Player` can't be paused at a position it hasn't played, so seeking while nothing sounds only changes `seekPosition` in `PlayClickTrackViewModelImpl`. The screen shows it as paused there, and Play starts from it. It's dropped as soon as the click track sounds again.
-- In portrait, `PortraitSizes` picks smaller parts for short screens, and what still doesn't fit scrolls. The Short and Small screenshots cover an iPhone SE and a small Android phone.
+- In portrait, `PortraitLayout` shrinks the beat cells first, then the strip, then the ring and the tempo together, and scrolls only when all of them are at their minimum sizes. The Medium, Short and Small screenshots cover phones of different heights.
 - `Playback` in `PlayClickTrackScreenView` updates one position state per frame and derives everything else (cue, bar, bars left) from it, so texts recompose only when they change.
 - The strip picks a position in the whole click track and the ring picks a bar inside the current cue. Touching the strip within 16 dp of a cue's start snaps to it with a haptic tick, for a tap and a drag alike; anywhere else goes to the exact spot. The snap never takes more than a quarter of a cue from each end, so the middle of a short cue stays reachable. The ring always lands on the start of a bar and never leaves the cue. In a cue whose length isn't a whole number of bars, the last bar is short but takes a full segment.
 - Up to 48 bars, dragging the ring follows the finger. In longer cues one turn is 48 bars, so a bar always takes a noticeable movement, and going through the whole cue takes several turns (`BarSelector`).

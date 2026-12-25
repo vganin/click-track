@@ -2,7 +2,10 @@ package com.vsevolodganin.clicktrack
 
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
@@ -81,6 +84,16 @@ fun ShortMetronomeScreen() = MetronomeScreenPreview()
 fun SmallMetronomeScreen() = MetronomeScreenPreview()
 
 @PreviewTest
+@Preview(device = MEDIUM_DEVICE)
+@Composable
+fun MediumMetronomeScreen() = MetronomeScreenPreview()
+
+@PreviewTest
+@Preview(device = MEDIUM_DEVICE)
+@Composable
+fun LargeTextMediumMetronomeScreen() = WithLinearTextScale(1.3f) { MetronomeScreenPreview() }
+
+@PreviewTest
 @Preview(device = DEVICE)
 @Composable
 fun PlayClickTrackScreen() = PlayClickTrackScreenPreview()
@@ -94,6 +107,16 @@ fun ShortPlayClickTrackScreen() = PlayClickTrackScreenPreview()
 @Preview(device = SMALL_DEVICE)
 @Composable
 fun SmallPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = MEDIUM_DEVICE)
+@Composable
+fun MediumPlayClickTrackScreen() = PlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = MEDIUM_DEVICE)
+@Composable
+fun LargeTextMediumPlayClickTrackScreen() = WithLinearTextScale(1.3f) { PlayClickTrackScreenPreview() }
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -119,6 +142,16 @@ fun DarkLandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(pos
 @Preview(device = DEVICE)
 @Composable
 fun PolyrhythmsScreen() = PolyrhythmsScreenPreview()
+
+@PreviewTest
+@Preview(device = MEDIUM_DEVICE)
+@Composable
+fun MediumPolyrhythmsScreen() = PolyrhythmsScreenPreview()
+
+@PreviewTest
+@Preview(device = MEDIUM_DEVICE)
+@Composable
+fun LargeTextMediumPolyrhythmsScreen() = WithLinearTextScale(1.3f) { PolyrhythmsScreenPreview() }
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -468,8 +501,15 @@ fun DarkLandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"
 private const val SMALL_DEVICE = "spec:width=360dp,height=592dp,dpi=320"
+private const val MEDIUM_DEVICE = "spec:width=393dp,height=759dp,dpi=320"
 
 private const val LANDSCAPE_DEVICE = "spec:width=800dp,height=400dp,dpi=320"
+
+@Composable
+private fun WithLinearTextScale(scale: Float, content: @Composable () -> Unit) {
+    val density = Density(density = LocalDensity.current.density, fontScale = scale)
+    CompositionLocalProvider(LocalDensity provides density, content = content)
+}
 
 @PreviewTest
 @Preview(device = DEVICE)
