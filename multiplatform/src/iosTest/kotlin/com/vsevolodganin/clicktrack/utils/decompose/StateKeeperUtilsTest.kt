@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import platform.Foundation.NSKeyedArchiver
 import platform.Foundation.NSKeyedUnarchiver
 
@@ -40,9 +41,31 @@ class StateKeeperUtilsTest {
 
     @Test
     fun `given corrupted state when restoring then nothing is returned`() {
-        val data = archive { it.encodeObject("not json", forKey = "state") }
+        val data = archive {
+            it.encodeObject("1", forKey = "build")
+            it.encodeObject("not json", forKey = "state")
+        }
 
-        val restored: SerializableContainer? = restore(unarchiver(data))
+        val restored: SerializableContainer? = restore(unarchiver(data), build = "1")
+
+        assertNull(restored)
+    }
+
+    @Test
+    fun `given state saved by another build when restoring then nothing is returned`() {
+        val data = archive { save(it, createStateKeeperDispatcher().save(), build = "1") }
+
+        val restored = restore(unarchiver(data), build = "2")
+
+        assertNull(restored)
+    }
+
+    @Test
+    fun `given state saved without build when restoring then nothing is returned`() {
+        val state = Json.encodeToString(SerializableContainer.serializer(), createStateKeeperDispatcher().save())
+        val data = archive { it.encodeObject(state, forKey = "state") }
+
+        val restored = restore(unarchiver(data))
 
         assertNull(restored)
     }
