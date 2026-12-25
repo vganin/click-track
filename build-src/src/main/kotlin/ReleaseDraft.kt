@@ -20,7 +20,7 @@ enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val a
         assetExtension = "apk",
         storeBadge = """
             <a href="https://play.google.com/store/apps/details?id=${ReleaseDraft.ANDROID_PACKAGE_NAME}&utm_source=github.com">
-                <img alt="Get it on Google Play" src="https://raw.githubusercontent.com/vganin/click-track/main/.github/google-play-badge.svg" width="260">
+                <img alt="Get it on Google Play" src="https://raw.githubusercontent.com/vganin/click-track/HEAD/.github/google-play-badge.svg" width="260">
             </a>
         """.trimIndent(),
     ),
@@ -30,7 +30,7 @@ enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val a
         assetExtension = "ipa",
         storeBadge = """
             <a href="https://apps.apple.com/app/id${ReleaseDraft.IOS_APP_STORE_ID}">
-                <img alt="Download on the App Store" src="https://raw.githubusercontent.com/vganin/click-track/main/.github/app-store-badge.svg" width="230">
+                <img alt="Download on the App Store" src="https://raw.githubusercontent.com/vganin/click-track/HEAD/.github/app-store-badge.svg" width="230">
             </a>
         """.trimIndent(),
     ),
