@@ -8,10 +8,16 @@ struct ClickTrackApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self)
     var appDelegate: AppDelegate
     
-    private let applicationComponent = MainKt.createApplicationComponent(
-        playbackActivity: createPlaybackActivity(),
-        exportBackgroundTasks: ContinuedExportTasks()
-    )
+    private let applicationComponent: any ApplicationComponent
+    
+    init() {
+        FirebaseApp.configure()
+        UnhandledExceptionsKt.reportUnhandledExceptions()
+        applicationComponent = MainKt.createApplicationComponent(
+            playbackActivity: createPlaybackActivity(),
+            exportBackgroundTasks: ContinuedExportTasks()
+        )
+    }
     
     var body: some Scene {
         WindowGroup {
@@ -39,14 +45,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     var stateKeeper = StateKeeperUtilsKt.createStateKeeperDispatcher(savedState: nil)
 
     lazy var componentContext = ComponentContextKt.createComponentContext(stateKeeper: stateKeeper)
-    
-    func application(
-        _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
-    ) -> Bool {
-        FirebaseApp.configure()
-        return true
-      }
     
     func applicationWillTerminate(_ application: UIApplication) {
         if #available(iOS 17.0, *) {
