@@ -1,0 +1,6 @@
+language = Objective-C
+package = com.vsevolodganin.clicktrack.crash.crashlytics
+---
+#import <Foundation/Foundation.h>
+
+void FIRCLSExceptionRecordNSException(NSException *exception);

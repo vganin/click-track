@@ -102,6 +102,7 @@ kotlin {
             baseName = "ClickTrackMultiplatform"
             isStatic = true
         }
+        compilations.getByName("main").cinterops.create("crashlyticsInternal")
     }
 
     swiftPMDependencies {
