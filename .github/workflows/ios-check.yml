@@ -1,9 +1,9 @@
 name: iOS Check
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -51,13 +51,13 @@ jobs:
           -sdk iphonesimulator
           -arch arm64
       - name: Save Kotlin/Native cache
-        if: github.ref == 'refs/heads/master' && steps.konan-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.konan-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/.konan
           key: ${{ steps.konan-cache.outputs.cache-primary-key }}
       - name: Save SwiftPM cache
-        if: github.ref == 'refs/heads/master' && steps.swiftpm-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.swiftpm-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/Library/Caches/org.swift.swiftpm
