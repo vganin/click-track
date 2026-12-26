@@ -9,7 +9,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import com.vsevolodganin.clicktrack.model.BeatAccent
-import com.vsevolodganin.clicktrack.model.fittedTo
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.coroutine.createSingleThreadCoroutineDispatcher
@@ -19,6 +18,7 @@ import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 @SingleIn(ApplicationScope::class)
@@ -33,19 +33,31 @@ class BeatVibrator(
     }
     private val vibrator by lazy { application.getSystemService(Vibrator::class.java) }
 
-    suspend fun vibrate(playback: Flow<PlaybackState?>) = withContext(dispatcher) {
-        val follower = BeatFollower(::onBeat)
-        combine(playback, wearPreferences.isVibrationOn.flow, ::Pair).collectLatest { (playback, isVibrationOn) ->
-            val barDuration = playback?.duration
-            if (barDuration != null && isVibrationOn) {
-                follower.follow(playback.progress, barDuration, userPreferences.metronomeTimeSignature.value.noteCount)
+    suspend fun vibrate(mode: WearMode, playback: Flow<PlaybackState?>) = withContext(dispatcher) {
+        var beats = emptyList<Beat>()
+        val follower = BeatFollower { beatIndex, interval -> vibrate(beats[beatIndex].accent, interval) }
+        combine(playback, pattern(mode), wearPreferences.isVibrationOn.flow, ::Triple)
+            .collectLatest { (playback, pattern, isVibrationOn) ->
+                val duration = playback?.duration
+                if (duration != null && isVibrationOn) {
+                    beats = pattern.beats(duration).withoutBlurredBeats(duration)
+                    follower.follow(playback.progress, BeatGrid(duration, beats.map { it.time }))
+                }
             }
-        }
     }
 
-    private fun onBeat(beatIndex: Int, interval: Duration) {
-        val accents = userPreferences.metronomeBeatAccents.value.fittedTo(beatIndex + 1)
-        val (duration, amplitude) = when (accents[beatIndex]) {
+    private fun pattern(mode: WearMode): Flow<BeatPattern> = when (mode) {
+        WearMode.METRONOME -> combine(
+            userPreferences.metronomeTimeSignature.flow,
+            userPreferences.metronomeBeatAccents.flow,
+        ) { timeSignature, accents ->
+            BeatPattern.metronome(timeSignature.noteCount, accents)
+        }
+        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.flow.map(BeatPattern::polyrhythm)
+    }
+
+    private fun vibrate(accent: BeatAccent, interval: Duration) {
+        val (duration, amplitude) = when (accent) {
             BeatAccent.STRONG -> STRONG_DURATION_MILLIS to STRONG_AMPLITUDE
             BeatAccent.WEAK -> WEAK_DURATION_MILLIS to WEAK_AMPLITUDE
             BeatAccent.MUTED -> return

@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.ListHeader
@@ -27,6 +28,7 @@ import com.vsevolodganin.clicktrack.wear.WearMetronomeState
 @Composable
 fun SettingsScreen(
     state: WearMetronomeState,
+    onPolyrhythmClick: () -> Unit,
     onBeatCountChange: (Int) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onVibrationChange: (Boolean) -> Unit,
@@ -39,7 +41,14 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             item {
-                ListHeader { Text(stringResource(R.string.wear_settings)) }
+                ListHeader { Text(stringResource(R.string.wear_menu)) }
+            }
+            item {
+                FilledTonalButton(
+                    onClick = onPolyrhythmClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.wear_polyrhythm)) },
+                )
             }
             item {
                 BeatCountRow(state.beatCount, onBeatCountChange)

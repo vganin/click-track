@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import com.vsevolodganin.clicktrack.wear.WearMode
 import com.vsevolodganin.clicktrack.wear.wearApplication
 import kotlin.test.Test
 import org.junit.Rule
@@ -40,10 +41,21 @@ class WearAppTest {
 
     @Test
     fun `given the metronome when it starts playing then the button stops it`() {
-        compose.setContent { WearApp(metronome, isAmbient = false, onTogglePlay = { metronome.isPlaying.value = true }) }
+        compose.setContent { WearApp(metronome, isAmbient = false, onTogglePlay = { metronome.playing.value = WearMode.METRONOME }) }
 
         compose.onNodeWithContentDescription("Play").performClick()
 
         compose.onNodeWithContentDescription("Stop").assertIsDisplayed()
+    }
+
+    @Test
+    fun `given a playing polyrhythm when the app opens then its screen is shown and edits the chosen value`() {
+        metronome.playing.value = WearMode.POLYRHYTHM
+        compose.setContent { WearApp(metronome, isAmbient = false, onTogglePlay = {}) }
+
+        compose.onNodeWithContentDescription("Outer ring, 3").performClick()
+        compose.onNodeWithContentDescription("Increase").performClick()
+
+        compose.onNodeWithContentDescription("Outer ring, 4").assertIsDisplayed()
     }
 }
