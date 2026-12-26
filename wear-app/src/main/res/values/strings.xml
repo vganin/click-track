@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_beats_decrease">Fewer beats</string>
+    <string name="wear_beats_increase">More beats</string>
+    <plurals name="wear_beats_per_bar">
+        <item quantity="one">%1$d beat</item>
+        <item quantity="other">%1$d beats</item>
+    </plurals>
+    <string name="wear_bpm">BPM</string>
+    <string name="wear_metronome">Metronome</string>
+    <string name="wear_play">Play</string>
+    <string name="wear_settings">Settings</string>
+    <string name="wear_sound">Sound</string>
+    <string name="wear_sound_no_output">No speaker or headphones</string>
+    <string name="wear_stop">Stop</string>
+    <string name="wear_tap">TAP</string>
+    <string name="wear_tap_description">Tap the beat to set the tempo</string>
+    <string name="wear_tempo">%1$d BPM</string>
+    <string name="wear_tempo_decrease">Decrease tempo</string>
+    <string name="wear_tempo_increase">Increase tempo</string>
+    <string name="wear_vibration">Vibration</string>
+</resources>

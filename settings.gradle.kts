@@ -4,6 +4,7 @@ includeBuild("build-src")
 
 include(":android-app")
 include(":multiplatform")
+include(":wear-app")
 
 pluginManagement {
     repositories {
