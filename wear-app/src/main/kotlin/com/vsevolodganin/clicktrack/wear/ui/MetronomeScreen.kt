@@ -36,7 +36,7 @@ fun MetronomeScreen(
         DialBox(modifier = Modifier.valueRotary(areTicksOn = !state.isPlaying, onChange = onTempoChange)) { unit ->
             BeatRing(
                 barPosition = rememberBarPosition(state.playback),
-                beatCount = state.beatCount,
+                beatCount = state.timeSignature.noteCount,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(2.dp),

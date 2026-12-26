@@ -22,7 +22,12 @@ import com.vsevolodganin.clicktrack.wear.ui.PlayingClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingMetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingPolyrhythmScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PolyrhythmScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.ScrolledEditCueScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.ScrolledSettingsScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.ScrolledSubdivisionScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.SettingsScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.SoundsScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.SubdivisionScreenPreview
 
 @PreviewTest
 @Preview(device = WearDevices.SMALL_ROUND)
@@ -258,3 +263,73 @@ fun PausedClickTrackScreen() = PausedClickTrackScreenPreview()
 @Preview(device = WearDevices.LARGE_ROUND)
 @Composable
 fun LargePausedClickTrackScreen() = PausedClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun SubdivisionScreen() = SubdivisionScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeSubdivisionScreen() = SubdivisionScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianSubdivisionScreen() = SubdivisionScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun SoundsScreen() = SoundsScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeSoundsScreen() = SoundsScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianSoundsScreen() = SoundsScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledSettingsScreen() = ScrolledSettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeScrolledSettingsScreen() = ScrolledSettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianScrolledSettingsScreen() = ScrolledSettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledEditCueScreen() = ScrolledEditCueScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeScrolledEditCueScreen() = ScrolledEditCueScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianScrolledEditCueScreen() = ScrolledEditCueScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledSubdivisionScreen() = ScrolledSubdivisionScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeScrolledSubdivisionScreen() = ScrolledSubdivisionScreenPreview()

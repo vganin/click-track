@@ -67,4 +67,7 @@
         <item quantity="many">%1$d тактов</item>
         <item quantity="other">%1$d такта</item>
     </plurals>
+    <string name="wear_click_sound">Звук клика</string>
+    <string name="wear_listen">Послушать</string>
+    <string name="wear_subdivision">Дробление</string>
 </resources>

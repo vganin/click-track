@@ -7,13 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
+import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
@@ -52,7 +56,36 @@ fun SettingsScreenPreview() = SettingsPreview(hasAudioOutput = true)
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-fun NoOutputSettingsScreenPreview() = SettingsPreview(hasAudioOutput = false)
+fun NoOutputSettingsScreenPreview() = SettingsPreview(hasAudioOutput = false, firstItem = 6)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledSettingsScreenPreview() = SettingsPreview(hasAudioOutput = true, firstItem = 4)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun SubdivisionScreenPreview() = SubdivisionPreview(NotePattern.STRAIGHT_X2)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledSubdivisionScreenPreview() = SubdivisionPreview(NotePattern.SEPTUPLET_X2)
+
+@Composable
+private fun SubdivisionPreview(pattern: NotePattern) = PreviewBox {
+    SubdivisionScreen(pattern = pattern, timeSignature = TimeSignature(4, 4), onSelect = {})
+}
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun SoundsScreenPreview() = PreviewBox {
+    SoundsScreen(
+        selectedId = ClickSoundsId.Builtin(BuiltinClickSounds.CLAVES),
+        isPlaying = false,
+        canListen = true,
+        onSelect = {},
+        onListenToggle = {},
+    )
+}
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -137,15 +170,24 @@ fun EditClickTrackScreenPreview() = PreviewBox {
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-fun EditCueScreenPreview() = PreviewBox {
+fun EditCueScreenPreview() = EditCuePreview(firstItem = 0)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledEditCueScreenPreview() = EditCuePreview(firstItem = 3)
+
+@Composable
+private fun EditCuePreview(firstItem: Int) = PreviewBox {
     EditCueScreen(
         clickTrack = previewClickTrack,
         index = 1,
         onNameClick = {},
         onValueClick = {},
+        onSubdivisionClick = {},
         onMove = {},
         onDuplicate = {},
         onDelete = {},
+        listState = rememberTransformingLazyColumnState(initialAnchorItemIndex = firstItem),
     )
 }
 
@@ -223,14 +265,17 @@ private fun MetronomePreview(state: WearMetronomeState) = PreviewBox {
 }
 
 @Composable
-private fun SettingsPreview(hasAudioOutput: Boolean) = PreviewBox {
+private fun SettingsPreview(hasAudioOutput: Boolean, firstItem: Int = 0) = PreviewBox {
     SettingsScreen(
         state = previewState(hasAudioOutput = hasAudioOutput),
         onClickTracksClick = {},
         onPolyrhythmClick = {},
         onBeatCountChange = {},
+        onSubdivisionClick = {},
+        onSoundsClick = {},
         onSoundChange = {},
         onVibrationChange = {},
+        listState = rememberTransformingLazyColumnState(initialAnchorItemIndex = firstItem),
     )
 }
 
@@ -252,7 +297,8 @@ private fun previewState(
     hasAudioOutput: Boolean = true,
 ) = WearMetronomeState(
     bpm = bpm.bpm,
-    beatCount = beatCount,
+    timeSignature = TimeSignature(beatCount, 4),
+    pattern = NotePattern.TRIPLET_X2,
     isPlaying = playingBeat != null,
     playback = playingBeat?.let { beat ->
         PlaybackState(
@@ -261,6 +307,7 @@ private fun previewState(
             duration = bpm.bpm.interval * beatCount,
         )
     },
+    soundsId = ClickSoundsId.Builtin(BuiltinClickSounds.CLAVES),
     isSoundOn = true,
     isVibrationOn = true,
     hasAudioOutput = hasAudioOutput,

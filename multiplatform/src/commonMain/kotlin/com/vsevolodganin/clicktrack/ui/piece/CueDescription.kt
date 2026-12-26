@@ -58,7 +58,7 @@ fun CueDuration.Type.displayName(): String = stringResource(
 )
 
 @Composable
-private fun NotePattern.subdivisionName(): String? = when (group) {
+fun NotePattern.subdivisionName(): String? = when (group) {
     NotePatternGroup.STRAIGHT -> events.size.takeIf { it > 1 }?.let { stringResource(Res.string.cue_subdivision_straight, it) }
     NotePatternGroup.TRIPLET -> stringResource(Res.string.cue_subdivision_triplets)
     NotePatternGroup.QUINTUPLET -> stringResource(Res.string.cue_subdivision_quintuplets)
