@@ -1,9 +1,9 @@
 name: Android Check
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'android-release/**' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'android-release/**' ]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
