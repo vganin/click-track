@@ -91,6 +91,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.tempoRange
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBar
 import com.vsevolodganin.clicktrack.ui.piece.Dock
@@ -390,13 +391,11 @@ private fun ItemPlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Mo
 
 @Composable
 private fun ClickTrack.description(): String {
-    val tempos = cues.map { (it.bpm + tempoOffset).value }
-    val slowest = tempos.minOrNull() ?: 0
-    val fastest = tempos.maxOrNull() ?: 0
+    val tempoRange = tempoRange()
     return stringResource(
         Res.string.click_track_list_item_description,
         durationInTime.toClockString(),
-        if (slowest == fastest) "$slowest" else "$slowest–$fastest",
+        if (tempoRange.first == tempoRange.last) "${tempoRange.first}" else "${tempoRange.first}–${tempoRange.last}",
         pluralStringResource(Res.plurals.cue_count, cues.size, cues.size),
     )
 }

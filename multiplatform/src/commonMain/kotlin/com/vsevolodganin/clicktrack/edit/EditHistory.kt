@@ -73,5 +73,7 @@ sealed interface EditChange {
 
     data class CueBpm(val id: String) : EditChange
 
+    data class CueEndBpm(val id: String) : EditChange
+
     data class CueLength(val id: String) : EditChange
 }

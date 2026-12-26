@@ -13,7 +13,7 @@ class CueDurationConversionTest {
     fun `given bars when converting to beats then beats of all bars are counted`() {
         val duration = CueDuration.Measures(4)
 
-        val converted = duration.convertedTo(CueDuration.Type.BEATS, tempo = 90.bpm, timeSignature = timeSignature)
+        val converted = duration.convertedTo(CueDuration.Type.BEATS, beatInterval = 90.bpm.interval, timeSignature = timeSignature)
 
         assertEquals(CueDuration.Beats(12), converted)
     }
@@ -22,7 +22,7 @@ class CueDurationConversionTest {
     fun `given bars when converting to time then playing time is rounded to seconds`() {
         val duration = CueDuration.Measures(4)
 
-        val converted = duration.convertedTo(CueDuration.Type.TIME, tempo = 100.bpm, timeSignature = timeSignature)
+        val converted = duration.convertedTo(CueDuration.Type.TIME, beatInterval = 100.bpm.interval, timeSignature = timeSignature)
 
         assertEquals(CueDuration.Time(7.seconds), converted)
     }
@@ -31,7 +31,7 @@ class CueDurationConversionTest {
     fun `given time when converting to bars then nearest bar count is used`() {
         val duration = CueDuration.Time(9.seconds)
 
-        val converted = duration.convertedTo(CueDuration.Type.MEASURES, tempo = 60.bpm, timeSignature = timeSignature)
+        val converted = duration.convertedTo(CueDuration.Type.MEASURES, beatInterval = 60.bpm.interval, timeSignature = timeSignature)
 
         assertEquals(CueDuration.Measures(3), converted)
     }
@@ -40,7 +40,7 @@ class CueDurationConversionTest {
     fun `given one beat when converting to bars then one bar is used`() {
         val duration = CueDuration.Beats(1)
 
-        val converted = duration.convertedTo(CueDuration.Type.MEASURES, tempo = 60.bpm, timeSignature = timeSignature)
+        val converted = duration.convertedTo(CueDuration.Type.MEASURES, beatInterval = 60.bpm.interval, timeSignature = timeSignature)
 
         assertEquals(CueDuration.Measures(1), converted)
     }
@@ -103,7 +103,7 @@ class CueDurationConversionTest {
     fun `given very long cue when converting to time then it is ten hours`() {
         val duration = CueDuration.Measures(999)
 
-        val converted = duration.convertedTo(CueDuration.Type.TIME, tempo = 1.bpm, timeSignature = timeSignature)
+        val converted = duration.convertedTo(CueDuration.Type.TIME, beatInterval = 1.bpm.interval, timeSignature = timeSignature)
 
         assertEquals(CueDuration.Time(10.hours), converted)
     }
@@ -130,7 +130,7 @@ class CueDurationConversionTest {
         val tempos = listOf(1.bpm, 120.bpm, 999.bpm)
 
         val converted = durations.flatMap { duration ->
-            tempos.flatMap { tempo -> CueDuration.Type.entries.map { duration.convertedTo(it, tempo, timeSignature) } }
+            tempos.flatMap { tempo -> CueDuration.Type.entries.map { duration.convertedTo(it, tempo.interval, timeSignature) } }
         }
 
         val outOfRange = converted.filterNot {
@@ -147,7 +147,9 @@ class CueDurationConversionTest {
     fun `given longest time when converting to counts then they are the largest ones`() {
         val duration = CueDuration.Time(10.hours)
 
-        val converted = listOf(CueDuration.Type.BEATS, CueDuration.Type.MEASURES).map { duration.convertedTo(it, 120.bpm, timeSignature) }
+        val converted = listOf(CueDuration.Type.BEATS, CueDuration.Type.MEASURES).map {
+            duration.convertedTo(it, 120.bpm.interval, timeSignature)
+        }
 
         assertEquals(listOf(CueDuration.Beats(999), CueDuration.Measures(999)), converted)
     }

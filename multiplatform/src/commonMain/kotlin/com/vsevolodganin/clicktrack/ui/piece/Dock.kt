@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,11 +45,13 @@ import clicktrack.multiplatform.generated.resources.polyrhythms_screen_title
 import com.vsevolodganin.clicktrack.list.DockState
 import com.vsevolodganin.clicktrack.list.isSounding
 import com.vsevolodganin.clicktrack.model.BeatAccent
-import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TempoCurve
 import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.constantTempo
 import com.vsevolodganin.clicktrack.model.startOfCue
+import com.vsevolodganin.clicktrack.model.tempoText
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -119,7 +122,12 @@ private fun PlayButton(state: DockState, onClick: () -> Unit) {
 
 @Composable
 private fun MetronomeInfo(state: DockState.Metronome) {
-    MiniBeats(bpm = state.bpm, timeSignature = state.timeSignature, accents = state.accents, progress = state.progress)
+    MiniBeats(
+        tempoCurve = constantTempo(state.bpm),
+        timeSignature = state.timeSignature,
+        accents = state.accents,
+        progress = state.progress,
+    )
     Info(
         title = stringResource(Res.string.metronome_screen_title),
         description = stringResource(
@@ -136,17 +144,20 @@ private fun ClickTrackInfo(state: DockState.ClickTrack) {
     val clickTrack = state.clickTrack.value
     val cueIndex = rememberCurrentCueIndex(clickTrack, state.progress)
     val cue = clickTrack.cues.getOrNull(cueIndex) ?: return
-    val bpm = cue.bpm + clickTrack.tempoOffset
 
     MiniBeats(
-        bpm = bpm,
+        tempoCurve = remember(cue, clickTrack.tempoOffset) { cue.tempoCurve(clickTrack.tempoOffset) },
         timeSignature = cue.timeSignature,
         accents = emptyList(),
         progress = state.progress.since(clickTrack.startOfCue(cueIndex)),
     )
     Info(
         title = clickTrack.name,
-        description = stringResource(Res.string.now_playing_cue, clickTrack.cueDisplayName(cueIndex), bpm.value),
+        description = stringResource(
+            Res.string.now_playing_cue,
+            clickTrack.cueDisplayName(cueIndex),
+            cue.tempoText(clickTrack.tempoOffset),
+        ),
     )
 }
 
@@ -154,7 +165,7 @@ private fun ClickTrackInfo(state: DockState.ClickTrack) {
 private fun PolyrhythmInfo(state: DockState.Polyrhythm) {
     val polyrhythm = state.polyrhythm
     MiniBeats(
-        bpm = polyrhythm.bpm,
+        tempoCurve = constantTempo(polyrhythm.bpm),
         timeSignature = TimeSignature(polyrhythm.layer1, 4),
         accents = emptyList(),
         progress = state.progress,
@@ -166,9 +177,9 @@ private fun PolyrhythmInfo(state: DockState.Polyrhythm) {
 }
 
 @Composable
-private fun MiniBeats(bpm: BeatsPerMinute, timeSignature: TimeSignature, accents: List<BeatAccent>, progress: PlayProgress?) {
+private fun MiniBeats(tempoCurve: TempoCurve, timeSignature: TimeSignature, accents: List<BeatAccent>, progress: PlayProgress?) {
     BeatIndicator(
-        bpm = bpm,
+        tempoCurve = tempoCurve,
         timeSignature = timeSignature,
         pattern = NotePattern.STRAIGHT_X1,
         accents = accents,

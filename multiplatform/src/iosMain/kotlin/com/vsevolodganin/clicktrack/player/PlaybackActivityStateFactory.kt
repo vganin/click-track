@@ -24,7 +24,7 @@ suspend fun NowPlayingContent.toActivityState() = PlaybackActivityState(
             strip = artwork.strip?.segments.orEmpty()
                 .takeIf { it.size <= MAX_STRIP_SEGMENTS }
                 .orEmpty()
-                .flatMap { listOf(it.start, it.end, it.fillLevel) }
+                .flatMap { listOf(it.start, it.end, it.averageFillLevel) }
                 .map { (it * STRIP_SCALE).roundToInt() },
             cueIndex = track.cueIndex,
             nextLabel = track.nextLabel.take(MAX_TEXT_LENGTH),

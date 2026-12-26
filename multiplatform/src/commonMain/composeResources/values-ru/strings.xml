@@ -16,7 +16,7 @@
     <string name="about_x">X</string>
     <string name="app_name">Click Track</string>
     <string name="bpm_input_suffix"> уд/мин</string>
-    <string name="bpm_value">%1$d уд/мин</string>
+    <string name="bpm_value">%1$s уд/мин</string>
     <string name="click_track_list_add">Новый клик-трек</string>
     <string name="click_track_list_add_empty">Пустой</string>
     <string name="click_track_list_add_empty_description">Добавляйте части по одной</string>
@@ -108,10 +108,13 @@
     <string name="edit_click_track_all_tempos">Все темпы</string>
     <string name="edit_click_track_cue_name">Название части (необязательно)</string>
     <string name="edit_click_track_decrease_all_tempos">Уменьшить все темпы</string>
+    <string name="edit_click_track_decrease_end_tempo">Уменьшить конечный темп</string>
     <string name="edit_click_track_decrease_length">Укоротить часть</string>
     <string name="edit_click_track_delete_cue">Удалить</string>
     <string name="edit_click_track_duplicate_cue">Дублировать</string>
+    <string name="edit_click_track_gradual_tempo">Плавная смена</string>
     <string name="edit_click_track_increase_all_tempos">Увеличить все темпы</string>
+    <string name="edit_click_track_increase_end_tempo">Увеличить конечный темп</string>
     <string name="edit_click_track_increase_length">Удлинить часть</string>
     <string name="edit_click_track_last_cue">В клик-треке должна быть хотя бы одна часть</string>
     <string name="edit_click_track_leave_description">Если не сохранить, изменения в этом клик-треке пропадут.</string>
@@ -178,7 +181,7 @@
     <string name="metronome_subdivision">Дробление</string>
     <string name="metronome_tempo_wheel">Темп</string>
     <string name="metronome_time_signature">Размер</string>
-    <string name="now_playing_cue">%1$s, %2$d уд/мин</string>
+    <string name="now_playing_cue">%1$s, %2$s уд/мин</string>
     <string name="now_playing_metronome">%1$d уд/мин, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d на %2$d</string>
     <string name="play_click_track_bar">Такт в части</string>
@@ -202,7 +205,7 @@
     </plurals>
     <string name="play_click_track_position">Место в клик-треке</string>
     <string name="play_click_track_previous_cue">Предыдущая часть</string>
-    <string name="player_service_notification_cue">%1$s, %2$d уд/мин, %3$d/%4$d</string>
+    <string name="player_service_notification_cue">%1$s, %2$s уд/мин, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Быстрее на %1$d</string>
     <string name="player_service_notification_next_cue">Затем %1$s</string>
     <string name="player_service_notification_next_end">Затем конец трека</string>

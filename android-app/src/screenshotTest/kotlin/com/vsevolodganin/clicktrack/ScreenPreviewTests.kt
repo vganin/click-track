@@ -21,6 +21,9 @@ import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.GradualTempoPlayClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.GradualTempoEditClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.GradualTempoEditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
@@ -362,6 +365,66 @@ fun LandscapeEditCueScreen() = EditCuePreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeEditCueScreen() = EditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun GradualTempoPlayClickTrackScreen() = GradualTempoPlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkGradualTempoPlayClickTrackScreen() = GradualTempoPlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeGradualTempoPlayClickTrackScreen() = GradualTempoPlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeGradualTempoPlayClickTrackScreen() = GradualTempoPlayClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun GradualTempoEditClickTrackScreen() = GradualTempoEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkGradualTempoEditClickTrackScreen() = GradualTempoEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeGradualTempoEditClickTrackScreen() = GradualTempoEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeGradualTempoEditClickTrackScreen() = GradualTempoEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun GradualTempoEditCueScreen() = GradualTempoEditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkGradualTempoEditCueScreen() = GradualTempoEditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeGradualTempoEditCueScreen() = GradualTempoEditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeGradualTempoEditCueScreen() = GradualTempoEditCuePreview()
 
 @PreviewTest
 @Preview(device = DEVICE)
