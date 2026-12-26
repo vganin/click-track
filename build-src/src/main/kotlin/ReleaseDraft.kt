@@ -52,7 +52,7 @@ object ReleaseDraft {
         val releases = gitHub.releases().filter { (it["tag_name"] as String).startsWith("${platform.tagPrefix}/") }
         val previousTag = releases.firstOrNull { it["draft"] != true }?.get("tag_name") as String?
         val generatedChanges = generatedChanges(previousTag, gitDir)
-        val draft = releases.firstOrNull { it["draft"] == true }
+        val draft = releases.firstOrNull { it["draft"] == true && it["tag_name"] == tag }
 
         val releaseId = if (draft != null) {
             val draftId = (draft["id"] as Number).toLong()
