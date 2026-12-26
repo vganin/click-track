@@ -2,7 +2,7 @@ import ClickTrackMultiplatform
 import WidgetKit
 
 final class PlaybackWidgetStore: HomeScreenWidget {
-    func show(state: HomeScreenWidgetState) {
+    func update(state: HomeScreenWidgetState) {
         guard #available(iOS 17.0, *) else { return }
         do {
             try PlaybackWidgetState(state).save()
@@ -55,6 +55,7 @@ extension WidgetAction {
         case .faster: self = .faster
         case .previousCue: self = .previousCue
         case .nextCue: self = .nextCue
+        default: fatalError("Unknown widget action: \(action)")
         }
     }
 

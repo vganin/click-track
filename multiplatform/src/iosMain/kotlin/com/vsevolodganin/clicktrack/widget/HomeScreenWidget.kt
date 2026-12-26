@@ -1,7 +1,7 @@
 package com.vsevolodganin.clicktrack.widget
 
 interface HomeScreenWidget {
-    fun show(state: HomeScreenWidgetState)
+    fun update(state: HomeScreenWidgetState)
 }
 
 data class HomeScreenWidgetState(

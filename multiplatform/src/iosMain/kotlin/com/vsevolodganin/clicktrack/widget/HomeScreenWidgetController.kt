@@ -92,7 +92,7 @@ class HomeScreenWidgetController(
                 content.toState()
             }
             .collect { state ->
-                widget.show(state)
+                widget.update(state)
                 updates.emit(Unit)
             }
     }
