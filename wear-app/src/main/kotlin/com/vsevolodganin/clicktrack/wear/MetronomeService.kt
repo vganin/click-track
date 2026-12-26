@@ -17,13 +17,18 @@ import androidx.core.app.ServiceCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.interval
+import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.multiplatform.R as SharedR
 import com.vsevolodganin.clicktrack.player.AudioFocusManager
 import com.vsevolodganin.clicktrack.player.LatencyTracker
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.player.Player
+import com.vsevolodganin.clicktrack.player.currentCueIndex
+import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
@@ -39,7 +44,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -74,6 +78,9 @@ class MetronomeService : Service() {
     private lateinit var userPreferences: UserPreferencesRepository
 
     @Inject
+    private lateinit var clickTrackRepository: ClickTrackRepository
+
+    @Inject
     private lateinit var wearPreferences: WearPreferences
 
     @Inject
@@ -84,6 +91,7 @@ class MetronomeService : Service() {
     }
 
     private var playback: Job? = null
+    private var currentCueIndex: Int? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -101,7 +109,7 @@ class MetronomeService : Service() {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
         } else {
-            start(intent?.getStringExtra(EXTRA_MODE)?.let(WearMode::valueOf) ?: WearMode.METRONOME)
+            start(intent?.getStringExtra(EXTRA_MODE)?.let(WearMode::fromKey) ?: WearMode.Metronome)
         }
         return START_NOT_STICKY
     }
@@ -110,6 +118,7 @@ class MetronomeService : Service() {
         super.onDestroy()
         scope.cancel()
         if (wakeLock.isHeld) wakeLock.release()
+        rememberCue()
         metronome.playing.value = null
         metronome.playback.value = null
     }
@@ -118,21 +127,29 @@ class MetronomeService : Service() {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            notification(mode, bpm(mode)),
+            notification(initialNotificationContent(mode)),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         if (metronome.playing.value == mode && playback != null) return
         playback?.cancel()
+        rememberCue()
         metronome.playback.value = null
         if (!wakeLock.isHeld) wakeLock.acquire()
         metronome.playing.value = mode
         playback = scope.launch {
             launch { beatVibrator.vibrate(mode, metronome.playback) }
             launch { keepNotificationUpdated(mode) }
+            if (mode is WearMode.ClickTrack) launch { followClickTrack(mode.playableId) }
             combine(wearPreferences.isSoundOn.flow, audioOutputs.isAvailable, Boolean::and)
                 .distinctUntilChanged()
                 .collectLatest { isAudible -> if (isAudible) playWithSound(mode) else playSilently(mode) }
         }
+    }
+
+    private fun rememberCue() {
+        val mode = metronome.playing.value as? WearMode.ClickTrack ?: return
+        currentCueIndex?.let { metronome.startAtCue(mode.playableId, it) }
+        currentCueIndex = null
     }
 
     private suspend fun playWithSound(mode: WearMode) = playerMutex.withLock {
@@ -150,9 +167,9 @@ class MetronomeService : Service() {
                 launch {
                     player.playbackState().filterNotNull().collect(metronome.playback)
                 }
-                player.play(flowOf(Player.Input(mode.playableId, startAtProgress = barProgress() ?: 0.0, soundsId = null)))
+                player.play(playerInput(mode))
                 ensureActive()
-                stopSelf()
+                onEnded(mode)
             }
         } finally {
             latencyTracker.stop()
@@ -160,60 +177,109 @@ class MetronomeService : Service() {
         }
     }
 
-    private suspend fun playSilently(mode: WearMode) {
-        barDuration(mode)
-            .distinctUntilChanged()
-            .collect { barDuration ->
-                metronome.playback.value = PlaybackState(
-                    id = mode.playableId,
-                    progress = PlayProgress(barDuration * (barProgress() ?: 0.0)),
-                    duration = barDuration,
-                )
-            }
+    private suspend fun playerInput(mode: WearMode): Flow<Player.Input> {
+        var continuedProgress = progress(mode)
+        if (mode !is WearMode.ClickTrack) {
+            return flowOf(Player.Input(mode.playableId, startAtProgress = continuedProgress ?: 0.0, soundsId = null))
+        }
+        return metronome.clickTrackStart.map { start ->
+            val clickTrack = clickTrackRepository.getById(mode.playableId).filterNotNull().first().value
+            val startAtProgress = continuedProgress ?: (startPosition(mode, clickTrack, start) / clickTrack.durationInTime)
+            continuedProgress = null
+            Player.Input(mode.playableId, startAtProgress, soundsId = null, seekCount = start?.seekCount ?: 0)
+        }
     }
 
-    private fun barDuration(mode: WearMode): Flow<Duration> = when (mode) {
-        WearMode.METRONOME -> combine(
+    private suspend fun playSilently(mode: WearMode) = when (mode) {
+        WearMode.Metronome -> combine(
             userPreferences.metronomeBpm.flow,
             userPreferences.metronomeTimeSignature.flow,
         ) { bpm, timeSignature ->
             bpm.interval * timeSignature.noteCount
+        }.let { repeatSilently(mode, it) }
+        WearMode.Polyrhythm -> repeatSilently(mode, userPreferences.polyrhythm.flow.map { it.durationInTime })
+        is WearMode.ClickTrack -> playClickTrackSilently(mode)
+    }
+
+    private suspend fun repeatSilently(mode: WearMode, barDuration: Flow<Duration>) {
+        barDuration.distinctUntilChanged().collect { duration ->
+            showSilentPlayback(mode, position = duration * (progress(mode) ?: 0.0), duration)
         }
-        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.flow.map { it.durationInTime }
     }
 
-    private fun bpm(mode: WearMode): BeatsPerMinute = when (mode) {
-        WearMode.METRONOME -> userPreferences.metronomeBpm.value
-        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.value.bpm
+    private suspend fun playClickTrackSilently(mode: WearMode.ClickTrack) {
+        var reachedSeekCount = metronome.clickTrackStart.value?.seekCount
+        combine(clickTrackRepository.getById(mode.playableId).filterNotNull(), metronome.clickTrackStart, ::Pair)
+            .collectLatest { (clickTrack, start) ->
+                val duration = clickTrack.value.durationInTime
+                val continuedProgress = progress(mode).takeIf { start?.seekCount == reachedSeekCount }
+                val position = continuedProgress?.let { duration * it } ?: startPosition(mode, clickTrack.value, start)
+                reachedSeekCount = start?.seekCount
+                showSilentPlayback(mode, position, duration)
+                if (!clickTrack.value.loop) {
+                    delay(duration - position)
+                    onEnded(mode)
+                }
+            }
     }
 
-    private fun bpmFlow(mode: WearMode): Flow<BeatsPerMinute> = when (mode) {
-        WearMode.METRONOME -> userPreferences.metronomeBpm.flow
-        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.flow.map { it.bpm }.distinctUntilChanged()
+    private fun showSilentPlayback(mode: WearMode, position: Duration, duration: Duration) {
+        metronome.playback.value = PlaybackState(id = mode.playableId, progress = PlayProgress(position), duration = duration)
     }
 
-    private fun barProgress(): Double? {
-        val state = metronome.playback.value ?: return null
+    private fun startPosition(mode: WearMode.ClickTrack, clickTrack: ClickTrack, start: ClickTrackStart?): Duration =
+        clickTrack.startOfCue(with(metronome) { start.cueIndexIn(mode.playableId, clickTrack) })
+
+    private fun progress(mode: WearMode): Double? {
+        val state = metronome.playback.value?.takeIf { it.id == mode.playableId } ?: return null
         val duration = state.duration?.takeIf(Duration::isPositive) ?: return null
         return (state.progress.realPosition / duration).mod(1.0)
     }
 
+    private suspend fun followClickTrack(id: ClickTrackId.Database) = clickTrackRepository.getById(id).collectLatest { clickTrack ->
+        if (clickTrack == null || clickTrack.value.cues.isEmpty()) {
+            stopSelf()
+            return@collectLatest
+        }
+        val progress = metronome.playback.map { state ->
+            state?.takeIf { it.id == id }?.progressIn(clickTrack.value.durationInTime)
+        }
+        clickTrack.value.currentCueIndex(progress.filterNotNull()).collect { currentCueIndex = it }
+    }
+
+    private fun onEnded(mode: WearMode) {
+        if (mode is WearMode.ClickTrack) currentCueIndex = 0
+        stopSelf()
+    }
+
     private suspend fun keepNotificationUpdated(mode: WearMode) {
-        bpmFlow(mode).drop(1).collectLatest { bpm ->
+        val title = when (mode) {
+            is WearMode.ClickTrack -> clickTrackRepository.getById(mode.playableId).filterNotNull().map { it.value.name }
+            else -> flowOf(initialNotificationContent(mode).title)
+        }
+        combine(title, metronome.bpm(mode), ::NotificationContent).collectLatest { content ->
             delay(NOTIFICATION_UPDATE_DELAY)
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-                notificationManager.notify(NOTIFICATION_ID, notification(mode, bpm))
+                notificationManager.notify(NOTIFICATION_ID, notification(content))
             }
         }
     }
 
-    private fun notification(mode: WearMode, bpm: BeatsPerMinute): Notification {
+    private class NotificationContent(val title: String, val bpm: BeatsPerMinute?)
+
+    private fun initialNotificationContent(mode: WearMode) = when (mode) {
+        WearMode.Metronome -> NotificationContent(getString(R.string.wear_metronome), userPreferences.metronomeBpm.value)
+        WearMode.Polyrhythm -> NotificationContent(getString(R.string.wear_polyrhythm), userPreferences.polyrhythm.value.bpm)
+        is WearMode.ClickTrack -> NotificationContent(getString(R.string.wear_click_track), bpm = null)
+    }
+
+    private fun notification(content: NotificationContent): Notification {
         val openIntent = PendingIntent.getActivity(this, 0, Intent(this, WearActivity::class.java), PENDING_INTENT_FLAGS)
         val stopIntent = PendingIntent.getService(this, 0, intent(this).setAction(ACTION_STOP), PENDING_INTENT_FLAGS)
-        val tempo = getString(R.string.wear_tempo, bpm.value)
+        val tempo = content.bpm?.let { getString(R.string.wear_tempo, it.value) }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(SharedR.drawable.ic_notification)
-            .setContentTitle(getString(if (mode == WearMode.METRONOME) R.string.wear_metronome else R.string.wear_polyrhythm))
+            .setContentTitle(content.title)
             .setContentText(tempo)
             .setContentIntent(openIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -223,7 +289,7 @@ class MetronomeService : Service() {
         OngoingActivity.Builder(applicationContext, NOTIFICATION_ID, builder)
             .setStaticIcon(SharedR.drawable.ic_notification)
             .setTouchIntent(openIntent)
-            .setStatus(Status.forPart(Status.TextPart(tempo)))
+            .setStatus(Status.forPart(Status.TextPart(tempo ?: content.title)))
             .build()
             .apply(applicationContext)
         return builder.build()
@@ -231,7 +297,7 @@ class MetronomeService : Service() {
 
     companion object {
         fun start(context: Context, mode: WearMode) {
-            context.startForegroundService(intent(context).putExtra(EXTRA_MODE, mode.name))
+            context.startForegroundService(intent(context).putExtra(EXTRA_MODE, mode.key))
         }
 
         fun stop(context: Context) {

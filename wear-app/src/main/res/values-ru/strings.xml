@@ -26,4 +26,17 @@
     <string name="wear_inner_ring">Внутреннее кольцо</string>
     <string name="wear_value_decrease">Уменьшить</string>
     <string name="wear_value_increase">Увеличить</string>
+    <string name="wear_click_track">Клик-трек</string>
+    <string name="wear_click_tracks">Клик-треки</string>
+    <string name="wear_click_tracks_empty">Клик-треков пока нет</string>
+    <plurals name="wear_cue_count">
+        <item quantity="one">%1$d часть</item>
+        <item quantity="few">%1$d части</item>
+        <item quantity="many">%1$d частей</item>
+        <item quantity="other">%1$d части</item>
+    </plurals>
+    <string name="wear_cue_number">Часть %1$d из %2$d</string>
+    <string name="wear_bar_number">Такт %1$d из %2$d</string>
+    <string name="wear_previous_cue">Предыдущая часть</string>
+    <string name="wear_next_cue">Следующая часть</string>
 </resources>

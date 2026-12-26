@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.wear.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -10,12 +11,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
-import com.vsevolodganin.clicktrack.player.PlaybackState
 import kotlin.math.floor
 
 @Composable
-fun BeatRing(playback: PlaybackState?, beatCount: Int, modifier: Modifier = Modifier) {
-    val barPosition = rememberBarPosition(playback)
+fun BeatRing(barPosition: State<Double?>, beatCount: Int, modifier: Modifier = Modifier) {
     val idleColor = MaterialTheme.colorScheme.outlineVariant
     val idleStrongColor = MaterialTheme.colorScheme.primary
     val activeColor = MaterialTheme.colorScheme.secondary

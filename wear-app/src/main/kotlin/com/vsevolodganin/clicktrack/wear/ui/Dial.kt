@@ -51,10 +51,12 @@ internal fun RoundButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     colors: IconButtonColors = tonalIconButtonColors(),
+    isEnabled: Boolean = true,
 ) {
     IconButton(
         onClick = onClick,
         modifier = modifier.size(size),
+        enabled = isEnabled,
         colors = colors,
     ) {
         Icon(

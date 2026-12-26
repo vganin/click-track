@@ -3,15 +3,28 @@ package com.vsevolodganin.clicktrack.wear
 import android.app.Application
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import com.vsevolodganin.clicktrack.metronome.BpmMeter
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.player.currentCueIndex
+import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.update
 
 @SingleIn(ApplicationScope::class)
 @Inject
@@ -19,11 +32,14 @@ class WearMetronome(
     private val application: Application,
     private val userPreferences: UserPreferencesRepository,
     private val wearPreferences: WearPreferences,
+    private val clickTrackRepository: ClickTrackRepository,
     private val bpmMeter: BpmMeter,
     audioOutputs: AudioOutputs,
 ) {
     val playback = MutableStateFlow<PlaybackState?>(null)
     val playing = MutableStateFlow<WearMode?>(null)
+    val clickTrackStart = MutableStateFlow<ClickTrackStart?>(null)
+    val clickTracks: Flow<List<ClickTrackWithDatabaseId>> = clickTrackRepository.getAll()
 
     val state: Flow<WearMetronomeState> = combine(
         combine(userPreferences.metronomeBpm.flow, userPreferences.metronomeTimeSignature.flow, ::Pair),
@@ -35,8 +51,8 @@ class WearMetronome(
         WearMetronomeState(
             bpm = bpm,
             beatCount = timeSignature.noteCount,
-            isPlaying = playing == WearMode.METRONOME,
-            playback = playback.of(WearMode.METRONOME),
+            isPlaying = playing == WearMode.Metronome,
+            playback = playback.of(WearMode.Metronome),
             isSoundOn = isSoundOn,
             isVibrationOn = isVibrationOn,
             hasAudioOutput = hasAudioOutput,
@@ -50,9 +66,43 @@ class WearMetronome(
     ) { polyrhythm, playing, playback ->
         WearPolyrhythmState(
             polyrhythm = polyrhythm,
-            isPlaying = playing == WearMode.POLYRHYTHM,
-            playback = playback.of(WearMode.POLYRHYTHM),
+            isPlaying = playing == WearMode.Polyrhythm,
+            playback = playback.of(WearMode.Polyrhythm),
         )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val shownBpm: Flow<BeatsPerMinute> = playing.flatMapLatest { bpm(it ?: WearMode.Metronome) }
+
+    fun clickTrackState(id: ClickTrackId.Database): Flow<WearClickTrackState?> = combine(
+        clickTrackRepository.getById(id),
+        playing,
+        playback,
+        clickTrackStart,
+    ) { clickTrack, playing, playback, start ->
+        clickTrack ?: return@combine null
+        val mode = WearMode.ClickTrack(id)
+        WearClickTrackState(
+            clickTrack = clickTrack.value,
+            isPlaying = playing == mode,
+            playback = playback.of(mode),
+            startCueIndex = start.cueIndexIn(id, clickTrack.value),
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun bpm(mode: WearMode): Flow<BeatsPerMinute> = when (mode) {
+        WearMode.Metronome -> userPreferences.metronomeBpm.flow
+        WearMode.Polyrhythm -> userPreferences.polyrhythm.flow.map { it.bpm }
+        is WearMode.ClickTrack -> clickTrackRepository.getById(mode.playableId).filterNotNull().flatMapLatest { (_, clickTrack) ->
+            clickTrack.currentCueIndex(playback.map { it.of(mode)?.progressIn(clickTrack.durationInTime) })
+                .mapNotNull { clickTrack.cues.getOrNull(it) }
+                .map { it.bpm + clickTrack.tempoOffset }
+        }
+    }.distinctUntilChanged()
+
+    fun startAtCue(id: ClickTrackId.Database, cueIndex: Int) = clickTrackStart.update {
+        ClickTrackStart(id, cueIndex, seekCount = (it?.seekCount ?: 0) + 1)
     }
 
     fun togglePlay(mode: WearMode) {
@@ -85,6 +135,9 @@ class WearMetronome(
     fun setSoundOn(isOn: Boolean) = wearPreferences.isSoundOn.set(isOn)
 
     fun setVibrationOn(isOn: Boolean) = wearPreferences.isVibrationOn.set(isOn)
+
+    fun ClickTrackStart?.cueIndexIn(id: ClickTrackId.Database, clickTrack: ClickTrack): Int =
+        (this?.takeIf { it.id == id }?.cueIndex ?: 0).coerceIn(0, clickTrack.cues.lastIndex.coerceAtLeast(0))
 
     private fun PlaybackState?.of(mode: WearMode): PlaybackState? = takeIf { it?.id == mode.playableId }
 

@@ -24,4 +24,15 @@
     <string name="wear_inner_ring">Inner ring</string>
     <string name="wear_value_decrease">Decrease</string>
     <string name="wear_value_increase">Increase</string>
+    <string name="wear_click_track">Click track</string>
+    <string name="wear_click_tracks">Click tracks</string>
+    <string name="wear_click_tracks_empty">No click tracks yet</string>
+    <plurals name="wear_cue_count">
+        <item quantity="one">%1$d cue</item>
+        <item quantity="other">%1$d cues</item>
+    </plurals>
+    <string name="wear_cue_number">Cue %1$d of %2$d</string>
+    <string name="wear_bar_number">Bar %1$d of %2$d</string>
+    <string name="wear_previous_cue">Previous cue</string>
+    <string name="wear_next_cue">Next cue</string>
 </resources>

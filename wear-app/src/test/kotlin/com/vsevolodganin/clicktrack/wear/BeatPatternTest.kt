@@ -2,6 +2,10 @@ package com.vsevolodganin.clicktrack.wear
 
 import com.vsevolodganin.clicktrack.model.BeatAccent.STRONG
 import com.vsevolodganin.clicktrack.model.BeatAccent.WEAK
+import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
 import kotlin.test.Test
@@ -21,6 +25,31 @@ class BeatPatternTest {
                 Beat(500.milliseconds, STRONG),
                 Beat(750.milliseconds, WEAK),
                 Beat(1000.milliseconds, STRONG),
+            ),
+            beats,
+        )
+    }
+
+    @Test
+    fun `given a click track when its beats are listed then each cue has its own tempo and starts with a strong beat`() {
+        val clickTrack = ClickTrack(
+            name = "Song",
+            cues = listOf(
+                Cue(bpm = 120.bpm, timeSignature = TimeSignature(2, 4), duration = CueDuration.Beats(3)),
+                Cue(bpm = 60.bpm, timeSignature = TimeSignature(3, 4), duration = CueDuration.Time(1500.milliseconds)),
+            ),
+            loop = false,
+        )
+
+        val beats = BeatPattern.clickTrack(clickTrack).beats(clickTrack.durationInTime)
+
+        assertEquals(
+            listOf(
+                Beat(0.milliseconds, STRONG),
+                Beat(500.milliseconds, WEAK),
+                Beat(1000.milliseconds, STRONG),
+                Beat(1500.milliseconds, STRONG),
+                Beat(2500.milliseconds, WEAK),
             ),
             beats,
         )

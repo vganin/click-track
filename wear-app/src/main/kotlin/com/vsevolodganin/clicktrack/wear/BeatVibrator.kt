@@ -10,6 +10,7 @@ import android.os.Vibrator
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import com.vsevolodganin.clicktrack.model.BeatAccent
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.coroutine.createSingleThreadCoroutineDispatcher
 import dev.zacsweers.metro.Inject
@@ -18,6 +19,7 @@ import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -27,6 +29,7 @@ class BeatVibrator(
     private val application: Application,
     private val userPreferences: UserPreferencesRepository,
     private val wearPreferences: WearPreferences,
+    private val clickTrackRepository: ClickTrackRepository,
 ) {
     private val dispatcher by lazy {
         createSingleThreadCoroutineDispatcher("ClickTrackVibrator", Process.THREAD_PRIORITY_URGENT_AUDIO)
@@ -36,24 +39,32 @@ class BeatVibrator(
     suspend fun vibrate(mode: WearMode, playback: Flow<PlaybackState?>) = withContext(dispatcher) {
         var beats = emptyList<Beat>()
         val follower = BeatFollower { beatIndex, interval -> vibrate(beats[beatIndex].accent, interval) }
-        combine(playback, pattern(mode), wearPreferences.isVibrationOn.flow, ::Triple)
+        combine(
+            playback.map { state ->
+                state?.takeIf { it.id == mode.playableId }
+            },
+            pattern(mode),
+            wearPreferences.isVibrationOn.flow,
+            ::Triple,
+        )
             .collectLatest { (playback, pattern, isVibrationOn) ->
                 val duration = playback?.duration
                 if (duration != null && isVibrationOn) {
-                    beats = pattern.beats(duration).withoutBlurredBeats(duration)
-                    follower.follow(playback.progress, BeatGrid(duration, beats.map { it.time }))
+                    beats = pattern.beats(duration)
+                    follower.follow(playback.progress, BeatGrid(duration, beats.map { it.time }, pattern.isRepeated))
                 }
             }
     }
 
     private fun pattern(mode: WearMode): Flow<BeatPattern> = when (mode) {
-        WearMode.METRONOME -> combine(
+        WearMode.Metronome -> combine(
             userPreferences.metronomeTimeSignature.flow,
             userPreferences.metronomeBeatAccents.flow,
         ) { timeSignature, accents ->
             BeatPattern.metronome(timeSignature.noteCount, accents)
         }
-        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.flow.map(BeatPattern::polyrhythm)
+        WearMode.Polyrhythm -> userPreferences.polyrhythm.flow.map(BeatPattern::polyrhythm)
+        is WearMode.ClickTrack -> clickTrackRepository.getById(mode.playableId).filterNotNull().map { BeatPattern.clickTrack(it.value) }
     }
 
     private fun vibrate(accent: BeatAccent, interval: Duration) {

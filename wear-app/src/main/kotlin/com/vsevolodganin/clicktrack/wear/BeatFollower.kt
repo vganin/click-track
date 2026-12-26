@@ -15,7 +15,7 @@ class BeatFollower(private val onBeat: (beatIndex: Int, interval: Duration) -> U
         if (grid.isEmpty) return
         val start = progress.awaitStart()
         var beat = grid.nextBeat(start.elapsedNow(), lastBeat?.elapsedNow())
-        while (true) {
+        while (grid.has(beat)) {
             delay(grid.timeOf(beat) - start.elapsedNow())
             lastBeat = TimeSource.Monotonic.markNow()
             onBeat(grid.indexOf(beat), grid.timeOf(beat + 1) - grid.timeOf(beat))
@@ -38,16 +38,20 @@ class BeatFollower(private val onBeat: (beatIndex: Int, interval: Duration) -> U
     }
 }
 
-class BeatGrid(private val duration: Duration, private val times: List<Duration>) {
+class BeatGrid(private val duration: Duration, private val times: List<Duration>, private val isRepeated: Boolean = true) {
     val isEmpty: Boolean get() = times.isEmpty() || !duration.isPositive()
+
+    fun has(beat: Long): Boolean = isRepeated || beat < times.size
 
     fun indexOf(beat: Long): Int = beat.mod(times.size)
 
     fun timeOf(beat: Long): Duration = duration * beat.floorDiv(times.size).toDouble() + times[indexOf(beat)]
 
     fun nextBeat(position: Duration, sinceLastBeat: Duration?): Long {
-        val firstOfBar = floor(position / duration).toLong() * times.size
-        val nearest = (firstOfBar - 1..firstOfBar + times.size).minBy { (timeOf(it) - position).absoluteValue }
+        val bar = floor(position / duration)
+        val following = times.binarySearch(position - duration * bar).let { if (it >= 0) it else -it - 1 }
+        val candidate = bar.toLong() * times.size + following
+        val nearest = (candidate - 1..candidate + 1).minBy { (timeOf(it) - position).absoluteValue }
         val interval = minOf(timeOf(nearest) - timeOf(nearest - 1), timeOf(nearest + 1) - timeOf(nearest))
         val isAlreadyHeard = sinceLastBeat != null && sinceLastBeat < interval / 4
         val isMissed = position - timeOf(nearest) > minOf(MAX_DELAY, interval / 4)

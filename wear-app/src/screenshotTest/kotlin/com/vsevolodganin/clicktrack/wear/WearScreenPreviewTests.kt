@@ -5,9 +5,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.wear.ui.AmbientScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.ClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.ClickTracksScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.EmptyClickTracksScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ManyBeatsMetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.NoOutputSettingsScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.PlayingClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingMetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingPolyrhythmScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PolyrhythmScreenPreview
@@ -107,3 +111,43 @@ fun PlayingPolyrhythmScreen() = PlayingPolyrhythmScreenPreview()
 @Preview(device = WearDevices.LARGE_ROUND)
 @Composable
 fun LargePlayingPolyrhythmScreen() = PlayingPolyrhythmScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ClickTracksScreen() = ClickTracksScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeClickTracksScreen() = ClickTracksScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianClickTracksScreen() = ClickTracksScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EmptyClickTracksScreen() = EmptyClickTracksScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ClickTrackScreen() = ClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianClickTrackScreen() = ClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun PlayingClickTrackScreen() = PlayingClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargePlayingClickTrackScreen() = PlayingClickTrackScreenPreview()
