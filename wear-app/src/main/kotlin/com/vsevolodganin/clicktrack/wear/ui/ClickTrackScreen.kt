@@ -30,7 +30,12 @@ import com.vsevolodganin.clicktrack.wear.R
 import com.vsevolodganin.clicktrack.wear.WearClickTrackState
 
 @Composable
-fun ClickTrackScreen(state: WearClickTrackState, onCueSelect: (index: Int) -> Unit, onTogglePlay: () -> Unit) {
+fun ClickTrackScreen(
+    state: WearClickTrackState,
+    onCueSelect: (index: Int) -> Unit,
+    onTogglePlay: () -> Unit,
+    onEditClick: () -> Unit,
+) {
     val clickTrack = state.clickTrack
     val position = rememberWhilePlaying(state.playback, key = state) { state.position() }
     val cueIndex by remember(position) { derivedStateOf { position.value?.index } }
@@ -83,6 +88,15 @@ fun ClickTrackScreen(state: WearClickTrackState, onCueSelect: (index: Int) -> Un
                 colors = IconButtonDefaults.filledIconButtonColors(),
                 isEnabled = cue != null,
             )
+            if (!state.isPlaying) {
+                RoundButton(
+                    icon = R.drawable.ic_edit,
+                    description = stringResource(R.string.wear_edit),
+                    size = unit * 34,
+                    onClick = onEditClick,
+                    modifier = Modifier.offset(x = unit * 60, y = unit * -28),
+                )
+            }
             val nextCueIndex = cueIndex?.let(clickTrack::nextCueIndex)
             RoundButton(
                 icon = SharedR.drawable.ic_notification_next,

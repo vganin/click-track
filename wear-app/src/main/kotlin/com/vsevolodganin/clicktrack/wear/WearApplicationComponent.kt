@@ -15,6 +15,7 @@ import dev.zacsweers.metro.Provides
 interface WearApplicationComponent {
 
     val metronome: WearMetronome
+    val clickTrackEditor: ClickTrackEditor
     val wearSync: WearSync
     val clickTrackRepository: ClickTrackRepository
     val userPreferences: UserPreferencesRepository

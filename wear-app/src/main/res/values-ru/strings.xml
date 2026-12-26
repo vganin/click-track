@@ -2,7 +2,7 @@
 <resources>
     <string name="wear_beats_decrease">Меньше долей</string>
     <string name="wear_beats_increase">Больше долей</string>
-    <plurals name="wear_beats_per_bar">
+    <plurals name="wear_beat_count">
         <item quantity="one">%1$d доля</item>
         <item quantity="few">%1$d доли</item>
         <item quantity="many">%1$d долей</item>
@@ -39,4 +39,31 @@
     <string name="wear_bar_number">Такт %1$d из %2$d</string>
     <string name="wear_previous_cue">Предыдущая часть</string>
     <string name="wear_next_cue">Следующая часть</string>
+    <string name="wear_new_click_track">Новый клик-трек</string>
+    <string name="wear_unnamed_click_track">Безымянный клик-трек</string>
+    <string name="wear_edit">Правка</string>
+    <string name="wear_name">Название</string>
+    <string name="wear_loop">Зациклить</string>
+    <string name="wear_add_cue">Добавить часть</string>
+    <string name="wear_cue">Часть %1$d</string>
+    <string name="wear_tempo_title">Темп</string>
+    <string name="wear_time_signature">Размер</string>
+    <string name="wear_length">Длина</string>
+    <string name="wear_time">Время</string>
+    <string name="wear_note_value">Длительность ноты: %1$d</string>
+    <string name="wear_length_unit">Единица: %1$s</string>
+    <string name="wear_move_earlier">Передвинуть раньше</string>
+    <string name="wear_move_later">Передвинуть позже</string>
+    <string name="wear_duplicate">Дублировать</string>
+    <string name="wear_delete">Удалить</string>
+    <string name="wear_delete_click_track">Удалить клик-трек</string>
+    <string name="wear_delete_confirmation">Удалить %1$s?</string>
+    <string name="wear_beats">Доли</string>
+    <string name="wear_bars">Такты</string>
+    <plurals name="wear_bar_count">
+        <item quantity="one">%1$d такт</item>
+        <item quantity="few">%1$d такта</item>
+        <item quantity="many">%1$d тактов</item>
+        <item quantity="other">%1$d такта</item>
+    </plurals>
 </resources>

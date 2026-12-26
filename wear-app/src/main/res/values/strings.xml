@@ -2,7 +2,7 @@
 <resources>
     <string name="wear_beats_decrease">Fewer beats</string>
     <string name="wear_beats_increase">More beats</string>
-    <plurals name="wear_beats_per_bar">
+    <plurals name="wear_beat_count">
         <item quantity="one">%1$d beat</item>
         <item quantity="other">%1$d beats</item>
     </plurals>
@@ -35,4 +35,29 @@
     <string name="wear_bar_number">Bar %1$d of %2$d</string>
     <string name="wear_previous_cue">Previous cue</string>
     <string name="wear_next_cue">Next cue</string>
+    <string name="wear_new_click_track">New click track</string>
+    <string name="wear_unnamed_click_track">Unnamed click track</string>
+    <string name="wear_edit">Edit</string>
+    <string name="wear_name">Name</string>
+    <string name="wear_loop">Loop</string>
+    <string name="wear_add_cue">Add cue</string>
+    <string name="wear_cue">Cue %1$d</string>
+    <string name="wear_tempo_title">Tempo</string>
+    <string name="wear_time_signature">Time signature</string>
+    <string name="wear_length">Length</string>
+    <string name="wear_time">Time</string>
+    <string name="wear_note_value">Note value: %1$d</string>
+    <string name="wear_length_unit">Unit: %1$s</string>
+    <string name="wear_move_earlier">Move earlier</string>
+    <string name="wear_move_later">Move later</string>
+    <string name="wear_duplicate">Duplicate</string>
+    <string name="wear_delete">Delete</string>
+    <string name="wear_delete_click_track">Delete click track</string>
+    <string name="wear_delete_confirmation">Delete %1$s?</string>
+    <string name="wear_beats">Beats</string>
+    <string name="wear_bars">Bars</string>
+    <plurals name="wear_bar_count">
+        <item quantity="one">%1$d bar</item>
+        <item quantity="other">%1$d bars</item>
+    </plurals>
 </resources>

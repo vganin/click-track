@@ -98,7 +98,7 @@ private fun BeatCountRow(beatCount: Int, onChange: (Int) -> Unit) {
             Icon(painterResource(R.drawable.ic_minus), stringResource(R.string.wear_beats_decrease))
         }
         Text(
-            text = pluralStringResource(R.plurals.wear_beats_per_bar, beatCount, beatCount),
+            text = pluralStringResource(R.plurals.wear_beat_count, beatCount, beatCount),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,

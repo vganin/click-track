@@ -2,11 +2,16 @@ package com.vsevolodganin.clicktrack.wear.ui
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.DefaultCue
@@ -15,6 +20,8 @@ import com.vsevolodganin.clicktrack.wear.WearMode
 import com.vsevolodganin.clicktrack.wear.wearApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +34,7 @@ import org.robolectric.annotation.Config
 class WearAppTest {
     private val application = RuntimeEnvironment.getApplication()
     private val metronome = application.wearApplication.component.metronome
+    private val editor = application.wearApplication.component.clickTrackEditor
 
     @get:Rule
     val compose = createComposeRule()
@@ -37,7 +45,7 @@ class WearAppTest {
 
     @Test
     fun `given the metronome when the tempo changes then the screen shows it`() {
-        compose.setContent { WearApp(metronome, isAmbient = false, onTogglePlay = {}) }
+        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
         compose.onNodeWithContentDescription("120 BPM").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Increase tempo").performClick()
@@ -47,7 +55,9 @@ class WearAppTest {
 
     @Test
     fun `given the metronome when it starts playing then the button stops it`() {
-        compose.setContent { WearApp(metronome, isAmbient = false, onTogglePlay = { metronome.playing.value = WearMode.Metronome }) }
+        compose.setContent {
+            WearApp(metronome, editor, isAmbient = false, onTogglePlay = { metronome.playing.value = WearMode.Metronome })
+        }
 
         compose.onNodeWithContentDescription("Play").performClick()
 
@@ -55,9 +65,22 @@ class WearAppTest {
     }
 
     @Test
+    fun `given the menu when the watch dims and wakes up then the menu is still open`() {
+        var isAmbient by mutableStateOf(false)
+        compose.setContent { WearApp(metronome, editor, isAmbient = isAmbient, onTogglePlay = {}) }
+        compose.onNodeWithContentDescription("Menu").performClick()
+
+        isAmbient = true
+        compose.waitForIdle()
+        isAmbient = false
+
+        compose.onNodeWithText("Menu").assertIsDisplayed()
+    }
+
+    @Test
     fun `given a playing polyrhythm when the app opens then its screen is shown and edits the chosen value`() {
         metronome.playing.value = WearMode.Polyrhythm
-        compose.setContent { WearApp(metronome, isAmbient = false, onTogglePlay = {}) }
+        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
 
         compose.onNodeWithContentDescription("Outer ring, 3").performClick()
         compose.onNodeWithContentDescription("Increase").performClick()
@@ -70,13 +93,37 @@ class WearAppTest {
         val clickTrack = ClickTrack(name = "Test song", cues = listOf(DefaultCue, DefaultCue.copy(bpm = 90.bpm)), loop = false)
         val id = application.wearApplication.component.clickTrackRepository.insert(clickTrack)
         metronome.playing.value = WearMode.ClickTrack(id)
-        compose.setContent { WearApp(metronome, isAmbient = false, onTogglePlay = {}) }
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("120 BPM").fetchSemanticsNodes().isNotEmpty() }
+        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+        awaitDescription("120 BPM")
 
         compose.onNodeWithContentDescription("Next cue").performClick()
 
         compose.onNodeWithContentDescription("90 BPM").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next cue").assertIsNotEnabled()
         assertEquals(1, metronome.clickTrackStart.value?.cueIndex)
+    }
+
+    @Test
+    fun `given a click track when its cue is edited then the change is stored`() {
+        val repository = application.wearApplication.component.clickTrackRepository
+        val id = repository.insert(ClickTrack(name = "Edited song", cues = listOf(DefaultCue), loop = false))
+        metronome.playing.value = WearMode.ClickTrack(id)
+        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+        awaitDescription("120 BPM")
+        metronome.playing.value = null
+        awaitDescription("Edit")
+
+        compose.onNodeWithContentDescription("Edit").performClick()
+        compose.onNodeWithText("Cue 1").performClick()
+        compose.onNodeWithText("Tempo").performClick()
+        compose.onNodeWithContentDescription("Increase").performClick()
+
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("121").fetchSemanticsNodes().isNotEmpty() }
+        val cue = runBlocking { repository.getById(id).first() }?.value?.cues?.single()
+        assertEquals(DefaultCue.copy(bpm = 121.bpm), cue)
+    }
+
+    private fun awaitDescription(text: String) = compose.waitUntil(5_000) {
+        compose.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
     }
 }

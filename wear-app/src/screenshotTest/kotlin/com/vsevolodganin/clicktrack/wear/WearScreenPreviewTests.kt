@@ -7,6 +7,12 @@ import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.wear.ui.AmbientScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ClickTracksScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.EditClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.EditCueScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.EditLengthScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.EditTempoScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.EditTimeScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.EditTimeSignatureScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.EmptyClickTracksScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ManyBeatsMetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.MetronomeScreenPreview
@@ -151,3 +157,93 @@ fun PlayingClickTrackScreen() = PlayingClickTrackScreenPreview()
 @Preview(device = WearDevices.LARGE_ROUND)
 @Composable
 fun LargePlayingClickTrackScreen() = PlayingClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditClickTrackScreen() = EditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeEditClickTrackScreen() = EditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianEditClickTrackScreen() = EditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditCueScreen() = EditCueScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeEditCueScreen() = EditCueScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianEditCueScreen() = EditCueScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditTempoScreen() = EditTempoScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeEditTempoScreen() = EditTempoScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianEditTempoScreen() = EditTempoScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditTimeSignatureScreen() = EditTimeSignatureScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeEditTimeSignatureScreen() = EditTimeSignatureScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianEditTimeSignatureScreen() = EditTimeSignatureScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditLengthScreen() = EditLengthScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeEditLengthScreen() = EditLengthScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianEditLengthScreen() = EditLengthScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditTimeScreen() = EditTimeScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeEditTimeScreen() = EditTimeScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianEditTimeScreen() = EditTimeScreenPreview()
