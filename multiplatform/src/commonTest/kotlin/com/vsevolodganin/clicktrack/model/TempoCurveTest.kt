@@ -60,6 +60,24 @@ class TempoCurveTest {
     }
 
     @Test
+    fun `given slowing down when reading the tempo then it changes evenly between the two tempos`() {
+        val curve = cue(start = 180, end = 60, duration = CueDuration.Time(4.seconds)).tempoCurve(BeatsPerMinuteOffset.ZERO)
+
+        val tempos = listOf(-1, 0, 1, 2, 4, 5).map { curve.tempoAt(it.seconds) }
+
+        assertEquals(listOf(180, 180, 150, 120, 60, 60), tempos.map { it.value })
+    }
+
+    @Test
+    fun `given tempo offset when describing the tempo then both tempos include it`() {
+        val cues = listOf(cue(end = null), cue(end = 60), cue(end = 180))
+
+        val texts = cues.map { it.tempoText(BeatsPerMinuteOffset(10)) }
+
+        assertEquals(listOf("70", "70", "70→190"), texts)
+    }
+
+    @Test
     fun `given any curve when converting time to beats and back then time is the same`() {
         val curves = listOf(60 to 180, 180 to 60, 1 to 999, 999 to 1, 119 to 120, 100 to 100).map { (start, end) ->
             cue(start, end, CueDuration.Time(10.seconds)).tempoCurve(BeatsPerMinuteOffset.ZERO)

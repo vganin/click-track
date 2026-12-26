@@ -54,6 +54,9 @@ fun ClickTrack.barsAt(position: CuePosition): CueBars {
     )
 }
 
+fun ClickTrack.tempoAt(position: CuePosition): BeatsPerMinute =
+    cues[position.index].tempoCurve(tempoOffset).tempoAt(position.elapsed)
+
 fun ClickTrack.startOfBar(cueIndex: Int, bar: Int): Duration {
     val cue = cues[cueIndex]
     return startOfCue(cueIndex) + cue.tempoCurve(tempoOffset).timeAt((bar * cue.beatsPerBar).toDouble())

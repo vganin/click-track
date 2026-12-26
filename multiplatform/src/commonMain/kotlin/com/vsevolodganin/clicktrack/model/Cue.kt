@@ -14,7 +14,11 @@ data class Cue(
     val endBpm: BeatsPerMinute? = null,
 ) {
     fun durationAsTimeWithBpmOffset(offset: BeatsPerMinuteOffset): Duration {
-        return duration.asTimeGiven(averageBeatInterval(bpm + offset, (endBpm ?: bpm) + offset), timeSignature)
+        return duration.asTimeGiven(averageBeatIntervalWithBpmOffset(offset), timeSignature)
+    }
+
+    fun averageBeatIntervalWithBpmOffset(offset: BeatsPerMinuteOffset): Duration {
+        return averageBeatInterval(bpm + offset, (endBpm ?: bpm) + offset)
     }
 
     fun tempoCurve(offset: BeatsPerMinuteOffset) = TempoCurve(

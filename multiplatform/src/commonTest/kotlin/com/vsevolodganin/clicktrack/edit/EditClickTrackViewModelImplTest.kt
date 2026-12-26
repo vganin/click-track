@@ -20,6 +20,7 @@ import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -162,6 +163,56 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(DefaultCue.copy(bpm = 90.bpm), viewModel.clickTrack.cues.last())
         assertEquals(2, viewModel.state.value!!.selectedCueIndex)
+    }
+
+    @Test
+    fun `given cue when turning gradual tempo on and off then end tempo appears and disappears`() = runTest {
+        val viewModel = loadedViewModel()
+        val cueId = viewModel.cueId(1)
+
+        val endTempos = List(2) {
+            viewModel.onCueGradualTempoToggle(cueId)
+            viewModel.clickTrack.cues[1].endBpm
+        }
+
+        assertEquals(listOf(140.bpm, null), endTempos)
+    }
+
+    @Test
+    fun `given cue with end tempo when changing it repeatedly then one undo returns it`() = runTest {
+        val viewModel = loadedViewModel()
+        val cueId = viewModel.cueId(1)
+        viewModel.onCueGradualTempoToggle(cueId)
+        viewModel.onCueEndBpmChange(cueId, 141.bpm)
+        viewModel.onCueEndBpmChange(cueId, 142.bpm)
+
+        viewModel.onUndoClick()
+
+        assertEquals(140.bpm, viewModel.clickTrack.cues[1].endBpm)
+    }
+
+    @Test
+    fun `given last cue with end tempo when adding cue then it goes on at that tempo`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onCueGradualTempoToggle(viewModel.cueId(1))
+
+        viewModel.onAddCueClick()
+
+        assertEquals(DefaultCue.copy(bpm = 140.bpm), viewModel.clickTrack.cues.last())
+    }
+
+    @Test
+    fun `given cue with end tempo when switching length to time then the average tempo is used`() = runTest {
+        val viewModel = loadedViewModel()
+        val cueId = viewModel.cueId(1)
+        viewModel.onCueBpmChange(cueId, 60.bpm)
+        viewModel.onCueGradualTempoToggle(cueId)
+        viewModel.onCueEndBpmChange(cueId, 180.bpm)
+        viewModel.onCueDurationChange(cueId, CueDuration.Beats(8))
+
+        viewModel.onCueDurationTypeChange(cueId, CueDuration.Type.TIME)
+
+        assertEquals(CueDuration.Time(4.seconds), viewModel.clickTrack.cues[1].duration)
     }
 
     @Test

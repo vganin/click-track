@@ -48,14 +48,14 @@ import clicktrack.multiplatform.generated.resources.metronome_beat_accent_strong
 import clicktrack.multiplatform.generated.resources.metronome_beat_accent_weak
 import clicktrack.multiplatform.generated.resources.metronome_beat_description
 import com.vsevolodganin.clicktrack.model.BeatAccent
-import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.NoteEvent
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TempoCurve
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.constantTempo
 import com.vsevolodganin.clicktrack.model.defaultBeatAccent
-import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.math.Rational
 import com.vsevolodganin.clicktrack.utils.math.ZERO
@@ -69,7 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun BeatIndicator(
-    bpm: BeatsPerMinute,
+    tempoCurve: TempoCurve,
     timeSignature: TimeSignature,
     pattern: NotePattern,
     accents: List<BeatAccent>,
@@ -87,13 +87,13 @@ fun BeatIndicator(
     val marks = remember(pattern, beatCount, areMarksVisible) {
         if (areMarksVisible) subdivisionMarks(noteOnsetsInBeats(pattern, beatCount), beatCount) else emptyList()
     }
-    val beatPosition = remember(progress, bpm, beatCount) { mutableStateOf(progress?.beatPosition(bpm, beatCount)) }
+    val beatPosition = remember(progress, tempoCurve, beatCount) { mutableStateOf(progress?.beatPosition(tempoCurve, beatCount)) }
 
-    LaunchedEffect(progress, bpm, beatCount) {
+    LaunchedEffect(progress, tempoCurve, beatCount) {
         if (progress == null || progress.isPaused) return@LaunchedEffect
         while (true) {
             withFrameNanos { }
-            beatPosition.value = progress.beatPosition(bpm, beatCount)
+            beatPosition.value = progress.beatPosition(tempoCurve, beatCount)
         }
     }
 
@@ -251,10 +251,9 @@ private fun subdivisionMarks(onsets: List<Double>, beatCount: Int): List<Subdivi
     }
 }
 
-private fun PlayProgress.beatPosition(bpm: BeatsPerMinute, beatCount: Int): Double? {
+private fun PlayProgress.beatPosition(tempoCurve: TempoCurve, beatCount: Int): Double? {
     if (beatCount <= 0) return null
-    val beats = realPosition / bpm.interval
-    return beats.mod(beatCount.toDouble())
+    return tempoCurve.beatsAt(realPosition).mod(beatCount.toDouble())
 }
 
 private fun noteOnsetsInBeats(pattern: NotePattern, beatCount: Int): List<Double> {
@@ -288,7 +287,7 @@ private const val HIT_MARK_SCALE = 1.6f
 @Composable
 private fun Preview() = ClickTrackTheme {
     BeatIndicator(
-        bpm = 90.bpm,
+        tempoCurve = constantTempo(90.bpm),
         timeSignature = TimeSignature(4, 4),
         pattern = NotePattern.TRIPLET_X2,
         accents = listOf(BeatAccent.STRONG, BeatAccent.WEAK, BeatAccent.MUTED, BeatAccent.WEAK),

@@ -15,7 +15,7 @@
     <string name="about_x">X</string>
     <string name="app_name">Click Track</string>
     <string name="bpm_input_suffix"> bpm</string>
-    <string name="bpm_value">%1$d BPM</string>
+    <string name="bpm_value">%1$s BPM</string>
     <string name="click_track_list_add">New click track</string>
     <string name="click_track_list_add_empty">Empty</string>
     <string name="click_track_list_add_empty_description">Add cues one by one</string>
@@ -89,10 +89,13 @@
     <string name="edit_click_track_all_tempos">All tempos</string>
     <string name="edit_click_track_cue_name">Cue name (optional)</string>
     <string name="edit_click_track_decrease_all_tempos">Decrease all tempos</string>
+    <string name="edit_click_track_decrease_end_tempo">Decrease end tempo</string>
     <string name="edit_click_track_decrease_length">Make cue shorter</string>
     <string name="edit_click_track_delete_cue">Delete</string>
     <string name="edit_click_track_duplicate_cue">Duplicate</string>
+    <string name="edit_click_track_gradual_tempo">Gradual change</string>
     <string name="edit_click_track_increase_all_tempos">Increase all tempos</string>
+    <string name="edit_click_track_increase_end_tempo">Increase end tempo</string>
     <string name="edit_click_track_increase_length">Make cue longer</string>
     <string name="edit_click_track_last_cue">A click track needs at least one cue</string>
     <string name="edit_click_track_leave_description">If you don’t save, the changes to this click track will be lost.</string>
@@ -159,7 +162,7 @@
     <string name="metronome_subdivision">Subdivision</string>
     <string name="metronome_tempo_wheel">Tempo</string>
     <string name="metronome_time_signature">Time signature</string>
-    <string name="now_playing_cue">%1$s, %2$d BPM</string>
+    <string name="now_playing_cue">%1$s, %2$s BPM</string>
     <string name="now_playing_metronome">%1$d BPM, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d against %2$d</string>
     <string name="play_click_track_bar">Bar in the cue</string>
@@ -181,7 +184,7 @@
     </plurals>
     <string name="play_click_track_position">Position in the click track</string>
     <string name="play_click_track_previous_cue">Previous cue</string>
-    <string name="player_service_notification_cue">%1$s, %2$d BPM, %3$d/%4$d</string>
+    <string name="player_service_notification_cue">%1$s, %2$s BPM, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Faster by %1$d</string>
     <string name="player_service_notification_next_cue">Then %1$s</string>
     <string name="player_service_notification_next_end">Then the end of the track</string>

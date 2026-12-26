@@ -62,3 +62,30 @@ val PREVIEW_CLICK_TRACK_2 = ClickTrackWithDatabaseId(
         loop = false,
     ),
 )
+
+val PREVIEW_GRADUAL_TEMPO_CLICK_TRACK = ClickTrackWithDatabaseId(
+    id = ClickTrackId.Database(3),
+    value = ClickTrack(
+        name = "Preview 3",
+        cues = listOf(
+            Cue(
+                bpm = 80.bpm,
+                timeSignature = TimeSignature(4, 4),
+                duration = CueDuration.Measures(1),
+            ),
+            Cue(
+                bpm = 80.bpm,
+                timeSignature = TimeSignature(4, 4),
+                duration = CueDuration.Measures(4),
+                endBpm = 140.bpm,
+            ),
+            Cue(
+                bpm = 140.bpm,
+                timeSignature = TimeSignature(4, 4),
+                duration = CueDuration.Measures(2),
+                endBpm = 60.bpm,
+            ),
+        ),
+        loop = false,
+    ),
+)
