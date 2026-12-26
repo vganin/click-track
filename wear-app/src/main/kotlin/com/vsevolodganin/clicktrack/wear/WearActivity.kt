@@ -18,7 +18,9 @@ class WearActivity : ComponentActivity() {
 
     private var isAmbient by mutableStateOf(false)
 
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted && wearApplication.component.metronome.isPlaying.value) MetronomeService.start(this)
+    }
 
     private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {

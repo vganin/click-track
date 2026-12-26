@@ -10,18 +10,18 @@ import com.vsevolodganin.clicktrack.wear.WearMetronome
 
 @Composable
 fun WearApp(metronome: WearMetronome, isAmbient: Boolean, onTogglePlay: () -> Unit) {
-    val state = metronome.state.collectAsState(initial = null).value
+    val currentState = metronome.state.collectAsState(initial = null)
 
     WearTheme {
-        if (state == null) return@WearTheme
         if (isAmbient) {
-            AmbientScreen(state)
+            currentState.value?.let { AmbientScreen(it) }
             return@WearTheme
         }
         AppScaffold {
             val navController = rememberSwipeDismissableNavController()
             SwipeDismissableNavHost(navController, startDestination = METRONOME) {
                 composable(METRONOME) {
+                    val state = currentState.value ?: return@composable
                     MetronomeScreen(
                         state = state,
                         onTempoChange = metronome::changeTempo,
@@ -31,6 +31,7 @@ fun WearApp(metronome: WearMetronome, isAmbient: Boolean, onTogglePlay: () -> Un
                     )
                 }
                 composable(SETTINGS) {
+                    val state = currentState.value ?: return@composable
                     SettingsScreen(
                         state = state,
                         onBeatCountChange = metronome::setBeatCount,

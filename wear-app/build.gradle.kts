@@ -119,4 +119,6 @@ dependencies {
     coreLibraryDesugaring(libs.desugarJdkLibs)
 
     testImplementation(kotlin("test-junit"))
+    testImplementation(libs.androidx.compose.uiTestJunit4)
+    testImplementation(libs.robolectric)
 }

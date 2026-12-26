@@ -252,6 +252,8 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - With sound, the shared `Player` keeps time and `PlaybackState` says what is heard. Without sound (turned off, or no speaker and no headphones, see `AudioOutputs`), no audio runs and the service makes the `PlaybackState` itself. Both go to `WearMetronome.playback`, which the vibration and the ring on the screen follow, so switching between them keeps the beat.
 - `BeatFollower` turns `PlayProgress` into beats. The player reports a new progress about once per bar and after each change, and each one corrects the drift, so `nextBeat` makes sure that a beat near such a correction is neither repeated nor lost. While sound hasn't been heard yet, the progress stands still, and the first beat waits for it.
 - Vibrations use the alarm usage, because Battery Saver drops media vibrations.
+- `SwipeDismissableNavHost` keeps the first version of its destination lambdas, so a value captured outside `composable { }` never updates. Read state inside each destination, like `WearApp` does; `WearAppTest` guards it.
+- Android shows no notification for a service that started before the notification permission was granted, so `WearActivity` starts the playing service again after the grant, which posts it.
 - The crown changes the tempo by 1 per 12 dp of its movement; bezels that click change it by 1 per click. Crown ticks are off while playing, because they would feel like beats.
 - The metronome screen is laid out in units of 1/192 of the screen's diameter, text included, so it looks the same on every watch and ignores the text size setting, which has no room to grow there. The settings screen follows it.
 
