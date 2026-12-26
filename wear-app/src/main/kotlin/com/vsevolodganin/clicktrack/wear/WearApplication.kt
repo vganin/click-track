@@ -10,7 +10,11 @@ class WearApplication : Application() {
     val component: WearApplicationComponent by lazy(LazyThreadSafetyMode.NONE) {
         createGraphFactory<WearApplicationComponent.Factory>().create(this)
     }
+
+    val playerComponent: WearPlayerComponent by lazy(LazyThreadSafetyMode.NONE) {
+        component.playerComponentFactory.create()
+    }
 }
 
-val Context.wearComponent: WearApplicationComponent
-    get() = applicationContext.cast<WearApplication>().component
+val Context.wearApplication: WearApplication
+    get() = applicationContext.cast()

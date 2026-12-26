@@ -11,7 +11,7 @@ import dev.zacsweers.metro.Provides
 interface WearApplicationComponent {
 
     val metronome: WearMetronome
-    val metronomeServiceComponentFactory: MetronomeServiceComponent.Factory
+    val playerComponentFactory: WearPlayerComponent.Factory
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -20,12 +20,12 @@ interface WearApplicationComponent {
 }
 
 @GraphExtension(PlayerServiceScope::class)
-interface MetronomeServiceComponent {
+interface WearPlayerComponent {
 
     fun inject(service: MetronomeService)
 
     @GraphExtension.Factory
     fun interface Factory {
-        fun create(): MetronomeServiceComponent
+        fun create(): WearPlayerComponent
     }
 }

@@ -35,7 +35,7 @@ class WearActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
 
-        val metronome = wearComponent.metronome
+        val metronome = wearApplication.component.metronome
         setContent {
             WearApp(
                 metronome = metronome,

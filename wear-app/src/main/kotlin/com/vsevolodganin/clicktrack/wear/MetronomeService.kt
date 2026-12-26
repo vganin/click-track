@@ -30,6 +30,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -43,11 +44,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class MetronomeService : Service() {
 
-    @Inject
-    private lateinit var scope: CoroutineScope
+    private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
     @Inject
     private lateinit var metronome: WearMetronome
@@ -84,7 +86,7 @@ class MetronomeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        wearComponent.metronomeServiceComponentFactory.create().inject(this)
+        wearApplication.playerComponent.inject(this)
         notificationManager.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
                 .setName(getString(R.string.wear_metronome))
@@ -102,8 +104,6 @@ class MetronomeService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
-        latencyTracker.stop()
-        audioFocusManager.releaseAudioFocus()
         if (wakeLock.isHeld) wakeLock.release()
         metronome.isPlaying.value = false
         metronome.playback.value = null
@@ -128,8 +128,11 @@ class MetronomeService : Service() {
         }
     }
 
-    private suspend fun playWithSound() {
-        if (!audioFocusManager.requestAudioFocus()) return stopSelf()
+    private suspend fun playWithSound() = playerMutex.withLock {
+        if (!audioFocusManager.requestAudioFocus()) {
+            stopSelf()
+            return@withLock
+        }
         latencyTracker.start()
         try {
             coroutineScope {
@@ -211,6 +214,8 @@ class MetronomeService : Service() {
         }
 
         private fun intent(context: Context) = Intent(context, MetronomeService::class.java)
+
+        private val playerMutex = Mutex()
 
         private const val ACTION_STOP = "stop"
         private const val CHANNEL_ID = "metronome"
