@@ -28,8 +28,6 @@ class ReleaseBranch(
     private val gitDir: File,
     private val releaseDir: File,
 ) {
-    private class Build(val number: Int, val versionName: String)
-
     private class Hotfix(val number: Int, val title: String, val url: String, val commit: String)
 
     private val gitHub = GitHubApi(repository, token)
@@ -38,69 +36,63 @@ class ReleaseBranch(
 
     fun prepare(enteredVersion: String, includeFeatures: Boolean): PreparedRelease {
         val branch = platform.releaseBranch
-        val main = mainGit.run("rev-parse", "HEAD")
         val existingBranch = "refs/remotes/origin/$branch"
             .takeIf { mainGit.tryRun("rev-parse", "--verify", "--quiet", it).exitCode == 0 }
-        if (existingBranch == null && !includeFeatures) {
+        if (existingBranch != null) {
+            checkOnlyHasCommitsFromMain(branch, existingBranch)
+        } else if (!includeFeatures) {
             throw GradleException("There is no $branch branch. Include new features from $mainBranch to create it from there.")
         }
-        val mainBuild = build(main)
-        val currentBuild = existingBranch?.let(::build) ?: mainBuild
-        val currentVersion = ReleaseVersion.parse(currentBuild.versionName)
+
+        val versionFile = gitDir.resolve(platform.versionFile).readText()
+        val currentVersion = ReleaseVersion.parse(find(versionNameRegex, versionFile))
         val version = if (enteredVersion.isEmpty()) currentVersion else ReleaseVersion.parse(enteredVersion)
         if (version < currentVersion) {
-            throw GradleException("$branch is already at $currentVersion, so $version can't be deployed. Enter $currentVersion or higher.")
+            throw GradleException("$mainBranch is already at $currentVersion, so $version can't be deployed. Enter $currentVersion or higher.")
         }
         if (version in ReleaseDraft.publishedVersions(platform, gitHub.releases())) {
             throw GradleException("${platform.displayName} $version is already published on GitHub. Enter a higher version.")
         }
-        val buildNumber = maxOf(mainBuild.number, currentBuild.number) + 1
+        val buildNumber = find(buildNumberRegex, versionFile).toInt() + 1
 
-        mainGit.run("worktree", "add", "--no-track", "-B", branch, releaseDir.path, existingBranch ?: main)
-        if (existingBranch == null) println("Created $branch from $mainBranch")
-        if (includeFeatures) mergeMain(branch, main) else copyHotfixes(branch, main)
-        setVersion(version, buildNumber)
+        val bumpMessage = "Bump ${platform.displayName} app version to $version ($buildNumber)"
+        commitVersion(mainGit, gitDir, version, buildNumber, bumpMessage)
+        val main = mainGit.run("rev-parse", "HEAD")
+
+        if (includeFeatures) {
+            checkOut(branch, commitWithEverythingFromMain(branch, existingBranch, main))
+        } else {
+            checkOut(branch, checkNotNull(existingBranch))
+            copyHotfixes(branch, main)
+            commitVersion(releaseGit, releaseDir, version, buildNumber, "$bumpMessage\n\n(cherry picked from commit $main)")
+        }
 
         return PreparedRelease(branch, version, buildNumber, releaseGit.run("rev-parse", "HEAD"))
     }
 
-    private fun build(ref: String): Build {
-        val versionFile = mainGit.run("show", "$ref:${platform.versionFile}")
-        val number = buildNumberRegex.find(versionFile)?.groupValues?.get(2)
-        val versionName = versionNameRegex.find(versionFile)?.groupValues?.get(2)
-        if (number == null || versionName == null) throw GradleException(versionNotFoundMessage)
-        return Build(number.toInt(), versionName)
+    private fun checkOnlyHasCommitsFromMain(branch: String, ref: String) {
+        val otherCommits = mainGit.commits("--no-merges", "HEAD..$ref")
+            .filterNot { commit -> commit.copiedFrom.isNotEmpty() && commit.copiedFrom.all { mainGit.isAncestor(it, "HEAD") } }
+        if (otherCommits.isNotEmpty()) {
+            throw GradleException(
+                "$branch has commits that aren't in $mainBranch: ${otherCommits.joinToString { "${it.sha.take(7)} \"${it.subject}\"" }}. " +
+                    "Bring them to $mainBranch first and copy them from there with `git cherry-pick -x`.",
+            )
+        }
     }
 
-    private fun mergeMain(branch: String, main: String) {
-        if (releaseGit.isAncestor(main, "HEAD")) {
-            println("$branch already has everything from $mainBranch")
-            return
-        }
-
-        val message = "Merge $mainBranch into $branch"
-        if (hasOnlyChangesFromMain(main)) {
-            releaseGit.run("merge", "--no-ff", "--no-commit", "-s", "ours", main)
-            releaseGit.run("read-tree", "--reset", "-u", main)
-            releaseGit.run("commit", "-m", message)
-        } else {
-            keepVersionOnMerge()
-            val merge = releaseGit.tryRun("merge", "--no-ff", "-m", message, main)
-            if (merge.exitCode != 0) {
-                val files = releaseGit.conflictingFiles()
-                if (files.isEmpty()) throw GradleException("Merging $mainBranch failed:\n${merge.output}\n${merge.errors}")
-                throw GradleException(
-                    "$mainBranch doesn't merge into $branch because of conflicts in ${files.joinToString()}. " +
-                        "Merge $mainBranch into $branch by hand, push the merge commit and deploy again.",
-                )
-            }
+    private fun commitWithEverythingFromMain(branch: String, existingBranch: String?, main: String): String {
+        if (existingBranch == null || mainGit.isAncestor(existingBranch, main)) {
+            println("$branch is now the same as $mainBranch")
+            return main
         }
         println("Merged $mainBranch into $branch")
+        return mainGit.run("commit-tree", "$main^{tree}", "-p", existingBranch, "-p", main, "-m", "Merge $mainBranch into $branch")
     }
 
-    private fun hasOnlyChangesFromMain(main: String): Boolean = releaseGit.commits("--no-merges", "$main..HEAD")
-        .filterNot { it.subject.startsWith(bumpSubject) }
-        .all { commit -> commit.copiedFrom.isNotEmpty() && commit.copiedFrom.all { releaseGit.isAncestor(it, main) } }
+    private fun checkOut(branch: String, commit: String) {
+        mainGit.run("worktree", "add", "--no-track", "-B", branch, releaseDir.path, commit)
+    }
 
     private fun copyHotfixes(branch: String, main: String) {
         val copiedCommits = releaseGit.copiedCommits("HEAD")
@@ -109,7 +101,6 @@ class ReleaseBranch(
             .filterNot { it in copiedCommits }
             .mapNotNull { hotfixes[it] }
 
-        keepVersionOnMerge()
         missingHotfixes.forEach { copyHotfix(it, branch) }
         if (missingHotfixes.isEmpty()) println("$branch already has every hotfix from $mainBranch")
     }
@@ -153,35 +144,19 @@ class ReleaseBranch(
         println("Skipped hotfix $description, because $branch already has the same changes")
     }
 
-    private fun keepVersionOnMerge() {
-        val versionFile = releaseDir.resolve(platform.versionFile).readText()
-        val replacements = listOf(buildNumberRegex, versionNameRegex).joinToString(" ") { regex ->
-            val (prefix, value) = regex.find(versionFile)?.destructured
-                ?: throw GradleException(versionNotFoundMessage)
-            "s/(\\Q$prefix\\E)[^;\\s]+/\${1}$value/;"
-        }
-        releaseGit.run("config", "merge.$MERGE_DRIVER.driver", "perl -pi -e '$replacements' %O %A %B && git merge-file %A %O %B")
-        val attributes = File(mainGit.run("rev-parse", "--path-format=absolute", "--git-common-dir"), "info/attributes")
-        attributes.parentFile.mkdirs()
-        attributes.writeText("${platform.versionFile} merge=$MERGE_DRIVER\n")
-    }
-
-    private fun setVersion(version: ReleaseVersion, buildNumber: Int) {
-        val versionFile = releaseDir.resolve(platform.versionFile)
+    private fun commitVersion(git: Git, directory: File, version: ReleaseVersion, buildNumber: Int, message: String) {
+        val versionFile = directory.resolve(platform.versionFile)
         versionFile.writeText(
             versionFile.readText()
                 .replace(buildNumberRegex) { "${it.groupValues[1]}$buildNumber" }
                 .replace(versionNameRegex) { "${it.groupValues[1]}$version" },
         )
-        releaseGit.run("commit", "-m", "$bumpSubject $version ($buildNumber)", "--", platform.versionFile)
+        git.run("commit", "-m", message, "--", platform.versionFile)
     }
 
-    private val versionNotFoundMessage = "Found no ${platform.displayName} version in ${platform.versionFile}"
-    private val bumpSubject = "Bump ${platform.displayName} app version to"
+    private fun find(regex: Regex, versionFile: String): String = regex.find(versionFile)?.groupValues?.get(2)
+        ?: throw GradleException("Found no ${platform.displayName} version in ${platform.versionFile}")
+
     private val buildNumberRegex = "(${Regex.escape(platform.buildNumberPrefix)})(\\d+)".toRegex()
     private val versionNameRegex = "(${Regex.escape(platform.versionNamePrefix)})([^;\\s]+)".toRegex()
-
-    private companion object {
-        const val MERGE_DRIVER = "app-version"
-    }
 }
