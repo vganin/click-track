@@ -101,3 +101,29 @@ jobs:
           -PreleaseVersion="$VERSION"
           -PreleaseBuildNumber="$BUILD_NUMBER"
           -PreleaseCommit="$COMMIT"
+      - name: Build Wear OS app
+        if: hashFiles('release/wear-app/build.gradle.kts') != ''
+        id: build_wear_app
+        working-directory: release
+        run: >
+          ./gradlew -s
+          :wear-app:bundleRelease
+      - name: Sign Wear OS app
+        if: steps.build_wear_app.outcome == 'success'
+        uses: r0adkll/sign-android-release@v1
+        id: sign_wear_app
+        with:
+          releaseDirectory: release/wear-app/build/outputs/bundle/release
+          signingKeyBase64: ${{ secrets.GPC_KEYSTORE }}
+          alias: ${{ secrets.GPC_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.GPC_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.GPC_KEY_PASSWORD }}
+      - name: Upload Wear OS app to Google Play
+        if: steps.sign_wear_app.outcome == 'success'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
+          packageName: com.vsevolodganin.clicktrack
+          releaseFiles: ${{ steps.sign_wear_app.outputs.signedReleaseFile }}
+          tracks: wear:qa
+          status: completed
