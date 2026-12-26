@@ -1,0 +1,76 @@
+package com.vsevolodganin.clicktrack.wear
+
+import android.app.Application
+import android.media.AudioAttributes
+import android.os.Build
+import android.os.Process
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import com.vsevolodganin.clicktrack.di.component.ApplicationScope
+import com.vsevolodganin.clicktrack.model.BeatAccent
+import com.vsevolodganin.clicktrack.model.fittedTo
+import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
+import com.vsevolodganin.clicktrack.utils.coroutine.createSingleThreadCoroutineDispatcher
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlin.time.Duration
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
+
+@SingleIn(ApplicationScope::class)
+@Inject
+class BeatVibrator(
+    private val application: Application,
+    private val userPreferences: UserPreferencesRepository,
+    private val wearPreferences: WearPreferences,
+) {
+    private val dispatcher by lazy {
+        createSingleThreadCoroutineDispatcher("ClickTrackVibrator", Process.THREAD_PRIORITY_URGENT_AUDIO)
+    }
+    private val vibrator by lazy { application.getSystemService(Vibrator::class.java) }
+
+    suspend fun vibrate(playback: Flow<PlaybackState?>) = withContext(dispatcher) {
+        val follower = BeatFollower(::onBeat)
+        combine(playback, wearPreferences.isVibrationOn.flow, ::Pair).collectLatest { (playback, isVibrationOn) ->
+            val barDuration = playback?.duration
+            if (barDuration != null && isVibrationOn) {
+                follower.follow(playback.progress, barDuration, userPreferences.metronomeTimeSignature.value.noteCount)
+            }
+        }
+    }
+
+    private fun onBeat(beatIndex: Int, interval: Duration) {
+        val accents = userPreferences.metronomeBeatAccents.value.fittedTo(beatIndex + 1)
+        val (duration, amplitude) = when (accents[beatIndex]) {
+            BeatAccent.STRONG -> STRONG_DURATION_MILLIS to STRONG_AMPLITUDE
+            BeatAccent.WEAK -> WEAK_DURATION_MILLIS to WEAK_AMPLITUDE
+            BeatAccent.MUTED -> return
+        }
+        val effect = VibrationEffect.createOneShot(minOf(duration, interval.inWholeMilliseconds / 2).coerceAtLeast(1), amplitude)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            vibrateBeforeTiramisu(effect)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun vibrateBeforeTiramisu(effect: VibrationEffect) = vibrator.vibrate(
+        effect,
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build(),
+    )
+
+    private companion object {
+        const val STRONG_DURATION_MILLIS = 80L
+        const val STRONG_AMPLITUDE = 255
+        const val WEAK_DURATION_MILLIS = 35L
+        const val WEAK_AMPLITUDE = 160
+    }
+}

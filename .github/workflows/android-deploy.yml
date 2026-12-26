@@ -2,10 +2,15 @@ name: Android Deploy
 on:
   workflow_dispatch:
     inputs:
-      version_name:
-        description: "Version name, e.g. 1.5.0. Leave empty to keep clicktrack.android.versionName from gradle.properties."
-        required: false
+      version:
+        description: "Version to deploy, two numbers, e.g. 2.0. The third number is set automatically."
+        required: true
         type: string
+      include_features:
+        description: "Include new features from main"
+        required: false
+        default: false
+        type: boolean
 concurrency:
   group: "deploy"
   cancel-in-progress: false
@@ -15,13 +20,19 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
+      - name: Check that the deploy runs from the default branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          echo "::error::Run the deploy from ${{ github.event.repository.default_branch }}. It picks the release branch by the version."
+          exit 1
       - name: Check that the deploy key is set
         env:
           VERSION_UPDATER_DEPLOY_KEY: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
         run: |
           if [ -z "$VERSION_UPDATER_DEPLOY_KEY" ]; then
-            echo "::error::The VERSION_UPDATER_DEPLOY_KEY secret is not set, so the version bump could not be pushed"
+            echo "::error::The VERSION_UPDATER_DEPLOY_KEY secret is not set, so the release branch could not be pushed"
             exit 1
           fi
       - name: Checkout
@@ -30,18 +41,25 @@ jobs:
           fetch-depth: 0
           ssh-key: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
       - name: Check that the deploy key has write access
-        run: git push --dry-run origin HEAD
+        run: git push --dry-run origin HEAD:refs/heads/deploy-key-check
       - name: Setup JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
           cache: 'gradle'
-      - name: Bump Android app version code and set version name
+      - name: Prepare release branch
+        id: release
         env:
-          VERSION_NAME: ${{ inputs.version_name }}
-        run: ./gradlew :incrementAndroidAppVersion -PversionName="$VERSION_NAME"
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          INCLUDE_FEATURES: ${{ inputs.include_features }}
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          ./gradlew :prepareAndroidRelease -PversionLine="$VERSION" -PincludeFeatures="$INCLUDE_FEATURES"
       - name: Build Android app
+        working-directory: release
         run: >
           ./gradlew -s
           :android-app:bundleRelease
@@ -49,7 +67,7 @@ jobs:
         uses: r0adkll/sign-android-release@v1
         id: sign_app
         with:
-          releaseDirectory: android-app/build/outputs/bundle/release
+          releaseDirectory: release/android-app/build/outputs/bundle/release
           signingKeyBase64: ${{ secrets.GPC_KEYSTORE }}
           alias: ${{ secrets.GPC_KEY_ALIAS }}
           keyStorePassword: ${{ secrets.GPC_KEYSTORE_PASSWORD }}
@@ -62,18 +80,50 @@ jobs:
           releaseFiles: ${{ steps.sign_app.outputs.signedReleaseFile }}
           track: internal
           status: completed
-      - name: Commit and push Android app version bump
+      - name: Push release branch
+        env:
+          BRANCH: ${{ steps.release.outputs.branch }}
         run: |
-          version_code=$(grep -oE "^clicktrack.android.versionCode=[0-9]+" gradle.properties | cut -d= -f2)
-          version_name=$(grep -E "^clicktrack.android.versionName=" gradle.properties | cut -d= -f2-)
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add gradle.properties
-          git commit -m "Bump Android app version to $version_name ($version_code)"
-          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
-          git push origin HEAD
+          git -C release reset --hard HEAD
+          if git fetch origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"; then
+            git -C release merge --no-edit "refs/remotes/origin/$BRANCH"
+          fi
+          git push origin "refs/heads/$BRANCH"
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+          BUILD_NUMBER: ${{ steps.release.outputs.build_number }}
+          COMMIT: ${{ steps.release.outputs.commit }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
-        run: ./gradlew :updateAndroidReleaseDraft
+        run: >
+          ./gradlew :updateAndroidReleaseDraft
+          -PreleaseVersion="$VERSION"
+          -PreleaseBuildNumber="$BUILD_NUMBER"
+          -PreleaseCommit="$COMMIT"
+      - name: Build Wear OS app
+        if: hashFiles('release/wear-app/build.gradle.kts') != ''
+        id: build_wear_app
+        working-directory: release
+        run: >
+          ./gradlew -s
+          :wear-app:bundleRelease
+      - name: Sign Wear OS app
+        if: steps.build_wear_app.outcome == 'success'
+        uses: r0adkll/sign-android-release@v1
+        id: sign_wear_app
+        with:
+          releaseDirectory: release/wear-app/build/outputs/bundle/release
+          signingKeyBase64: ${{ secrets.GPC_KEYSTORE }}
+          alias: ${{ secrets.GPC_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.GPC_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.GPC_KEY_PASSWORD }}
+      - name: Upload Wear OS app to Google Play
+        if: steps.sign_wear_app.outcome == 'success'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
+          packageName: com.vsevolodganin.clicktrack
+          releaseFiles: ${{ steps.sign_wear_app.outputs.signedReleaseFile }}
+          tracks: wear:qa
+          status: completed

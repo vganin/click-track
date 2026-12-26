@@ -1,9 +1,9 @@
 name: Android Check
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'android-release/**' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'android-release/**' ]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -23,27 +23,35 @@ jobs:
           cache: 'gradle'
       - name: Check code
         run: ./gradlew :checkAndroid
-      - name: Build debug APK
-        run: ./gradlew :android-app:assembleDebug
+      - name: Build debug APKs
+        run: ./gradlew :android-app:assembleDebug :wear-app:assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           path: android-app/build/outputs/apk/debug/*.apk
           archive: false
           if-no-files-found: error
+      - name: Upload watch debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: wear-app/build/outputs/apk/debug/*.apk
+          archive: false
+          if-no-files-found: error
       - name: Collect screenshot test report
         if: failure()
         env:
-          REPORT_DIR: android-app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite
-          RESULTS_DIR: android-app/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results
           STAGING_DIR: ${{ runner.temp }}/screenshot-test-report
         run: |
-          [ -d "$REPORT_DIR" ] || exit 0
           mkdir -p "$STAGING_DIR"
-          for dir in "$REPORT_DIR" "$RESULTS_DIR/rendered" "$RESULTS_DIR/diffs" android-app/src/screenshotTestDefaultDebug/reference; do
-            if [ -d "$dir" ]; then rsync -aR "$dir" "$STAGING_DIR/"; fi
+          for app in android-app wear-app; do
+            report="$app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite"
+            results="$app/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results"
+            [ -d "$report" ] || continue
+            for dir in "$report" "$results/rendered" "$results/diffs" "$app/src/screenshotTestDefaultDebug/reference"; do
+              if [ -d "$dir" ]; then rsync -aR "$dir" "$STAGING_DIR/"; fi
+            done
+            echo "<p><a href=\"$report/index.html\">$app</a></p>" >> "$STAGING_DIR/index.html"
           done
-          echo "<meta http-equiv=\"refresh\" content=\"0; url=$REPORT_DIR/index.html\">" > "$STAGING_DIR/index.html"
       - name: Upload screenshot test report
         if: failure()
         uses: actions/upload-artifact@v7
