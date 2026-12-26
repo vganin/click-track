@@ -2,13 +2,18 @@ name: Key Rotation Experiment
 on:
   push:
     branches: [ claude/project-thread-8ghef7 ]
+concurrency:
+  group: key-rotation
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
     name: API ${{ matrix.api }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
     strategy:
       fail-fast: false
       matrix:
@@ -26,9 +31,11 @@ jobs:
       - name: Start emulator
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n t -k "system-images;android-${{ matrix.api }};default;x86_64"
           nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 900 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ] && adb shell pm path android > /dev/null 2>&1; do sleep 3; done' || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          sleep 15; kill -0 $! || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ] && adb shell pm path android > /dev/null 2>&1; do sleep 3; done' || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
           sleep 10
       - name: Test
         run: |
