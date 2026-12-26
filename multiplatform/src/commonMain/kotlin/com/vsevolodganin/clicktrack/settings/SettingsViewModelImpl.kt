@@ -49,12 +49,14 @@ class SettingsViewModelImpl(
         userPreferences.playsWithOtherAudioFlow,
         languageStore.appLanguage,
         userPreferences.playbackControls.flow,
-    ) { theme, ignoreAudioFocus, language, playbackControls ->
+        userPreferences.countInBars.flow,
+    ) { theme, ignoreAudioFocus, language, playbackControls, countInBars ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
             isIgnoreAudioFocusAvailable = playbackControls.orAvailable().canPlayWithOtherAudio,
             language = language,
+            countInBars = countInBars,
             playbackControls = playbackControls.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         )
@@ -66,6 +68,7 @@ class SettingsViewModelImpl(
             ignoreAudioFocus = userPreferences.playsWithOtherAudio,
             isIgnoreAudioFocusAvailable = userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio,
             language = languageStore.appLanguage.value,
+            countInBars = userPreferences.countInBars.value,
             playbackControls = userPreferences.playbackControls.value.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         ),
@@ -85,6 +88,10 @@ class SettingsViewModelImpl(
         if (userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio) {
             userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
         }
+    }
+
+    override fun onCountInBarsChange(bars: Int) {
+        userPreferences.countInBars.value = bars
     }
 
     override fun onPlaybackControlsChange(playbackControls: PlaybackControls) {

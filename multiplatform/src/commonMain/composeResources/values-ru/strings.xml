@@ -184,6 +184,7 @@
     <string name="play_click_track_bar">Такт в части</string>
     <string name="play_click_track_bar_position">Такт %1$d из %2$d</string>
     <string name="play_click_track_cue_position">Часть %1$d из %2$d</string>
+    <string name="play_click_track_count_in">Отсчёт</string>
     <string name="play_click_track_delete">Удалить клик-трек</string>
     <string name="play_click_track_delete_description">Это можно будет сразу отменить</string>
     <string name="play_click_track_edit">Редактировать</string>
@@ -224,6 +225,9 @@
     <string name="selection_delete">Удалить выбранное</string>
     <string name="selection_none">Снять выбор</string>
     <string name="selection_start">Выбрать</string>
+    <string name="settings_count_in">Отсчёт перед стартом</string>
+    <string name="settings_count_in_description">Сколько тактов прозвучит перед стартом сохранённого клик-трека с начала. В экспортированное аудио отсчёт не попадает.</string>
+    <string name="settings_count_in_off">Выкл.</string>
     <string name="settings_ignore_audio_focus">Воспроизводить вместе с другим аудио</string>
     <string name="settings_ignore_audio_focus_description">Отключите, чтобы автоматически останавливать воспроизведение клик-трека при запуске другого аудио.</string>
     <string name="settings_ignore_audio_focus_unavailable">Недоступно, пока в настройке «Управление на экране блокировки» выбран «Плеер».</string>

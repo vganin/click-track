@@ -70,6 +70,17 @@ class PlayThroughRestartsTest {
     }
 
     @Test
+    fun `given count in longer than the track when the engine stops then the count in goes on`() = runTest {
+        launchPlayback(startingAt = (-20).seconds)
+        advanceTimeBy(3.seconds)
+
+        restarts.send(Unit)
+        runCurrent()
+
+        assertEquals((-17).seconds, plays.last().startingAt)
+    }
+
+    @Test
     fun `given no engine stops when playback finishes then it is not repeated`() = runTest {
         val playback = launchPlayback(isEndless = false)
 

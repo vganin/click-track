@@ -65,6 +65,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
                 ignoreAudioFocus = false,
                 isIgnoreAudioFocusAvailable = defaultPlaybackControls.canPlayWithOtherAudio,
                 language = AppLanguage.SYSTEM,
+                countInBars = 0,
                 playbackControls = defaultPlaybackControls,
                 showCrashSimulationButtons = buildConfig.isDebug,
             ),
@@ -110,6 +111,16 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
 
         viewModel.state.awaitValue { it.ignoreAudioFocus }
         assertEquals(true, preferences.ignoreAudioFocus.value)
+    }
+
+    @Test
+    fun `given settings when count in is changed then it is stored and shown`() = runTest {
+        val bars = 2
+
+        viewModel.onCountInBarsChange(bars)
+
+        viewModel.state.awaitValue { it.countInBars == 2 }
+        assertEquals(2, preferences.countInBars.value)
     }
 
     @Test

@@ -16,6 +16,8 @@ interface SettingsViewModel {
 
     fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean)
 
+    fun onCountInBarsChange(bars: Int)
+
     fun onPlaybackControlsChange(playbackControls: PlaybackControls)
 
     fun onKotlinExceptionClick()

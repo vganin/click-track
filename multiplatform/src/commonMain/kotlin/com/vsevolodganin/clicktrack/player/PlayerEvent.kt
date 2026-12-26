@@ -35,6 +35,15 @@ fun ClickTrack.toPlayerEvents(): Sequence<PlayerEvent> {
     return cues.asSequence().flatMap { it.toPlayerEvents(tempoOffset) }
 }
 
+fun ClickTrack.countInEvents(bars: Int): List<PlayerEvent> {
+    val cue = cues.firstOrNull() ?: return emptyList()
+    val beatCount = cue.timeSignature.noteCount.coerceAtLeast(0)
+    val beatDuration = (cue.bpm + tempoOffset).interval
+    return List(bars * beatCount) { beat ->
+        soundEvent(beatDuration, if (beat % beatCount == 0) ClickSoundType.STRONG else ClickSoundType.WEAK)
+    }
+}
+
 fun Cue.toPlayerEvents(tempoOffset: BeatsPerMinuteOffset): Sequence<PlayerEvent> {
     val tempo = bpm + tempoOffset
     val polyrhythm = AbstractPolyrhythm(
