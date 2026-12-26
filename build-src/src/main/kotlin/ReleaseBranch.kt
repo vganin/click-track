@@ -130,9 +130,7 @@ class ReleaseBranch(
     private fun hotfixes(): List<Hotfix> = gitHub.closedPullRequests()
         .filter { it["merged_at"] != null }
         .filter { pullRequest ->
-            val labels = (pullRequest["labels"] as List<*>).map { (it as Map<*, *>)["name"] as String }
-            val onlyLabels = labels.intersect(ReleasePlatform.values().map { it.onlyLabel }.toSet())
-            HOTFIX_LABEL in labels && (onlyLabels.isEmpty() || platform.onlyLabel in onlyLabels)
+            (pullRequest["labels"] as List<*>).any { (it as Map<*, *>)["name"] == platform.hotfixLabel }
         }
         .map {
             Hotfix(
@@ -196,7 +194,6 @@ class ReleaseBranch(
     private val versionNameRegex = "(${Regex.escape(platform.versionNamePrefix)})([^;\\s]+)".toRegex()
 
     private companion object {
-        const val HOTFIX_LABEL = "hotfix"
         const val MERGE_DRIVER = "app-version"
     }
 }
