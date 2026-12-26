@@ -12,6 +12,7 @@ import java.util.Base64
 import org.gradle.api.GradleException
 
 enum class ReleasePlatform(
+    val releaseBranch: String,
     val tagPrefix: String,
     val displayName: String,
     val assetExtension: String,
@@ -22,7 +23,8 @@ enum class ReleasePlatform(
     val storeBadge: String,
 ) {
     ANDROID(
-        tagPrefix = "android-release",
+        releaseBranch = "release/android",
+        tagPrefix = "android-release/v",
         displayName = "Android",
         assetExtension = "apk",
         hotfixLabel = "android-hotfix",
@@ -36,7 +38,8 @@ enum class ReleasePlatform(
         """.trimIndent(),
     ),
     IOS(
-        tagPrefix = "ios-release",
+        releaseBranch = "release/ios",
+        tagPrefix = "ios-release/v",
         displayName = "iOS",
         assetExtension = "ipa",
         hotfixLabel = "ios-hotfix",
@@ -68,14 +71,14 @@ object ReleaseDraft {
         gitDir: File,
     ) {
         val gitHub = GitHubApi(repository, token)
-        val tag = "${platform.tagPrefix}/v$version"
+        val tag = "${platform.tagPrefix}$version"
         val name = "${platform.displayName} v$version"
 
         val releases = gitHub.releases()
         val previousTag = publishedVersions(platform, releases)
             .filter { it < ReleaseVersion.parse(version) }
             .maxOrNull()
-            ?.let { "refs/tags/${platform.tagPrefix}/v$it" }
+            ?.let { "refs/tags/${platform.tagPrefix}$it" }
         val generatedChanges = generatedChanges(previousTag, commit, Git(gitDir))
         val draft = releases.firstOrNull { it["draft"] == true && it["tag_name"] == tag }
 
@@ -101,8 +104,8 @@ object ReleaseDraft {
     fun publishedVersions(platform: ReleasePlatform, releases: List<Map<*, *>>): List<ReleaseVersion> = releases
         .filter { it["draft"] != true }
         .map { it["tag_name"] as String }
-        .filter { it.startsWith("${platform.tagPrefix}/v") }
-        .mapNotNull { ReleaseVersion.parseOrNull(it.removePrefix("${platform.tagPrefix}/v")) }
+        .filter { it.startsWith(platform.tagPrefix) }
+        .mapNotNull { ReleaseVersion.parseOrNull(it.removePrefix(platform.tagPrefix)) }
 
     private fun generatedChanges(previousTag: String?, commit: String, git: Git): String {
         val seenCommits = previousTag?.let(git::copiedCommits).orEmpty().toMutableSet()
