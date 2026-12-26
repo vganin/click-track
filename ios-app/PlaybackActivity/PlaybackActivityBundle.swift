@@ -5,5 +5,6 @@ import WidgetKit
 struct PlaybackActivityBundle: WidgetBundle {
     var body: some Widget {
         PlaybackActivityWidget()
+        PlaybackHomeWidget()
     }
 }

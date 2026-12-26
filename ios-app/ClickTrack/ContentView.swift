@@ -3,12 +3,12 @@ import ClickTrackMultiplatform
 
 struct ContentView: UIViewControllerRepresentable {
     
-    let applicationComponent: ApplicationComponent
+    let playerServiceComponent: any PlayerServiceComponent
     let decomposeComponentContext: DecomposeComponentContext
     
     func makeUIViewController(context: Context) -> some UIViewController {
         return MainKt.createMainViewController(
-            applicationComponent: applicationComponent,
+            playerServiceComponent: playerServiceComponent,
             componentContext: decomposeComponentContext,
         )
     }
