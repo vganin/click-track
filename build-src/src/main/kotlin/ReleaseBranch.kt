@@ -13,7 +13,8 @@ data class ReleaseVersion(val major: Int, val minor: Int, val patch: Int) : Comp
             ReleaseVersion(major.toInt(), minor.toInt(), patch.toInt())
         }
 
-        fun parse(value: String) = parseOrNull(value) ?: throw GradleException("Invalid version: '$value'")
+        fun parse(value: String) = parseOrNull(value)
+            ?: throw GradleException("The version must be three numbers, such as 2.0.1, but it is '$value'")
     }
 }
 
@@ -27,30 +28,35 @@ class ReleaseBranch(
     private val gitDir: File,
     private val releaseDir: File,
 ) {
+    private class Build(val number: Int, val versionName: String)
+
     private class Hotfix(val number: Int, val title: String, val url: String, val commit: String)
 
     private val gitHub = GitHubApi(repository, token)
     private val mainGit = Git(gitDir)
     private val releaseGit = Git(releaseDir)
 
-    fun prepare(versionLine: String, includeFeatures: Boolean): PreparedRelease {
-        val (major, minor) = "(\\d+)\\.(\\d+)".toRegex().matchEntire(versionLine)?.destructured
-            ?: throw GradleException("The version must be two numbers, such as 2.0, but it is '$versionLine'")
-        val line = ReleaseVersion(major.toInt(), minor.toInt(), 0)
-        val branch = "${platform.tagPrefix}/v${line.major}.${line.minor}"
-        val remoteBranch = "refs/remotes/origin/$branch"
+    fun prepare(enteredVersion: String, includeFeatures: Boolean): PreparedRelease {
         val main = mainGit.run("rev-parse", "HEAD")
+        val latestBuild = latestBuild(main)
+        val version = ReleaseVersion.parse(enteredVersion.ifEmpty { latestBuild.versionName })
+        val branch = "${platform.tagPrefix}/v${version.major}.${version.minor}"
+        val remoteBranch = "refs/remotes/origin/$branch"
         val branchExists = mainGit.tryRun("rev-parse", "--verify", "--quiet", remoteBranch).exitCode == 0
 
         if (!branchExists && !includeFeatures) {
             throw GradleException(
                 "There is no $branch branch to add hotfixes to. " +
-                    "To start ${platform.displayName} $versionLine from $mainBranch, turn on \"Include new features from main\".",
+                    "To start ${platform.displayName} ${version.major}.${version.minor} from $mainBranch, " +
+                    "turn on \"Include new features from main\".",
             )
         }
 
-        val version = line.copy(patch = nextPatch(line))
-        val buildNumber = highestBuildNumber(main) + 1
+        if (version in ReleaseDraft.publishedVersions(platform, gitHub.releases())) {
+            throw GradleException("${platform.displayName} $version is already published on GitHub. Enter a higher version.")
+        }
+
+        val buildNumber = latestBuild.number + 1
 
         mainGit.run("worktree", "add", "--no-track", "-B", branch, releaseDir.path, if (branchExists) remoteBranch else main)
         when {
@@ -63,20 +69,20 @@ class ReleaseBranch(
         return PreparedRelease(branch, version, buildNumber, releaseGit.run("rev-parse", "HEAD"))
     }
 
-    private fun nextPatch(line: ReleaseVersion): Int = ReleaseDraft.publishedVersions(platform, gitHub.releases())
-        .filter { it.major == line.major && it.minor == line.minor }
-        .maxOfOrNull { it.patch + 1 }
-        ?: 0
-
-    private fun highestBuildNumber(main: String): Int {
+    private fun latestBuild(main: String): Build {
         val releaseRefs = mainGit
             .run("for-each-ref", "--format=%(refname)", "refs/remotes/origin/${platform.tagPrefix}/", "refs/tags/${platform.tagPrefix}/")
             .lines()
             .filter { it.isNotBlank() }
-        return (releaseRefs + main)
-            .flatMap { ref -> buildNumberRegex.findAll(mainGit.tryRun("show", "$ref:${platform.versionFile}").output) }
-            .maxOfOrNull { it.groupValues[2].toInt() }
-            ?: throw GradleException("Found no ${platform.displayName} build number in ${platform.versionFile}")
+        return (listOf(main) + releaseRefs)
+            .mapNotNull { ref ->
+                val versionFile = mainGit.tryRun("show", "$ref:${platform.versionFile}").output
+                val number = buildNumberRegex.find(versionFile)?.groupValues?.get(2) ?: return@mapNotNull null
+                val versionName = versionNameRegex.find(versionFile)?.groupValues?.get(2) ?: return@mapNotNull null
+                Build(number.toInt(), versionName)
+            }
+            .maxByOrNull { it.number }
+            ?: throw GradleException("Found no ${platform.displayName} version in ${platform.versionFile}")
     }
 
     private fun mergeMain(branch: String, main: String) {

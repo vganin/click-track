@@ -159,7 +159,7 @@ tasks.register("checkIos") {
 }
 
 fun registerPrepareRelease(taskName: String, platform: ReleasePlatform) = tasks.register(taskName) {
-    val versionLine = providers.gradleProperty("versionLine")
+    val releaseVersion = providers.gradleProperty("releaseVersion")
     val includeFeatures = providers.gradleProperty("includeFeatures").map(String::toBoolean)
     val mainBranch = providers.environmentVariable("GITHUB_REF_NAME")
     val repository = providers.environmentVariable("GITHUB_REPOSITORY")
@@ -169,7 +169,7 @@ fun registerPrepareRelease(taskName: String, platform: ReleasePlatform) = tasks.
     val releaseDir = file("release")
     doLast {
         val release = ReleaseBranch(platform, mainBranch.get(), repository.get(), token.get(), gitDir, releaseDir)
-            .prepare(versionLine.get().trim(), includeFeatures.get())
+            .prepare(releaseVersion.get().trim(), includeFeatures.get())
         println("Prepared ${platform.displayName} ${release.version} (${release.buildNumber}) on ${release.branch}")
         outputFile.get().appendText(
             """

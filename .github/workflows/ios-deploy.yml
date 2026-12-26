@@ -3,8 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to deploy, two numbers, e.g. 2.0. The third number is set automatically."
-        required: true
+        description: "Full version to deploy, e.g. 2.0.1. The first two numbers pick the release branch. Leave empty to keep the version of the latest build."
+        required: false
         type: string
       include_features:
         description: "Include new features from main"
@@ -73,7 +73,7 @@ jobs:
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          ./gradlew :prepareIosRelease -PversionLine="$VERSION" -PincludeFeatures="$INCLUDE_FEATURES"
+          ./gradlew :prepareIosRelease -PreleaseVersion="$VERSION" -PincludeFeatures="$INCLUDE_FEATURES"
       - name: Install signing certificate and provisioning profiles
         env:
           CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}

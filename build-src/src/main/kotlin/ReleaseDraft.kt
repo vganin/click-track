@@ -58,7 +58,15 @@ object ReleaseDraft {
     private const val CHANGES_START = "<!-- changes:start -->"
     private const val CHANGES_END = "<!-- changes:end -->"
 
-    fun update(platform: ReleasePlatform, version: String, commit: String, asset: File, repository: String, token: String, gitDir: File) {
+    fun update(
+        platform: ReleasePlatform,
+        version: String,
+        commit: String,
+        asset: File,
+        repository: String,
+        token: String,
+        gitDir: File,
+    ) {
         val gitHub = GitHubApi(repository, token)
         val tag = "${platform.tagPrefix}/v$version"
         val name = "${platform.displayName} v$version"
