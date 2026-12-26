@@ -52,10 +52,13 @@ sealed interface CueDuration {
     }
 }
 
-fun CueDuration.asTimeGiven(tempo: BeatsPerMinute, timeSignature: TimeSignature): Duration {
+fun CueDuration.asTimeGiven(tempo: BeatsPerMinute, timeSignature: TimeSignature): Duration =
+    asTimeGiven(tempo.interval, timeSignature)
+
+fun CueDuration.asTimeGiven(beatInterval: Duration, timeSignature: TimeSignature): Duration {
     return when (this) {
         is CueDuration.Time -> value
-        is CueDuration.Beats -> tempo.interval * value
-        is CueDuration.Measures -> tempo.interval * timeSignature.noteCount * value
+        is CueDuration.Beats -> beatInterval * value
+        is CueDuration.Measures -> beatInterval * timeSignature.noteCount * value
     }
 }

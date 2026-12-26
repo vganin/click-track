@@ -137,6 +137,12 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - `FitsScreenTest` checks this at several phone sizes and text scales. It only looks at the scroll range, so a part that shrinks to nothing passes. Check the screenshots too.
 - iOS scales all text linearly, while Android 14 and later scale large text less. The `LargeText` screenshots and `FitsScreenTest` use a linear scale, which is the harder case.
 
+**Gradual tempo change.**
+- `Cue.endBpm` is the optional end tempo. `null` means a constant tempo, so older saved click tracks need no migration. The click track's tempo offset applies to both tempos.
+- The tempo changes evenly over time, not over beats, so a cue lasts as long as its beats take at the average of the two tempos.
+- `Cue.tempoCurve(offset)` returns a `TempoCurve`, which converts between beats and time in both directions. Use it for anything inside a cue: a multiple of `bpm.interval` is wrong while the tempo changes. It continues at the end tempo after the cue's end.
+- `toPlayerEvents` takes each event's length from the curve, so subdivisions follow the tempo too. A constant tempo keeps its own branch there, which adds up exact intervals, so existing click tracks sound the same.
+
 **Metronome accents.**
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.
