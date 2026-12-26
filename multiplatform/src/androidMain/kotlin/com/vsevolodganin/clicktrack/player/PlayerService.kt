@@ -97,6 +97,22 @@ class PlayerService : Service() {
             )
         }
 
+        fun previousCue(context: Context) {
+            context.startService(
+                serviceIntent(context).apply {
+                    action = ACTION_PREVIOUS_CUE
+                },
+            )
+        }
+
+        fun nextCue(context: Context) {
+            context.startService(
+                serviceIntent(context).apply {
+                    action = ACTION_NEXT_CUE
+                },
+            )
+        }
+
         fun bind(context: Context, serviceConnection: ServiceConnection) {
             if (!context.bindService(serviceIntent(context), serviceConnection, BIND_AUTO_CREATE)) {
                 throw RuntimeException("Wasn't able to connect to player service")
@@ -395,10 +411,19 @@ class PlayerService : Service() {
         }
     }
 
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun playingNowComponent() {
-        state.collect { state ->
-            playingNow.set(state?.let { PlayingNow.Item(it.id, it.isPaused) })
-        }
+        state.map { state -> state?.let { it.id to it.isPaused } }
+            .distinctUntilChanged()
+            .flatMapLatest { playing ->
+                if (playing == null) {
+                    flowOf(null)
+                } else {
+                    val (id, isPaused) = playing
+                    playableContentProvider.playingNowItem(id, isPaused, progressOf(id))
+                }
+            }
+            .collect(playingNow::set)
     }
 
     private suspend fun startForeground(content: PlayingNowNotificationContent, tapIntent: Intent, controls: PlaybackControls) {

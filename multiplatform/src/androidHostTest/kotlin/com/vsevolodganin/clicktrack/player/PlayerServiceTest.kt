@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.vsevolodganin.clicktrack.MainApplication
 import com.vsevolodganin.clicktrack.applicationComponent
 import com.vsevolodganin.clicktrack.di.module.FirebaseModule
-import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
 import io.mockk.every
@@ -47,7 +46,7 @@ class PlayerServiceTest : PlatformTest() {
             Thread.sleep(20)
             awaitOnMainLooper { true }
         }
-        assertEquals(PlayingNow.Item(ClickTrackId.Builtin.Metronome, isPaused = false), playingNow.item.value)
+        assertEquals(PlayingNowItem.Metronome(isPaused = false), playingNow.item.value)
         controller.destroy()
         assertNull(playingNow.item.value)
     }

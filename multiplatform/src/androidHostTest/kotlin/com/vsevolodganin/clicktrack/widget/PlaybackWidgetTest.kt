@@ -6,21 +6,29 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.view.View
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
 import com.vsevolodganin.clicktrack.IntentFactory
+import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
-import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.player.PlayerService
 import com.vsevolodganin.clicktrack.player.PlayingNow
+import com.vsevolodganin.clicktrack.player.PlayingNowItem
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -31,6 +39,21 @@ class PlaybackWidgetTest : PlatformTest() {
     private val playingNow = PlayingNow()
     private val widget = PlaybackWidget(application, preferences, playingNow, IntentFactory(application))
     private val widgetManager = shadowOf(AppWidgetManager.getInstance(application))
+
+    private val trackItem = PlayingNowItem.Track(
+        id = ClickTrackId.Database(1),
+        clickTrack = ClickTrack(
+            name = "Track",
+            cues = listOf(
+                Cue(name = "Verse", bpm = 60.bpm, timeSignature = TimeSignature(3, 4), duration = CueDuration.Beats(3)),
+                Cue(bpm = 120.bpm, timeSignature = TimeSignature(5, 4), duration = CueDuration.Beats(5)),
+            ),
+            loop = false,
+            tempoOffset = BeatsPerMinuteOffset(10),
+        ),
+        cueIndex = 0,
+        isPaused = false,
+    )
 
     init {
         val info = AppWidgetProviderInfo().apply { provider = ComponentName(application, PlaybackWidgetProvider::class.java) }
@@ -49,17 +72,17 @@ class PlaybackWidgetTest : PlatformTest() {
 
     @Test
     fun `given metronome when showing the medium size then its tempo can be changed`() = runBlocking {
-        val content = metronomeWidgetContent(120.bpm, TimeSignature(4, 4), playingNow = null)
+        val content = metronomeWidgetContent(120.bpm, TimeSignature(4, 4), item = null)
 
         val view = playbackWidgetView(application, content, PlaybackWidgetSize.MEDIUM, intents = null).apply(application, null)
 
-        assertEquals("Slower by 5", view.findViewById<View>(R.id.widget_slower).contentDescription)
-        assertEquals("Faster by 5", view.findViewById<View>(R.id.widget_faster).contentDescription)
+        assertEquals("Slower by 5", view.findViewById<View>(R.id.widget_previous).contentDescription)
+        assertEquals("Faster by 5", view.findViewById<View>(R.id.widget_next).contentDescription)
     }
 
     @Test
     fun `given playing metronome when updating then it can be stopped`() = runBlocking {
-        playingNow.set(PlayingNow.Item(ClickTrackId.Builtin.Metronome, isPaused = false))
+        playingNow.set(PlayingNowItem.Metronome(isPaused = false))
 
         widget.update()
 
@@ -68,7 +91,7 @@ class PlaybackWidgetTest : PlatformTest() {
 
     @Test
     fun `given paused metronome when creating content then it can be resumed`() = runBlocking {
-        val item = PlayingNow.Item(ClickTrackId.Builtin.Metronome, isPaused = true)
+        val item = PlayingNowItem.Metronome(isPaused = true)
 
         val content = metronomeWidgetContent(120.bpm, TimeSignature(7, 8), item)
 
@@ -77,12 +100,68 @@ class PlaybackWidgetTest : PlatformTest() {
     }
 
     @Test
-    fun `given another item playing when creating content then the metronome can be started`() = runBlocking {
-        val item = PlayingNow.Item(TwoLayerPolyrhythmId, isPaused = false)
+    fun `given playing polyrhythm when changing tempo then the metronome keeps its own`() = runBlocking {
+        preferences.polyrhythm.value = TwoLayerPolyrhythm(bpm = 80.bpm, layer1 = 3, layer2 = 4)
+        playingNow.set(PlayingNowItem.Polyrhythm(isPaused = false))
 
-        val content = metronomeWidgetContent(120.bpm, TimeSignature(4, 4), item)
+        widget.perform(PlaybackWidgetAction.SLOWER)
 
-        assertEquals(PlaybackWidgetAction.START_METRONOME, content.play.action)
+        assertEquals(75.bpm, preferences.polyrhythm.value.bpm)
+        assertEquals(120.bpm, preferences.metronomeBpm.value)
+        assertEquals("75", tempo())
+    }
+
+    @Test
+    fun `given playing click track when updating then it shows the current tempo and can be paused`() = runBlocking {
+        playingNow.set(trackItem)
+
+        widget.update()
+
+        assertEquals("70", tempo())
+        assertEquals("Pause", description(R.id.widget_play))
+    }
+
+    @Test
+    fun `given playing click track when changing tempo then nothing changes`() = runBlocking {
+        playingNow.set(trackItem)
+
+        widget.perform(PlaybackWidgetAction.FASTER)
+
+        assertEquals(120.bpm, preferences.metronomeBpm.value)
+    }
+
+    @Test
+    fun `given playing click track when showing the medium size then the tempo is next to the cue`() = runBlocking {
+        val content = clickTrackWidgetContent(trackItem)
+
+        val view = playbackWidgetView(application, content, PlaybackWidgetSize.MEDIUM, intents = null).apply(application, null)
+
+        assertEquals("Track", view.findViewById<TextView>(R.id.widget_title).text.toString())
+        assertEquals("70 BPM, Verse", view.findViewById<TextView>(R.id.widget_text).text.toString())
+        assertFalse(view.findViewById<View>(R.id.widget_tempo_group).isVisible)
+        assertEquals("Next cue", view.findViewById<View>(R.id.widget_next).contentDescription)
+    }
+
+    @Test
+    fun `given playing click track when showing the tall size then its shape and next cue are shown`() = runBlocking {
+        val content = clickTrackWidgetContent(trackItem)
+
+        val view = playbackWidgetView(application, content, PlaybackWidgetSize.TALL, intents = null).apply(application, null)
+
+        assertEquals("Then Cue 2, 130 BPM, 5/4", view.findViewById<TextView>(R.id.widget_next_cue).text.toString())
+        assertTrue(view.findViewById<View>(R.id.widget_strip).isVisible)
+        assertTrue(view.findViewById<View>(R.id.widget_stop).isVisible)
+    }
+
+    @Test
+    fun `given metronome when showing the tall size then the click track parts are hidden`() = runBlocking {
+        val content = metronomeWidgetContent(120.bpm, TimeSignature(4, 4), item = null)
+
+        val view = playbackWidgetView(application, content, PlaybackWidgetSize.TALL, intents = null).apply(application, null)
+
+        assertFalse(view.findViewById<View>(R.id.widget_next_cue).isVisible)
+        assertFalse(view.findViewById<View>(R.id.widget_strip).isVisible)
+        assertFalse(view.findViewById<View>(R.id.widget_stop).isVisible)
     }
 
     @Test
@@ -104,7 +183,7 @@ class PlaybackWidgetTest : PlatformTest() {
 
     @Test
     fun `given playing metronome when stopping then the player is asked to stop`() = runBlocking {
-        playingNow.set(PlayingNow.Item(ClickTrackId.Builtin.Metronome, isPaused = false))
+        playingNow.set(PlayingNowItem.Metronome(isPaused = false))
 
         widget.perform(PlaybackWidgetAction.STOP)
 
@@ -131,12 +210,19 @@ class PlaybackWidgetTest : PlatformTest() {
 
     @Test
     fun `given widget sizes when choosing layout then the largest fitting one is used`() {
-        val sizes = listOf(100 to 40, 160 to 200, 300 to 80, 300 to 160)
+        val sizes = listOf(100 to 40, 160 to 200, 300 to 80, 360 to 80, 300 to 160, 300 to 200)
 
         val chosen = sizes.map { (width, height) -> PlaybackWidgetSize.fitting(width, height) }
 
         assertEquals(
-            listOf(PlaybackWidgetSize.SMALL, PlaybackWidgetSize.SMALL, PlaybackWidgetSize.MEDIUM, PlaybackWidgetSize.LARGE),
+            listOf(
+                PlaybackWidgetSize.SMALL,
+                PlaybackWidgetSize.SMALL,
+                PlaybackWidgetSize.MEDIUM,
+                PlaybackWidgetSize.WIDE,
+                PlaybackWidgetSize.LARGE,
+                PlaybackWidgetSize.TALL,
+            ),
             chosen,
         )
     }
