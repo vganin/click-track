@@ -31,6 +31,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.settings_flash_on_beat
+import clicktrack.multiplatform.generated.resources.settings_flash_on_beat_description
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_description
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_unavailable
@@ -44,11 +46,14 @@ import clicktrack.multiplatform.generated.resources.settings_theme
 import clicktrack.multiplatform.generated.resources.settings_theme_dark_description
 import clicktrack.multiplatform.generated.resources.settings_theme_light_description
 import clicktrack.multiplatform.generated.resources.settings_theme_system_description
+import clicktrack.multiplatform.generated.resources.settings_vibrate_on_beat
+import clicktrack.multiplatform.generated.resources.settings_vibrate_on_beat_description
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.player.availablePlaybackControls
 import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
 import com.vsevolodganin.clicktrack.player.playbackControlsTexts
+import com.vsevolodganin.clicktrack.settings.BeatEffectsState
 import com.vsevolodganin.clicktrack.settings.SettingsState
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -127,17 +132,31 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
             )
         }
         Section(title = stringResource(Res.string.settings_playback)) {
-            SwitchCard(
-                title = stringResource(Res.string.settings_ignore_audio_focus),
-                description = stringResource(Res.string.settings_ignore_audio_focus_description),
-                isChecked = state.ignoreAudioFocus,
-                onCheckedChange = viewModel::onIgnoreAudioFocusChange,
-                unavailabilityReason = if (state.isIgnoreAudioFocusAvailable) {
-                    null
-                } else {
-                    stringResource(Res.string.settings_ignore_audio_focus_unavailable)
-                },
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SwitchCard(
+                    title = stringResource(Res.string.settings_ignore_audio_focus),
+                    description = stringResource(Res.string.settings_ignore_audio_focus_description),
+                    isChecked = state.ignoreAudioFocus,
+                    onCheckedChange = viewModel::onIgnoreAudioFocusChange,
+                    unavailabilityReason = if (state.isIgnoreAudioFocusAvailable) {
+                        null
+                    } else {
+                        stringResource(Res.string.settings_ignore_audio_focus_unavailable)
+                    },
+                )
+                SwitchCard(
+                    title = stringResource(Res.string.settings_flash_on_beat),
+                    description = stringResource(Res.string.settings_flash_on_beat_description),
+                    isChecked = state.beatEffects.flash,
+                    onCheckedChange = viewModel::onFlashOnBeatChange,
+                )
+                SwitchCard(
+                    title = stringResource(Res.string.settings_vibrate_on_beat),
+                    description = stringResource(Res.string.settings_vibrate_on_beat_description),
+                    isChecked = state.beatEffects.vibrate,
+                    onCheckedChange = viewModel::onVibrateOnBeatChange,
+                )
+            }
         }
         PlaybackControlsSection(selected = state.playbackControls, onSelect = viewModel::onPlaybackControlsChange)
         if (state.showCrashSimulationButtons) {
@@ -270,6 +289,7 @@ private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickT
                     theme = Theme.SYSTEM,
                     ignoreAudioFocus = false,
                     isIgnoreAudioFocusAvailable = isIgnoreAudioFocusAvailable,
+                    beatEffects = BeatEffectsState(flash = false, vibrate = false),
                     playbackControls = defaultPlaybackControls,
                     language = AppLanguage.SYSTEM,
                     showCrashSimulationButtons = false,
@@ -283,6 +303,10 @@ private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickT
             override fun onLanguageChange(language: AppLanguage) = Unit
 
             override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) = Unit
+
+            override fun onFlashOnBeatChange(flashOnBeat: Boolean) = Unit
+
+            override fun onVibrateOnBeatChange(vibrateOnBeat: Boolean) = Unit
 
             override fun onPlaybackControlsChange(playbackControls: PlaybackControls) = Unit
 

@@ -49,12 +49,14 @@ class SettingsViewModelImpl(
         userPreferences.playsWithOtherAudioFlow,
         languageStore.appLanguage,
         userPreferences.playbackControls.flow,
-    ) { theme, ignoreAudioFocus, language, playbackControls ->
+        combine(userPreferences.flashOnBeat.flow, userPreferences.vibrateOnBeat.flow, ::BeatEffectsState),
+    ) { theme, ignoreAudioFocus, language, playbackControls, beatEffects ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
             isIgnoreAudioFocusAvailable = playbackControls.orAvailable().canPlayWithOtherAudio,
             language = language,
+            beatEffects = beatEffects,
             playbackControls = playbackControls.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         )
@@ -66,6 +68,7 @@ class SettingsViewModelImpl(
             ignoreAudioFocus = userPreferences.playsWithOtherAudio,
             isIgnoreAudioFocusAvailable = userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio,
             language = languageStore.appLanguage.value,
+            beatEffects = BeatEffectsState(flash = userPreferences.flashOnBeat.value, vibrate = userPreferences.vibrateOnBeat.value),
             playbackControls = userPreferences.playbackControls.value.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         ),
@@ -85,6 +88,14 @@ class SettingsViewModelImpl(
         if (userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio) {
             userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
         }
+    }
+
+    override fun onFlashOnBeatChange(flashOnBeat: Boolean) {
+        userPreferences.flashOnBeat.value = flashOnBeat
+    }
+
+    override fun onVibrateOnBeatChange(vibrateOnBeat: Boolean) {
+        userPreferences.vibrateOnBeat.value = vibrateOnBeat
     }
 
     override fun onPlaybackControlsChange(playbackControls: PlaybackControls) {

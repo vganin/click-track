@@ -203,6 +203,8 @@
     <string name="selection_delete">Delete selected</string>
     <string name="selection_none">Select none</string>
     <string name="selection_start">Select</string>
+    <string name="settings_flash_on_beat">Flash screen on beat</string>
+    <string name="settings_flash_on_beat_description">Strong beats flash stronger. At most three flashes a second, so fast tempos skip some beats.</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
     <string name="settings_ignore_audio_focus_unavailable">Not available with Player selected in Lock Screen controls.</string>
@@ -235,6 +237,8 @@
     <string name="settings_theme_light_description">Always light.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_system_description">Follows the theme set on your device.</string>
+    <string name="settings_vibrate_on_beat">Vibrate on beat</string>
+    <string name="settings_vibrate_on_beat_description">Strong beats feel stronger. Works only while the app is on the screen.</string>
     <string name="sound_library_add">Add your own sound</string>
     <string name="sound_library_beep">Beep</string>
     <string name="sound_library_choose_file">Choose a file</string>

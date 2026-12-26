@@ -6,6 +6,7 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,8 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenViewModel
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
 import com.vsevolodganin.clicktrack.export.InAppExport
+import com.vsevolodganin.clicktrack.feedback.BeatEffects
+import com.vsevolodganin.clicktrack.ui.piece.BeatFlashOverlay
 import com.vsevolodganin.clicktrack.ui.piece.BottomBarHeight
 import com.vsevolodganin.clicktrack.ui.piece.DrawerMessages
 import com.vsevolodganin.clicktrack.ui.piece.ExportMessages
@@ -46,37 +49,48 @@ import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenView
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenView
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.ForcedHapticFeedback
+import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
 
 @Composable
 fun RootView(viewModel: RootViewModel, inAppExport: InAppExport) {
     ClickTrackTheme {
         ForcedHapticFeedback {
-            ModalNavigationDrawer(
-                drawerState = drawerState(viewModel.drawer),
-                drawerContent = { DrawerView(viewModel.drawer) },
-            ) {
-                val bottomBarHeight = remember { BottomBarHeight() }
-
-                Scaffold(
-                    bottomBar = {
-                        if (bottomBarHeight.pixels > 0) {
-                            Spacer(Modifier.height(with(LocalDensity.current) { bottomBarHeight.pixels.toDp() }))
-                        }
-                    },
-                    snackbarHost = {
-                        Column {
-                            DrawerMessages(viewModel.drawer.messages)
-                            ExportMessages(inAppExport)
-                        }
-                    },
+            Box {
+                ModalNavigationDrawer(
+                    drawerState = drawerState(viewModel.drawer),
+                    drawerContent = { DrawerView(viewModel.drawer) },
                 ) {
-                    CompositionLocalProvider(LocalBottomBarHeight provides bottomBarHeight) {
-                        RootViewContent(viewModel)
+                    val bottomBarHeight = remember { BottomBarHeight() }
+
+                    Scaffold(
+                        bottomBar = {
+                            if (bottomBarHeight.pixels > 0) {
+                                Spacer(Modifier.height(with(LocalDensity.current) { bottomBarHeight.pixels.toDp() }))
+                            }
+                        },
+                        snackbarHost = {
+                            Column {
+                                DrawerMessages(viewModel.drawer.messages)
+                                ExportMessages(inAppExport)
+                            }
+                        },
+                    ) {
+                        CompositionLocalProvider(LocalBottomBarHeight provides bottomBarHeight) {
+                            RootViewContent(viewModel)
+                        }
                     }
                 }
+                BeatEffectsView(viewModel.beatEffects)
             }
         }
     }
+}
+
+@Composable
+private fun BeatEffectsView(beatEffects: BeatEffects) {
+    val isActive by beatEffects.isActive.collectAsState()
+    if (isActive) KeepScreenOn()
+    BeatFlashOverlay(beatEffects.flashes, Modifier.fillMaxSize())
 }
 
 @Composable

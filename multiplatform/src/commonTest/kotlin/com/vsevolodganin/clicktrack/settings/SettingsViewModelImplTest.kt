@@ -65,6 +65,7 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
                 ignoreAudioFocus = false,
                 isIgnoreAudioFocusAvailable = defaultPlaybackControls.canPlayWithOtherAudio,
                 language = AppLanguage.SYSTEM,
+                beatEffects = BeatEffectsState(flash = false, vibrate = false),
                 playbackControls = defaultPlaybackControls,
                 showCrashSimulationButtons = buildConfig.isDebug,
             ),
@@ -120,6 +121,26 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
 
         viewModel.state.awaitValue { it.playbackControls == controls }
         assertEquals(controls, preferences.playbackControls.value)
+    }
+
+    @Test
+    fun `given settings when flash on beat is turned on then it is stored and shown`() = runTest {
+        val flash = true
+
+        viewModel.onFlashOnBeatChange(flash)
+
+        viewModel.state.awaitValue { it.beatEffects == BeatEffectsState(flash = true, vibrate = false) }
+        assertEquals(true, preferences.flashOnBeat.value)
+    }
+
+    @Test
+    fun `given settings when vibration on beat is turned on then it is stored and shown`() = runTest {
+        val vibrate = true
+
+        viewModel.onVibrateOnBeatChange(vibrate)
+
+        viewModel.state.awaitValue { it.beatEffects == BeatEffectsState(flash = false, vibrate = true) }
+        assertEquals(true, preferences.vibrateOnBeat.value)
     }
 
     @Test

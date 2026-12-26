@@ -224,6 +224,8 @@
     <string name="selection_delete">Удалить выбранное</string>
     <string name="selection_none">Снять выбор</string>
     <string name="selection_start">Выбрать</string>
+    <string name="settings_flash_on_beat">Вспышка экрана на каждую долю</string>
+    <string name="settings_flash_on_beat_description">На сильных долях вспышка заметнее. Не чаще трёх раз в секунду, поэтому при быстром темпе часть долей пропускается.</string>
     <string name="settings_ignore_audio_focus">Воспроизводить вместе с другим аудио</string>
     <string name="settings_ignore_audio_focus_description">Отключите, чтобы автоматически останавливать воспроизведение клик-трека при запуске другого аудио.</string>
     <string name="settings_ignore_audio_focus_unavailable">Недоступно, пока в настройке «Управление на экране блокировки» выбран «Плеер».</string>
@@ -256,6 +258,8 @@
     <string name="settings_theme_light_description">Всегда светлая.</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_system_description">Как в настройках устройства.</string>
+    <string name="settings_vibrate_on_beat">Вибрация на каждую долю</string>
+    <string name="settings_vibrate_on_beat_description">На сильных долях вибрация сильнее. Работает, только пока приложение на экране.</string>
     <string name="sound_library_add">Добавить свой звук</string>
     <string name="sound_library_beep">Бип</string>
     <string name="sound_library_choose_file">Выберите файл</string>

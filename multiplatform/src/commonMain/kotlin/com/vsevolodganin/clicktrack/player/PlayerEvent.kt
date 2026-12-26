@@ -24,10 +24,12 @@ import kotlin.time.Duration.Companion.milliseconds
 class PlayerEvent(
     val duration: Duration,
     val soundType: ClickSoundType?,
+    val isOnBeat: Boolean = false,
 ) {
     fun copy(duration: Duration = this.duration, soundType: ClickSoundType? = this.soundType) = PlayerEvent(
         duration = duration,
         soundType = soundType,
+        isOnBeat = isOnBeat,
     )
 }
 
@@ -56,7 +58,7 @@ fun Cue.toPlayerEvents(tempoOffset: BeatsPerMinuteOffset): Sequence<PlayerEvent>
                 else -> accentedSoundType(position, accents)
             }
 
-            yield(if (soundType != null) soundEvent(duration, soundType) else delayEvent(duration))
+            yield(PlayerEvent(duration, soundType, isOnBeat = position.denominator == 1))
             position += column.untilNext
         }
     }.withDuration(durationAsTimeWithBpmOffset(tempoOffset))
