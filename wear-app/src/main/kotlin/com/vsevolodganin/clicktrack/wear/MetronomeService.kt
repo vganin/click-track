@@ -91,6 +91,7 @@ class MetronomeService : Service() {
     private var playback: Job? = null
     private var currentClickTrack: ClickTrack? = null
     private var hasEnded = false
+    private var latestContent: NotificationContent? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -126,12 +127,13 @@ class MetronomeService : Service() {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            notification(mode, initialNotificationContent(mode)),
+            notification(mode, latestContent?.takeIf { metronome.playing.value == mode } ?: initialNotificationContent(mode)),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         if (metronome.playing.value == mode && playback != null) return
         playback?.cancel()
         keepPosition()
+        latestContent = null
         metronome.playback.value = null
         if (!wakeLock.isHeld) wakeLock.acquire()
         metronome.playing.value = mode
@@ -259,6 +261,7 @@ class MetronomeService : Service() {
             else -> flowOf(initialNotificationContent(mode).title)
         }
         combine(title, metronome.bpm(mode), ::NotificationContent).collectLatest { content ->
+            latestContent = content
             delay(NOTIFICATION_UPDATE_DELAY)
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
                 notificationManager.notify(NOTIFICATION_ID, notification(mode, content))
