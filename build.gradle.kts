@@ -158,50 +158,19 @@ tasks.register("checkIos") {
     )
 }
 
-tasks.register("incrementAndroidAppVersion") {
-    val newVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
+fun registerBumpVersion(taskName: String, platform: ReleasePlatform) = tasks.register(taskName) {
+    val versionName = providers.gradleProperty("versionName")
+    val branch = providers.environmentVariable("GITHUB_REF_NAME")
+    val repository = providers.environmentVariable("GITHUB_REPOSITORY")
+    val token = providers.environmentVariable("GITHUB_TOKEN")
+    val gitDir = rootDir
     doLast {
-        val versionCodePropertyName = "clicktrack.android.versionCode"
-        val versionNamePropertyName = "clicktrack.android.versionName"
-        val gradlePropertiesFile = rootProject.file("gradle.properties")
-        val currentGradleProperties = gradlePropertiesFile.readText()
-        var updatedGradleProperties = currentGradleProperties.replace("$versionCodePropertyName=(\\d+)".toRegex()) { matchResult ->
-            val currentVersionCode = matchResult.groupValues[1].toInt()
-            val nextVersionCode = currentVersionCode + 1
-            "$versionCodePropertyName=$nextVersionCode"
-        }
-        if (newVersionName != null) {
-            if (!newVersionName.matches("\\S+".toRegex())) {
-                throw GradleException("Invalid Android app version name: '$newVersionName'")
-            }
-            updatedGradleProperties = updatedGradleProperties.replace("(?m)^$versionNamePropertyName=.*$".toRegex()) {
-                "$versionNamePropertyName=$newVersionName"
-            }
-        }
-        gradlePropertiesFile.writeText(updatedGradleProperties)
+        ReleaseVersion.bump(platform, versionName.get().trim(), branch.get(), repository.get(), token.get(), gitDir)
     }
 }
 
-tasks.register("incrementIosAppVersion") {
-    val newVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
-    doLast {
-        val projectFile = rootProject.file("ios-app/ClickTrack.xcodeproj/project.pbxproj")
-        val buildNumberRegex = "CURRENT_PROJECT_VERSION = (\\d+);".toRegex()
-        val currentProject = projectFile.readText()
-        val currentBuildNumbers = buildNumberRegex.findAll(currentProject).map { it.groupValues[1].toInt() }.toSet()
-        val currentBuildNumber = currentBuildNumbers.singleOrNull()
-            ?: throw GradleException("Expected a single iOS app build number, found $currentBuildNumbers")
-        val nextBuildNumber = currentBuildNumber + 1
-        var updatedProject = currentProject.replace(buildNumberRegex, "CURRENT_PROJECT_VERSION = $nextBuildNumber;")
-        if (newVersionName != null) {
-            if (!newVersionName.matches("\\d+(\\.\\d+){0,2}".toRegex())) {
-                throw GradleException("Invalid iOS app marketing version: '$newVersionName'")
-            }
-            updatedProject = updatedProject.replace("MARKETING_VERSION = [^;]+;".toRegex(), "MARKETING_VERSION = $newVersionName;")
-        }
-        projectFile.writeText(updatedProject)
-    }
-}
+registerBumpVersion("bumpAndroidAppVersion", ReleasePlatform.ANDROID)
+registerBumpVersion("bumpIosAppVersion", ReleasePlatform.IOS)
 
 tasks.register("updateAndroidReleaseDraft") {
     val versionCode = providers.gradleProperty("clicktrack.android.versionCode").map(String::toInt)
