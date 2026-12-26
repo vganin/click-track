@@ -12,8 +12,7 @@ final class Metronome {
     var isVibrationOn: Bool { didSet { onSettingChanged(isVibrationOn, key: .vibration) } }
 
     private(set) var isPlaying = false
-    private(set) var currentBeat: Beat?
-    private(set) var previousBeat: Beat?
+    private var beats: [Beat] = []
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let player = BeatPlayer()
@@ -50,7 +49,7 @@ final class Metronome {
     }
 
     func beat(at time: TimeInterval) -> Beat? {
-        [currentBeat, previousBeat].compactMap { $0 }.first { $0.time <= time }
+        beats.last { $0.time <= time }
     }
 
     func onBecameActive() {
@@ -72,14 +71,13 @@ final class Metronome {
         isPlaying = false
         player.stop()
         runtimeSession.end()
-        currentBeat = nil
-        previousBeat = nil
+        beats = []
     }
 
     private func show(_ beat: Beat) {
         guard isPlaying else { return }
-        previousBeat = currentBeat
-        currentBeat = beat
+        let now = ProcessInfo.processInfo.systemUptime
+        beats = Array(beats[(beats.lastIndex { $0.time <= now } ?? 0)...]) + [beat]
     }
 
     private var settings: BeatSettings {

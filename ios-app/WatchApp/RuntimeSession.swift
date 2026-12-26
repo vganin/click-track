@@ -4,6 +4,7 @@ final class RuntimeSession: NSObject, WKExtendedRuntimeSessionDelegate {
     var onEnded: (() -> Void)?
 
     private var session: WKExtendedRuntimeSession?
+    private var endingSessions: [WKExtendedRuntimeSession] = []
 
     var isRunning: Bool {
         session?.state == .running
@@ -18,9 +19,10 @@ final class RuntimeSession: NSObject, WKExtendedRuntimeSessionDelegate {
     }
 
     func end() {
-        let endedSession = session
+        guard let endingSession = session else { return }
         session = nil
-        endedSession?.invalidate()
+        endingSessions.append(endingSession)
+        endingSession.invalidate()
     }
 
     func extendedRuntimeSessionDidStart(_ extendedRuntimeSession: WKExtendedRuntimeSession) {}
@@ -33,6 +35,7 @@ final class RuntimeSession: NSObject, WKExtendedRuntimeSessionDelegate {
         error: Error?
     ) {
         DispatchQueue.main.async { [self] in
+            endingSessions.removeAll { $0 === extendedRuntimeSession }
             guard extendedRuntimeSession === session else { return }
             session = nil
             onEnded?()
