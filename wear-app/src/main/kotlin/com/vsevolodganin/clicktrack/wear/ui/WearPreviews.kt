@@ -8,15 +8,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.tooling.preview.devices.WearDevices
+import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.interval
+import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.wear.WearClickTrackState
 import com.vsevolodganin.clicktrack.wear.WearMetronomeState
 import com.vsevolodganin.clicktrack.wear.WearPolyrhythmState
+import kotlin.time.Duration
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -52,6 +61,63 @@ fun PlayingPolyrhythmScreenPreview() = PolyrhythmPreview(
     polyrhythm = TwoLayerPolyrhythm(999.bpm, layer1 = 32, layer2 = 31),
     barPosition = 0.26,
     editedValue = PolyrhythmValue.LAYER_1,
+)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ClickTracksScreenPreview() = PreviewBox {
+    ClickTracksScreen(
+        clickTracks = listOf(
+            previewClickTrack,
+            previewClickTrack.copy(name = "A song with a name that takes more than one line", cues = previewClickTrack.cues.take(1)),
+        ).mapIndexed { index, clickTrack -> ClickTrackWithDatabaseId(ClickTrackId.Database(index.toLong()), clickTrack) },
+        onClick = {},
+    )
+}
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EmptyClickTracksScreenPreview() = PreviewBox { ClickTracksScreen(clickTracks = emptyList(), onClick = {}) }
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ClickTrackScreenPreview() = ClickTrackPreview(previewClickTrack)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun PlayingClickTrackScreenPreview() = ClickTrackPreview(
+    clickTrack = previewClickTrack.copy(name = "A song with a long name", tempoOffset = BeatsPerMinuteOffset(2)),
+    position = previewClickTrack.startOfCue(2) + 187.bpm.interval * 8.15,
+)
+
+@Composable
+private fun ClickTrackPreview(clickTrack: ClickTrack, position: Duration? = null) = PreviewBox {
+    ClickTrackScreen(
+        state = WearClickTrackState(
+            clickTrack = clickTrack,
+            isPlaying = position != null,
+            playback = position?.let {
+                PlaybackState(
+                    id = ClickTrackId.Database(0),
+                    progress = PlayProgress(it, isPaused = true),
+                    duration = clickTrack.durationInTime,
+                )
+            },
+            startCueIndex = 0,
+        ),
+        onCueSelect = {},
+        onTogglePlay = {},
+    )
+}
+
+private val previewClickTrack = ClickTrack(
+    name = "Song",
+    cues = listOf(
+        Cue(bpm = 120.bpm, timeSignature = TimeSignature(4, 4), duration = CueDuration.Measures(8)),
+        Cue(name = "Verse", bpm = 96.bpm, timeSignature = TimeSignature(3, 4), duration = CueDuration.Measures(16)),
+        Cue(name = "Bridge with a long name", bpm = 187.bpm, timeSignature = TimeSignature(7, 8), duration = CueDuration.Measures(128)),
+    ),
+    loop = false,
 )
 
 @Composable
@@ -95,6 +161,7 @@ private fun MetronomePreview(state: WearMetronomeState) = PreviewBox {
 private fun SettingsPreview(hasAudioOutput: Boolean) = PreviewBox {
     SettingsScreen(
         state = previewState(hasAudioOutput = hasAudioOutput),
+        onClickTracksClick = {},
         onPolyrhythmClick = {},
         onBeatCountChange = {},
         onSoundChange = {},

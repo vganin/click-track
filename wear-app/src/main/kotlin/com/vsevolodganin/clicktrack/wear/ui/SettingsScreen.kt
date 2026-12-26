@@ -28,6 +28,7 @@ import com.vsevolodganin.clicktrack.wear.WearMetronomeState
 @Composable
 fun SettingsScreen(
     state: WearMetronomeState,
+    onClickTracksClick: () -> Unit,
     onPolyrhythmClick: () -> Unit,
     onBeatCountChange: (Int) -> Unit,
     onSoundChange: (Boolean) -> Unit,
@@ -42,6 +43,13 @@ fun SettingsScreen(
         ) {
             item {
                 ListHeader { Text(stringResource(R.string.wear_menu)) }
+            }
+            item {
+                FilledTonalButton(
+                    onClick = onClickTracksClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.wear_click_tracks)) },
+                )
             }
             item {
                 FilledTonalButton(

@@ -85,6 +85,16 @@ class BeatFollowerTest {
     }
 
     @Test
+    fun `given a rhythm that is not repeated when followed to its end then it returns`() = runBlocking {
+        val once = BeatGrid(barDuration, List(BEAT_COUNT) { interval * it }, isRepeated = false)
+
+        val result = withTimeoutOrNull(2.seconds) { follower.follow(PlayProgress(Duration.ZERO, emissionTime = start), once) }
+
+        assertEquals(Unit, result)
+        assertEquals(listOf(0, 1, 2, 3), beats.map { it.first })
+    }
+
+    @Test
     fun `given an empty bar when followed then it returns`() = runBlocking {
         val result = withTimeoutOrNull(1.seconds) { follower.follow(PlayProgress(Duration.ZERO), BeatGrid(Duration.ZERO, emptyList())) }
 
