@@ -2,7 +2,10 @@ CREATE TABLE ClickTrack (
     id INTEGER NOT NULL PRIMARY KEY,
     name TEXT NOT NULL,
     serializedValue TEXT NOT NULL,
-    ordinal INTEGER NOT NULL DEFAULT 0
+    ordinal INTEGER NOT NULL DEFAULT 0,
+    syncId TEXT NOT NULL DEFAULT '',
+    version TEXT NOT NULL DEFAULT '{}',
+    changedAt INTEGER NOT NULL DEFAULT 0
 );
 
 lastRowId:
@@ -18,16 +21,22 @@ getById:
 SELECT * FROM ClickTrack WHERE id = (?);
 
 insert:
-INSERT INTO ClickTrack (name, serializedValue, ordinal) VALUES (?, ?, ?);
+INSERT INTO ClickTrack (name, serializedValue, ordinal, syncId, version, changedAt) VALUES (?, ?, ?, ?, ?, ?);
 
 restore:
-INSERT INTO ClickTrack (id, name, serializedValue, ordinal) VALUES (?, ?, ?, ?);
+INSERT INTO ClickTrack (id, name, serializedValue, ordinal, syncId, version, changedAt) VALUES (?, ?, ?, ?, ?, ?, ?);
 
 update:
-UPDATE ClickTrack SET name = ?, serializedValue = ? WHERE id = ?;
+UPDATE ClickTrack SET name = ?, serializedValue = ?, version = ?, changedAt = ? WHERE id = ?;
+
+updateSyncId:
+UPDATE ClickTrack SET syncId = ? WHERE id = ?;
 
 updateOrdering:
 UPDATE ClickTrack SET ordinal = ? WHERE id = ?;
+
+getBySyncId:
+SELECT * FROM ClickTrack WHERE syncId = ?;
 
 removeById:
 DELETE FROM ClickTrack WHERE id = ?;

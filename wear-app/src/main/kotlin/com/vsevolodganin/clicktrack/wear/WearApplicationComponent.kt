@@ -1,8 +1,12 @@
 package com.vsevolodganin.clicktrack.wear
 
 import android.app.Application
+import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
+import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
+import com.vsevolodganin.clicktrack.sync.WearSync
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.Provides
@@ -11,6 +15,10 @@ import dev.zacsweers.metro.Provides
 interface WearApplicationComponent {
 
     val metronome: WearMetronome
+    val wearSync: WearSync
+    val clickTrackRepository: ClickTrackRepository
+    val userPreferences: UserPreferencesRepository
+    val applicationBuildConfig: ApplicationBuildConfig
     val playerComponentFactory: WearPlayerComponent.Factory
 
     @DependencyGraph.Factory

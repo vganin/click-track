@@ -39,6 +39,7 @@ firebase-bom = "com.google.firebase:firebase-bom:35.3.0"
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-crashlytics-gradlePlugin = "com.google.firebase:firebase-crashlytics-gradle:3.0.8"
 gms-gradlePlugin = "com.google.gms:google-services:4.6.0"
+googlePlay-services-wearable = "com.google.android.gms:play-services-wearable:20.0.1"
 googlePlay-review = "com.google.android.play:review-ktx:2.0.2"
 jetbrains-compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "jetbrains-compose" }
 jetbrains-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version = "1.13.0" }

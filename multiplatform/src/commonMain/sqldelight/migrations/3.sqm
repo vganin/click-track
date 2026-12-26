@@ -1,0 +1,16 @@
+ALTER TABLE ClickTrack ADD syncId TEXT NOT NULL DEFAULT '';
+ALTER TABLE ClickTrack ADD version TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE ClickTrack ADD changedAt INTEGER NOT NULL DEFAULT 0;
+UPDATE ClickTrack SET syncId = lower(hex(randomblob(16)));
+
+CREATE TABLE ClickTrackDeletion (
+    syncId TEXT NOT NULL PRIMARY KEY,
+    version TEXT NOT NULL,
+    changedAt INTEGER NOT NULL
+);
+
+CREATE TABLE SyncValue (
+    name TEXT NOT NULL PRIMARY KEY,
+    value TEXT,
+    changedAt INTEGER NOT NULL
+);

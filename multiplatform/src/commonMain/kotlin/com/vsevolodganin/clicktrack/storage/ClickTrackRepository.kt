@@ -11,6 +11,11 @@ import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.premade.PreMadeClickTracks
 import com.vsevolodganin.clicktrack.storage.ClickTrack as StorageClickTrack
+import com.vsevolodganin.clicktrack.sync.ChangeStamps
+import com.vsevolodganin.clicktrack.sync.SyncVersion
+import com.vsevolodganin.clicktrack.sync.preMadeSyncId
+import com.vsevolodganin.clicktrack.sync.serialize
+import com.vsevolodganin.clicktrack.sync.toSyncVersion
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
@@ -29,10 +34,12 @@ class ClickTrackRepository(
     private val database: Database,
     private val json: Json,
 ) : CanMigrate {
+    private val stamps = ChangeStamps(database)
+
     override fun migrate(fromVersion: Int, toVersion: Int) {
         if (fromVersion == UserPreferencesRepository.Const.NO_APP_VERSION_CODE) {
             for (clickTrack in PreMadeClickTracks.DATA) {
-                insert(clickTrack)
+                insert(clickTrack, syncId = preMadeSyncId(clickTrack), version = SyncVersion(), changedAt = 0)
             }
         }
     }
@@ -57,7 +64,16 @@ class ClickTrackRepository(
             .map { it?.toCommon() }
     }
 
-    fun insert(clickTrack: ClickTrack): ClickTrackId.Database {
+    fun insert(clickTrack: ClickTrack): ClickTrackId.Database = database.transactionWithResult {
+        insert(
+            clickTrack = clickTrack,
+            syncId = stamps.newSyncId(),
+            version = stamps.changed(SyncVersion()),
+            changedAt = stamps.changeTimeAfter(0),
+        )
+    }
+
+    private fun insert(clickTrack: ClickTrack, syncId: String, version: SyncVersion, changedAt: Long): ClickTrackId.Database {
         return database.sqlClickTrackQueries.run {
             transactionWithResult {
                 val count = getCount().executeAsOne()
@@ -65,6 +81,9 @@ class ClickTrackRepository(
                     name = clickTrack.name,
                     serializedValue = json.encodeToString(clickTrack),
                     ordinal = count,
+                    syncId = syncId,
+                    version = version.serialize(),
+                    changedAt = changedAt,
                 )
                 lastRowId().executeAsOne()
             }
@@ -72,11 +91,20 @@ class ClickTrackRepository(
     }
 
     fun update(id: ClickTrackId.Database, clickTrack: ClickTrack) {
-        database.sqlClickTrackQueries.update(
-            id = id.value,
-            name = clickTrack.name,
-            serializedValue = clickTrack.serializeToString(),
-        )
+        database.sqlClickTrackQueries.run {
+            transaction {
+                val row = getById(id.value).executeAsOneOrNull() ?: return@transaction
+                val serializedValue = clickTrack.serializeToString()
+                if (row.serializedValue == serializedValue) return@transaction
+                update(
+                    id = id.value,
+                    name = clickTrack.name,
+                    serializedValue = serializedValue,
+                    version = stamps.changed(row.version.toSyncVersion()).serialize(),
+                    changedAt = stamps.changeTimeAfter(row.changedAt),
+                )
+            }
+        }
     }
 
     fun updateOrdering(ordering: List<ClickTrackId.Database>) {
@@ -85,6 +113,7 @@ class ClickTrackRepository(
                 ordering.forEachIndexed { index, id ->
                     updateOrdering(index.toLong(), id.value)
                 }
+                stamps.orderChangedAt = stamps.changeTimeAfter(stamps.orderChangedAt)
             }
         }
     }
@@ -95,7 +124,7 @@ class ClickTrackRepository(
                 ids.mapNotNull { id ->
                     val clickTrack = getById(id.value).executeAsOneOrNull()
                     removeById(id.value)
-                    clickTrack?.let(::RemovedClickTrack)
+                    clickTrack?.also(::rememberDeletion)?.let(::RemovedClickTrack)
                 }
             }
         }
@@ -106,15 +135,28 @@ class ClickTrackRepository(
             transaction {
                 for (clickTrack in clickTracks) {
                     val row = clickTrack.row
+                    if (getBySyncId(row.syncId).executeAsOneOrNull() != null) continue
+                    val deletion = database.sqlSyncQueries.getDeletion(row.syncId).executeAsOneOrNull()
+                    val version = stamps.changed((deletion?.version ?: row.version).toSyncVersion()).serialize()
+                    val changedAt = stamps.changeTimeAfter(deletion?.changedAt ?: row.changedAt)
                     val isIdTaken = getById(row.id).executeAsOneOrNull() != null
                     if (isIdTaken) {
-                        insert(name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                        insert(row.name, row.serializedValue, row.ordinal, row.syncId, version, changedAt)
                     } else {
-                        restore(id = row.id, name = row.name, serializedValue = row.serializedValue, ordinal = row.ordinal)
+                        restore(row.id, row.name, row.serializedValue, row.ordinal, row.syncId, version, changedAt)
                     }
+                    database.sqlSyncQueries.removeDeletion(row.syncId)
                 }
             }
         }
+    }
+
+    private fun rememberDeletion(row: StorageClickTrack) {
+        database.sqlSyncQueries.putDeletion(
+            syncId = row.syncId,
+            version = stamps.changed(row.version.toSyncVersion()).serialize(),
+            changedAt = stamps.changeTimeAfter(row.changedAt),
+        )
     }
 
     private fun StorageClickTrack.toCommon(): ClickTrackWithDatabaseId {

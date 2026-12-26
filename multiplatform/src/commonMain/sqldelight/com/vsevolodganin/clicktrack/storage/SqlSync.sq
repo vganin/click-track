@@ -1,0 +1,29 @@
+CREATE TABLE ClickTrackDeletion (
+    syncId TEXT NOT NULL PRIMARY KEY,
+    version TEXT NOT NULL,
+    changedAt INTEGER NOT NULL
+);
+
+CREATE TABLE SyncValue (
+    name TEXT NOT NULL PRIMARY KEY,
+    value TEXT,
+    changedAt INTEGER NOT NULL
+);
+
+getAllDeletions:
+SELECT * FROM ClickTrackDeletion;
+
+getDeletion:
+SELECT * FROM ClickTrackDeletion WHERE syncId = ?;
+
+putDeletion:
+INSERT OR REPLACE INTO ClickTrackDeletion (syncId, version, changedAt) VALUES (?, ?, ?);
+
+removeDeletion:
+DELETE FROM ClickTrackDeletion WHERE syncId = ?;
+
+getValue:
+SELECT * FROM SyncValue WHERE name = ?;
+
+putValue:
+INSERT OR REPLACE INTO SyncValue (name, value, changedAt) VALUES (?, ?, ?);
