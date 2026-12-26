@@ -12,7 +12,7 @@ Don't write code comments. Put knowledge worth keeping for future work in this f
 
 ## Pull requests
 
-If a pull request adds or changes UI that the screenshot tests don't cover, add screenshots of it to the pull request description. If the tests cover it, the changed reference images in the diff are enough.
+If a pull request adds or changes UI, cover it with screenshot tests, so the images show up in the diff. If the tests can't cover it, say so in the description and list what to look at.
 
 ## Commands
 
