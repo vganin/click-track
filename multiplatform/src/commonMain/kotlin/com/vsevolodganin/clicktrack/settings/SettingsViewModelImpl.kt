@@ -49,13 +49,15 @@ class SettingsViewModelImpl(
         userPreferences.playsWithOtherAudioFlow,
         languageStore.appLanguage,
         userPreferences.playbackControls.flow,
-        userPreferences.countInBars.flow,
-    ) { theme, ignoreAudioFocus, language, playbackControls, countInBars ->
+        combine(userPreferences.flashOnBeat.flow, userPreferences.vibrateOnBeat.flow, ::BeatEffectsState)
+            .combine(userPreferences.countInBars.flow, ::Pair),
+    ) { theme, ignoreAudioFocus, language, playbackControls, (beatEffects, countInBars) ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
             isIgnoreAudioFocusAvailable = playbackControls.orAvailable().canPlayWithOtherAudio,
             language = language,
+            beatEffects = beatEffects,
             countInBars = countInBars,
             playbackControls = playbackControls.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
@@ -68,6 +70,7 @@ class SettingsViewModelImpl(
             ignoreAudioFocus = userPreferences.playsWithOtherAudio,
             isIgnoreAudioFocusAvailable = userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio,
             language = languageStore.appLanguage.value,
+            beatEffects = BeatEffectsState(flash = userPreferences.flashOnBeat.value, vibrate = userPreferences.vibrateOnBeat.value),
             countInBars = userPreferences.countInBars.value,
             playbackControls = userPreferences.playbackControls.value.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
@@ -88,6 +91,14 @@ class SettingsViewModelImpl(
         if (userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio) {
             userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
         }
+    }
+
+    override fun onFlashOnBeatChange(flashOnBeat: Boolean) {
+        userPreferences.flashOnBeat.value = flashOnBeat
+    }
+
+    override fun onVibrateOnBeatChange(vibrateOnBeat: Boolean) {
+        userPreferences.vibrateOnBeat.value = vibrateOnBeat
     }
 
     override fun onCountInBarsChange(bars: Int) {

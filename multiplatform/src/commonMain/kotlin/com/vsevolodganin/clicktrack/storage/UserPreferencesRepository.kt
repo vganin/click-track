@@ -160,6 +160,16 @@ class UserPreferencesRepository(
         defaultValue = false,
     )
 
+    val flashOnBeat: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("flash_on_beat"),
+        defaultValue = false,
+    )
+
+    val vibrateOnBeat: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("vibrate_on_beat"),
+        defaultValue = false,
+    )
+
     val countInBars: UserPropertyAccess<Int> = UserPropertyAccessWithMapping(
         key = PreferenceKey.Int("count_in_bars"),
         defaultValue = 0,

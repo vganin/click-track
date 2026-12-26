@@ -4,6 +4,7 @@ import com.arkivanov.decompose.childContext
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigationImpl
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModelImpl
+import com.vsevolodganin.clicktrack.testutil.FakeBeatEffects
 import com.vsevolodganin.clicktrack.testutil.FakeExportsFolder
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
@@ -42,6 +43,7 @@ class RootViewModelImplTest {
         drawerNavigation = drawerNavigation,
         screenStackNavigation = navigation.navigation,
         screenStackState = screenStack,
+        beatEffects = FakeBeatEffects(),
     )
 
     private suspend fun openDrawer() {

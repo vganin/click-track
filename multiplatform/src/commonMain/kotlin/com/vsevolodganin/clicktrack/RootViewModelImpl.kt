@@ -7,6 +7,7 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigation
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
+import com.vsevolodganin.clicktrack.feedback.BeatEffects
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -28,6 +29,7 @@ class RootViewModelImpl(
     private val drawerNavigation: DrawerNavigation,
     private val screenStackNavigation: ScreenStackNavigation,
     private val screenStackState: ScreenStackState,
+    override val beatEffects: BeatEffects,
 ) : RootViewModel, ComponentContext by componentContext {
     private val scope = coroutineScope()
 
