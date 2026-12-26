@@ -77,3 +77,24 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
         run: ./gradlew :updateAndroidReleaseDraft
+      - name: Build Wear OS app
+        run: >
+          ./gradlew -s
+          :wear-app:bundleRelease
+      - name: Sign Wear OS app
+        uses: r0adkll/sign-android-release@v1
+        id: sign_wear_app
+        with:
+          releaseDirectory: wear-app/build/outputs/bundle/release
+          signingKeyBase64: ${{ secrets.GPC_KEYSTORE }}
+          alias: ${{ secrets.GPC_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.GPC_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.GPC_KEY_PASSWORD }}
+      - name: Upload Wear OS app to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
+          packageName: com.vsevolodganin.clicktrack
+          releaseFiles: ${{ steps.sign_wear_app.outputs.signedReleaseFile }}
+          tracks: wear:qa
+          status: completed
