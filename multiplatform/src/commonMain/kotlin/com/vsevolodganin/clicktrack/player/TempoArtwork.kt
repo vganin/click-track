@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.player
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.TempoCurve
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.ui.piece.CueStripSegment
@@ -24,7 +25,7 @@ suspend fun ClickTrack.cueArtwork(cueIndex: Int): TempoArtwork {
     val cue = cues[cueIndex]
     return TempoArtwork(
         bpm = cue.bpm + tempoOffset,
-        caption = artworkCaption(cue.timeSignature),
+        caption = artworkCaption(cue.timeSignature, cue.tempoCurve(tempoOffset)),
         strip = TempoArtwork.Strip(cueStripSegments(), cueIndex),
     )
 }
@@ -38,8 +39,9 @@ suspend fun polyrhythmArtwork(polyrhythm: TwoLayerPolyrhythm): TempoArtwork {
     return TempoArtwork(polyrhythm.bpm, artworkCaption(timeSignature = null), strip = null)
 }
 
-private suspend fun artworkCaption(timeSignature: TimeSignature?): String {
-    val label = getString(MultiplatformRes.string.metronome_bpm_label)
+private suspend fun artworkCaption(timeSignature: TimeSignature?, tempoCurve: TempoCurve? = null): String {
+    val unit = getString(MultiplatformRes.string.metronome_bpm_label)
+    val label = if (tempoCurve == null || tempoCurve.isConstant) unit else "→ ${tempoCurve.end.value} $unit"
     return if (timeSignature != null) "$label, ${timeSignature.noteCount}/${timeSignature.noteValue}" else label
 }
 
@@ -83,7 +85,7 @@ object TempoArtworkDesign {
                 top = side - inset - height,
                 width = width,
                 height = height,
-                fillHeight = height * segment.fillLevel,
+                fillHeight = height * segment.averageFillLevel,
                 cornerRadius = min(side * STRIP_CORNER_RADIUS, width / 3),
                 fillColor = if (index == strip.cueIndex) CURRENT_CUE_COLOR else OTHER_CUE_COLOR,
             )

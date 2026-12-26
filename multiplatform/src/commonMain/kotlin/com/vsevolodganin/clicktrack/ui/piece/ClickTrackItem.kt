@@ -15,6 +15,7 @@ import clicktrack.multiplatform.generated.resources.cue_count
 import clicktrack.multiplatform.generated.resources.general_pause
 import clicktrack.multiplatform.generated.resources.general_play
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.tempoRange
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.time.toClockString
 import org.jetbrains.compose.resources.pluralStringResource
@@ -41,13 +42,11 @@ fun ClickTrackPlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Modi
 
 @Composable
 fun ClickTrack.description(): String {
-    val tempos = cues.map { (it.bpm + tempoOffset).value }
-    val slowest = tempos.minOrNull() ?: 0
-    val fastest = tempos.maxOrNull() ?: 0
+    val tempoRange = tempoRange()
     return stringResource(
         Res.string.click_track_list_item_description,
         durationInTime.toClockString(),
-        if (slowest == fastest) "$slowest" else "$slowest–$fastest",
+        if (tempoRange.first == tempoRange.last) "${tempoRange.first}" else "${tempoRange.first}–${tempoRange.last}",
         pluralStringResource(Res.plurals.cue_count, cues.size, cues.size),
     )
 }

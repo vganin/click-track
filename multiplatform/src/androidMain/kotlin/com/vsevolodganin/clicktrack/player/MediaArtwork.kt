@@ -73,10 +73,21 @@ private fun TempoArtwork.Strip.toBackdrop(side: Int): Bitmap {
         val right = left + width - if (index == segments.lastIndex) 0f else min(gap, width / 4)
         if (right <= left || segment.fillLevel <= 0) return@forEachIndexed
 
-        val top = side * (BACKDROP_BOTTOM - segment.fillLevel * BACKDROP_HEIGHT)
+        fun top(fillLevel: Float) = side * (BACKDROP_BOTTOM - fillLevel * BACKDROP_HEIGHT)
         val corner = min(radius, (right - left) / 3)
         paint.color = if (index == cueIndex) BACKDROP_CURRENT_COLOR else BACKDROP_OTHER_COLOR
-        canvas.drawRoundRect(left, top, right, side + corner, corner, corner, paint)
+        if (segment.fillLevel == segment.endFillLevel) {
+            canvas.drawRoundRect(left, top(segment.fillLevel), right, side + corner, corner, corner, paint)
+        } else {
+            val shape = Path().apply {
+                moveTo(left, top(segment.fillLevel))
+                lineTo(right, top(segment.endFillLevel))
+                lineTo(right, side.toFloat())
+                lineTo(left, side.toFloat())
+                close()
+            }
+            canvas.drawPath(shape, paint)
+        }
     }
     return bitmap
 }

@@ -40,7 +40,13 @@ fun cueStripBitmap(
 
         val radius = min(STRIP_CORNER_RADIUS_DP * metrics.density, (right - left) / 3)
         val shape = Path().apply { addRoundRect(RectF(left, 0f, right, height), radius, radius, Path.Direction.CW) }
-        val fill = Path().apply { addRect(left, height * (1f - segment.fillLevel), right, height, Path.Direction.CW) }
+        val fill = Path().apply {
+            moveTo(left, height * (1f - segment.fillLevel))
+            lineTo(right, height * (1f - segment.endFillLevel))
+            lineTo(right, height)
+            lineTo(left, height)
+            close()
+        }
         fill.op(shape, Path.Op.INTERSECT)
 
         paint.color = trackColor

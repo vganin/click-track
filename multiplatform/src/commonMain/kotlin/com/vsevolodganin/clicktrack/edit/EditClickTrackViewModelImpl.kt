@@ -163,7 +163,7 @@ class EditClickTrackViewModelImpl(
     }
 
     override fun onAddCueClick() = edit(EditChange.Single) {
-        val newCue = EditCueState(cue = cues.lastOrNull()?.cue?.copy(name = null) ?: DefaultCue)
+        val newCue = EditCueState(cue = cues.lastOrNull()?.cue?.followingCue() ?: DefaultCue)
         copy(cues = cues + newCue, selectedCueId = newCue.id)
     }
 
@@ -216,6 +216,14 @@ class EditClickTrackViewModelImpl(
         copy(bpm = bpm)
     }
 
+    override fun onCueEndBpmChange(id: String, endBpm: BeatsPerMinute) = editCue(id, EditChange.CueEndBpm(id)) {
+        copy(endBpm = endBpm)
+    }
+
+    override fun onCueGradualTempoToggle(id: String) = editCue(id, EditChange.Single) {
+        copy(endBpm = if (endBpm == null) bpm + DEFAULT_TEMPO_CHANGE else null)
+    }
+
     override fun onCueTimeSignatureChange(id: String, timeSignature: TimeSignature) = editCue(id, EditChange.Single) {
         copy(timeSignature = timeSignature)
     }
@@ -227,7 +235,15 @@ class EditClickTrackViewModelImpl(
     override fun onCueDurationTypeChange(id: String, durationType: CueDuration.Type) {
         val tempoOffset = _state.value?.tempoOffset ?: return
         editCue(id, EditChange.Single) {
-            copy(duration = lengthConverter.convert(id, duration, durationType, bpm + tempoOffset, timeSignature))
+            copy(
+                duration = lengthConverter.convert(
+                    id,
+                    duration,
+                    durationType,
+                    averageBeatIntervalWithBpmOffset(tempoOffset),
+                    timeSignature,
+                ),
+            )
         }
     }
 
@@ -246,6 +262,8 @@ class EditClickTrackViewModelImpl(
         selection.finishMove()
         history.finishMove()
     }
+
+    private fun Cue.followingCue() = copy(name = null, bpm = endBpm ?: bpm, endBpm = null)
 
     private fun editCue(id: String, change: EditChange, transform: Cue.() -> Cue) = edit(change) {
         copy(cues = cues.replace(cues.indexOfFirst { it.id == id }) { it.copy(cue = it.cue.transform()) })
@@ -284,6 +302,7 @@ class EditClickTrackViewModelImpl(
     }
 
     private companion object {
+        val DEFAULT_TEMPO_CHANGE = BeatsPerMinuteOffset(20)
         const val SAVED_CLICK_TRACK_KEY = "saved_click_track"
         const val LEAVE_CONFIRMATION_KEY = "leave_confirmation"
     }

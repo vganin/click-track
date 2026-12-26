@@ -54,6 +54,17 @@ class CueStripTest {
     }
 
     @Test
+    fun `given cue with end tempo when building segments then its height goes to the end tempo`() {
+        val clickTrack = clickTrack(cue(60, seconds = 1), cue(60, seconds = 1).copy(endBpm = 160.bpm))
+
+        val segments = clickTrack.cueStripSegments()
+
+        assertEquals(0.4f, segments[0].endFillLevel, absoluteTolerance = 0.001f)
+        assertEquals(0.4f, segments[1].fillLevel, absoluteTolerance = 0.001f)
+        assertEquals(1f, segments[1].endFillLevel, absoluteTolerance = 0.001f)
+    }
+
+    @Test
     fun `given large negative tempo offset when building segments then tempo stays valid`() {
         val clickTrack = clickTrack(cue(10, seconds = 1), tempoOffset = -20)
 
