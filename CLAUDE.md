@@ -267,6 +267,8 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - Editing on the watch stores each change at once (`ClickTrackEditor`), without a Save button like on the phone. `ClickTrackRepository.edit` reads and writes in one transaction, so quick turns of the crown don't lose steps. Texts are typed with the system's input screen (`rememberTextInput`).
 - The subdivision icons and names and the names of the sounds on the watch come from the shared Compose resources. `SubdivisionScreen` offers the patterns that have an icon at the time signature (`subdivisionIcon`), which are the same ones as in the phone's `SubdivisionsChooser`.
 - The Listen button on the watch's sound screen plays the metronome, so the sound is heard at the user's own tempo, and choosing another sound changes it at once. When something else is playing, it's that one that changes and stops.
+- Training on the watch (`WearTraining`) uses the phone's `TrainingSettings` and `TrainingClickTrackGenerator` and the same stored preference, which syncs. The preference holds only one of the two endings, so `lastSettings` remembers the other one for switching back.
+- Every number on the watch is changed on a `ValueScreen`: − and +, the crown, and one button below for the mode (tap, unit, kind of ending).
 - `clickTrackOrLeave` returns to the list when the click track that is being edited disappears, for example because it was removed on the phone.
 - On the polyrhythm screen, −, + and the crown change the chosen value: the tempo or one of the two rings. The outer ring is the strong one, like on the phone.
 - Vibrations use the alarm usage, because Battery Saver drops media vibrations.

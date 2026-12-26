@@ -33,9 +33,11 @@ class ClickTrackEditor(
     private val dispatcher = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(dispatcher)
 
-    suspend fun create(): ClickTrackId.Database = withContext(dispatcher) {
-        val name = nameSuggester.suggest(application.getString(R.string.wear_unnamed_click_track))
-        clickTrackRepository.insert(ClickTrack(name = name, cues = listOf(DefaultCue), loop = false))
+    suspend fun create(
+        template: String = application.getString(R.string.wear_unnamed_click_track),
+        cues: List<Cue> = listOf(DefaultCue),
+    ): ClickTrackId.Database = withContext(dispatcher) {
+        clickTrackRepository.insert(ClickTrack(name = nameSuggester.suggest(template), cues = cues, loop = false))
     }
 
     fun remove(id: ClickTrackId.Database) {

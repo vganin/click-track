@@ -16,6 +16,7 @@ interface WearApplicationComponent {
 
     val metronome: WearMetronome
     val clickTrackEditor: ClickTrackEditor
+    val training: WearTraining
     val wearSync: WearSync
     val clickTrackRepository: ClickTrackRepository
     val userPreferences: UserPreferencesRepository

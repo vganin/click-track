@@ -43,6 +43,7 @@ class SyncedPreferences(userPreferences: UserPreferencesRepository, private val 
         jsonPreference("metronome_time_signature", userPreferences.metronomeTimeSignature),
         jsonPreference("metronome_beat_accents", userPreferences.metronomeBeatAccents),
         jsonPreference("polyrhythm", userPreferences.polyrhythm),
+        jsonPreference("training", userPreferences.trainingState),
         SyncedPreference(
             name = "selected_sounds",
             property = userPreferences.selectedSoundsId,

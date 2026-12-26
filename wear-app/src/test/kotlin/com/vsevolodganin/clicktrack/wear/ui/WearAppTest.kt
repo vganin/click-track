@@ -6,7 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,9 +40,10 @@ class WearAppTest {
     private val application = RuntimeEnvironment.getApplication()
     private val metronome = application.wearApplication.component.metronome
     private val editor = application.wearApplication.component.clickTrackEditor
+    private val training = application.wearApplication.component.training
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     init {
         shadowOf(application.packageManager).addActivityIfNotPresent(ComponentName(application, ComponentActivity::class.java))
@@ -50,7 +51,7 @@ class WearAppTest {
 
     @Test
     fun `given the metronome when the tempo changes then the screen shows it`() {
-        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+        compose.setContent { WearApp(metronome, editor, training, isAmbient = false, onTogglePlay = {}) }
         compose.onNodeWithContentDescription("120 BPM").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Increase tempo").performClick()
@@ -61,7 +62,7 @@ class WearAppTest {
     @Test
     fun `given the metronome when it starts playing then the button stops it`() {
         compose.setContent {
-            WearApp(metronome, editor, isAmbient = false, onTogglePlay = { metronome.playing.value = WearMode.Metronome })
+            WearApp(metronome, editor, training, isAmbient = false, onTogglePlay = { metronome.playing.value = WearMode.Metronome })
         }
 
         compose.onNodeWithContentDescription("Play").performClick()
@@ -72,7 +73,7 @@ class WearAppTest {
     @Test
     fun `given a playing polyrhythm when the app opens then its screen is shown and edits the chosen value`() {
         metronome.playing.value = WearMode.Polyrhythm
-        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+        compose.setContent { WearApp(metronome, editor, training, isAmbient = false, onTogglePlay = {}) }
 
         compose.onNodeWithContentDescription("Outer ring, 3").performClick()
         compose.onNodeWithContentDescription("Increase").performClick()
@@ -85,7 +86,7 @@ class WearAppTest {
         val clickTrack = ClickTrack(name = "Test song", cues = listOf(DefaultCue, DefaultCue.copy(bpm = 90.bpm)), loop = false)
         val id = application.wearApplication.component.clickTrackRepository.insert(clickTrack)
         metronome.playing.value = WearMode.ClickTrack(id)
-        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+        compose.setContent { WearApp(metronome, editor, training, isAmbient = false, onTogglePlay = {}) }
         awaitDescription("120 BPM")
 
         compose.onNodeWithContentDescription("Next cue").performClick()
@@ -126,7 +127,7 @@ class WearAppTest {
         val repository = application.wearApplication.component.clickTrackRepository
         val id = repository.insert(ClickTrack(name = "Edited song", cues = listOf(DefaultCue), loop = false))
         metronome.playing.value = WearMode.ClickTrack(id)
-        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+        compose.setContent { WearApp(metronome, editor, training, isAmbient = false, onTogglePlay = {}) }
         awaitDescription("120 BPM")
         metronome.playing.value = null
         awaitDescription("Edit")
@@ -143,14 +144,34 @@ class WearAppTest {
 
     @Test
     fun `given the menu when a subdivision is chosen then the metronome uses it`() {
-        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+        compose.setContent { WearApp(metronome, editor, training, isAmbient = false, onTogglePlay = {}) }
 
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Subdivision"))
-        compose.onNodeWithText("Subdivision").performClick()
+        clickInList("Subdivision")
         compose.onNodeWithContentDescription("2 per beat").performClick()
 
         assertEquals(NotePattern.STRAIGHT_X2, application.wearApplication.component.userPreferences.metronomePattern.value)
+    }
+
+    @Test
+    fun `given the training screen when its click track is created then the click track opens`() {
+        compose.setContent { WearApp(metronome, editor, training, isAmbient = false, onTogglePlay = {}) }
+
+        compose.onNodeWithContentDescription("Menu").performClick()
+        clickInList("Training")
+        clickInList("Start at")
+        compose.onNodeWithContentDescription("Increase").performClick()
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        clickInList("Create click track")
+
+        awaitDescription("121 BPM")
+        compose.onNodeWithContentDescription("Next cue").performClick()
+        compose.onNodeWithContentDescription("126 BPM").assertIsDisplayed()
+    }
+
+    private fun clickInList(text: String) {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).performClick()
     }
 
     private fun awaitDescription(text: String) = compose.waitUntil(5_000) {

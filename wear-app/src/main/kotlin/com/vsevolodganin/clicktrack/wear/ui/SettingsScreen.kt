@@ -18,16 +18,20 @@ import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.training_screen_title
 import com.vsevolodganin.clicktrack.ui.piece.soundsName
 import com.vsevolodganin.clicktrack.wear.R
 import com.vsevolodganin.clicktrack.wear.WearMetronome
 import com.vsevolodganin.clicktrack.wear.WearMetronomeState
+import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
 @Composable
 fun SettingsScreen(
     state: WearMetronomeState,
     onClickTracksClick: () -> Unit,
     onPolyrhythmClick: () -> Unit,
+    onTrainingClick: () -> Unit,
     onBeatCountChange: (Int) -> Unit,
     onSubdivisionClick: () -> Unit,
     onSoundsClick: () -> Unit,
@@ -38,6 +42,7 @@ fun SettingsScreen(
     EditList(title = stringResource(R.string.wear_menu), listState) {
         item { EditButton(stringResource(R.string.wear_click_tracks), onClick = onClickTracksClick) }
         item { EditButton(stringResource(R.string.wear_polyrhythm), onClick = onPolyrhythmClick) }
+        item { EditButton(sharedStringResource(Res.string.training_screen_title), onClick = onTrainingClick) }
         item {
             BeatCountRow(state.timeSignature.noteCount, onBeatCountChange)
         }

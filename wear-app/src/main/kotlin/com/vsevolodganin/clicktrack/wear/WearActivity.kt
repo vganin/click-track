@@ -43,6 +43,7 @@ class WearActivity : ComponentActivity() {
             WearApp(
                 metronome = metronome,
                 editor = wearApplication.component.clickTrackEditor,
+                training = wearApplication.component.training,
                 isAmbient = isAmbient,
                 onTogglePlay = { mode ->
                     val isStarting = metronome.playing.value != mode
