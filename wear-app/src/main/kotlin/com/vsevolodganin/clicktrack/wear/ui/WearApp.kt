@@ -35,12 +35,13 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
     val currentPolyrhythmState = metronome.polyrhythmState.collectAsState(initial = null)
 
     WearTheme {
+        val navController = rememberSwipeDismissableNavController()
+        var isPlayingModeShown by remember { mutableStateOf(false) }
         if (isAmbient) {
             metronome.shownBpm.collectAsState(initial = null).value?.let { AmbientScreen(it) }
             return@WearTheme
         }
         AppScaffold {
-            val navController = rememberSwipeDismissableNavController()
             val scope = rememberCoroutineScope()
 
             @Composable
@@ -55,6 +56,8 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
             }
 
             LaunchedEffect(navController) {
+                if (isPlayingModeShown) return@LaunchedEffect
+                isPlayingModeShown = true
                 when (val mode = metronome.playing.value) {
                     null, WearMode.Metronome -> Unit
                     WearMode.Polyrhythm -> navController.navigate(POLYRHYTHM)
