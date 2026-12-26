@@ -33,7 +33,8 @@ private extension PlaybackWidgetState {
                     stop: Button(track.stop)
                 )
             },
-            url: state.url
+            url: state.url,
+            startsLiveActivity: state.startsLiveActivity
         )
     }
 }

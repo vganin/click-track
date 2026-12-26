@@ -7,6 +7,7 @@ import com.vsevolodganin.clicktrack.link.toUrl
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.player.PLAYING_NOW_TEMPO_STEP
 import com.vsevolodganin.clicktrack.player.PlayableContentProvider
+import com.vsevolodganin.clicktrack.player.PlaybackDisplay
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccessImpl
 import com.vsevolodganin.clicktrack.player.PlayingNowItem
 import com.vsevolodganin.clicktrack.player.changeTempo
@@ -27,6 +28,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSThread
 import platform.UIKit.UIApplicationWillTerminateNotification
 
 @SingleIn(PlayerServiceScope::class)
@@ -47,6 +50,7 @@ class HomeScreenWidgetController(
     private val playableContentProvider: PlayableContentProvider,
     private val userPreferences: UserPreferencesRepository,
     private val languageStore: LanguageStore,
+    private val playbackDisplay: PlaybackDisplay,
 ) {
     private val updates = MutableSharedFlow<Unit>()
     private var idleState: HomeScreenWidgetState? = null
@@ -67,7 +71,7 @@ class HomeScreenWidgetController(
 
     init {
         scope.launch { showContent() }
-        scope.launch { content(flowOf(null)).collect { idleState = it.toState() } }
+        scope.launch { state(flowOf(null)).collect { idleState = it } }
         showIdleStateOnTermination()
     }
 
@@ -95,10 +99,10 @@ class HomeScreenWidgetController(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun showContent() {
-        content(playingNow)
-            .mapLatest { content ->
+        state(playingNow)
+            .mapLatest { state ->
                 delay(UPDATE_DELAY)
-                content.toState()
+                state
             }
             .collect { state ->
                 widget.update(state)
@@ -107,8 +111,13 @@ class HomeScreenWidgetController(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun content(playingNow: Flow<PlayingNowItem?>): Flow<PlaybackWidgetContent> =
-        languageStore.appLanguage.flatMapLatest { userPreferences.playbackWidgetContent(playingNow) }
+    private fun state(playingNow: Flow<PlayingNowItem?>): Flow<HomeScreenWidgetState> = combine(
+        languageStore.appLanguage.flatMapLatest { userPreferences.playbackWidgetContent(playingNow) },
+        userPreferences.playbackControls.flow,
+        playbackDisplay.isActivityAvailable,
+    ) { content, controls, isActivityAvailable ->
+        content.toState(startsLiveActivity = controls.showsNotification && isActivityAvailable)
+    }.distinctUntilChanged()
 
     private fun showIdleStateOnTermination() {
         NSNotificationCenter.defaultCenter.addObserverForName(
@@ -117,21 +126,24 @@ class HomeScreenWidgetController(
             queue = null,
         ) {
             idleState?.let(widget::update)
+            NSThread.sleepForTimeInterval(RELOAD_REQUEST_SECONDS)
         }
     }
 
-    private fun PlaybackWidgetContent.toState() = HomeScreenWidgetState(
+    private fun PlaybackWidgetContent.toState(startsLiveActivity: Boolean) = HomeScreenWidgetState(
         content = this,
         strip = track?.item?.clickTrack?.cueStripSegments().orEmpty()
             .flatMap { listOf(it.start, it.end, it.fillLevel) }
             .map { (it * STRIP_SCALE).roundToInt() },
         cueIndex = track?.item?.cueIndex ?: 0,
         url = AppLink.Playable(id).toUrl(),
+        startsLiveActivity = startsLiveActivity,
     )
 
     private companion object {
         val UPDATE_DELAY = 50.milliseconds
         val MAX_UPDATE_TIME = 2.seconds
+        const val RELOAD_REQUEST_SECONDS = 0.5
         const val STRIP_SCALE = 1000
     }
 }

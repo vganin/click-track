@@ -23,6 +23,7 @@ struct PlaybackWidgetState: Codable, Hashable {
     let next: Button
     let track: Track?
     let url: String
+    let startsLiveActivity: Bool?
 
     static let widgetKind = "Playback"
 

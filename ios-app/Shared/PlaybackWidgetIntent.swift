@@ -12,7 +12,7 @@ enum WidgetAction: String, Codable {
 }
 
 @available(iOS 17.0, *)
-struct PlaybackWidgetIntent: AudioPlaybackIntent, LiveActivityIntent {
+struct PlaybackWidgetIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Control playback from the widget"
     static let isDiscoverable = false
 
@@ -32,6 +32,18 @@ struct PlaybackWidgetIntent: AudioPlaybackIntent, LiveActivityIntent {
         if let action = WidgetAction(rawValue: action) {
             await Self.onAction?(action)
         }
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct PlaybackWidgetStartIntent: AudioPlaybackIntent, LiveActivityIntent {
+    static let title: LocalizedStringResource = "Start playback from the widget"
+    static let isDiscoverable = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await PlaybackWidgetIntent.onAction?(.startMetronome)
         return .result()
     }
 }

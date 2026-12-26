@@ -66,9 +66,9 @@ private struct SmallView: View {
             TempoView(state: state, size: 40)
             Spacer(minLength: 4)
             HStack(spacing: 6) {
-                WidgetButton(button: state.previous, tempoStep: state.tempoStep)
-                WidgetButton(button: state.play, tempoStep: state.tempoStep, isPrimary: true)
-                WidgetButton(button: state.next, tempoStep: state.tempoStep)
+                WidgetButton(button: state.previous, state: state)
+                WidgetButton(button: state.play, state: state, isPrimary: true)
+                WidgetButton(button: state.next, state: state)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -97,11 +97,11 @@ private struct MediumView: View {
                     .padding(.vertical, 4)
             }
             HStack(spacing: 8) {
-                WidgetButton(button: state.previous, tempoStep: state.tempoStep)
-                WidgetButton(button: state.play, tempoStep: state.tempoStep, isPrimary: true)
-                WidgetButton(button: state.next, tempoStep: state.tempoStep)
+                WidgetButton(button: state.previous, state: state)
+                WidgetButton(button: state.play, state: state, isPrimary: true)
+                WidgetButton(button: state.next, state: state)
                 if let track = state.track {
-                    WidgetButton(button: track.stop, tempoStep: state.tempoStep)
+                    WidgetButton(button: track.stop, state: state)
                 }
             }
         }
@@ -152,21 +152,29 @@ private struct WidgetButton: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
 
     let button: PlaybackWidgetState.Button
-    let tempoStep: Int
+    let state: PlaybackWidgetState
     var isPrimary = false
 
     var body: some View {
-        Button(intent: PlaybackWidgetIntent(button.action)) {
-            icon
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(isPrimary && renderingMode == .fullColor ? Color.widgetOnPlay : Color.widgetText)
-                .frame(maxWidth: .infinity)
-                .frame(height: 40)
-                .background(background, in: Capsule())
-                .contentShape(Rectangle())
+        Group {
+            if button.action == .startMetronome && state.startsLiveActivity == true {
+                Button(intent: PlaybackWidgetStartIntent()) { label }
+            } else {
+                Button(intent: PlaybackWidgetIntent(button.action)) { label }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: button.label))
+    }
+
+    private var label: some View {
+        icon
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(isPrimary && renderingMode == .fullColor ? Color.widgetOnPlay : Color.widgetText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(background, in: Capsule())
+            .contentShape(Rectangle())
     }
 
     private var background: Color {
@@ -179,8 +187,8 @@ private struct WidgetButton: View {
         case .startMetronome, .resume: Image(systemName: "play.fill")
         case .pause: Image(systemName: "pause.fill")
         case .stop: Image(systemName: "stop.fill")
-        case .slower: Text(verbatim: "\u{2212}\(tempoStep)")
-        case .faster: Text(verbatim: "+\(tempoStep)")
+        case .slower: Text(verbatim: "\u{2212}\(state.tempoStep)")
+        case .faster: Text(verbatim: "+\(state.tempoStep)")
         case .previousCue: Image(systemName: "backward.end.fill")
         case .nextCue: Image(systemName: "forward.end.fill")
         }
@@ -213,7 +221,8 @@ private extension PlaybackWidgetState {
             play: Button(action: .startMetronome, label: String(localized: "Play")),
             next: Button(action: .faster, label: String(localized: "Faster by 5")),
             track: nil,
-            url: "clicktrack://metronome"
+            url: "clicktrack://metronome",
+            startsLiveActivity: false
         )
     }
 }

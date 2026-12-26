@@ -9,4 +9,5 @@ data class HomeScreenWidgetState(
     val strip: List<Int>,
     val cueIndex: Int,
     val url: String,
+    val startsLiveActivity: Boolean,
 )
