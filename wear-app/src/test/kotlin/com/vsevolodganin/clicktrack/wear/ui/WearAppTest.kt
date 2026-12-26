@@ -2,6 +2,9 @@ package com.vsevolodganin.clicktrack.wear.ui
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -67,6 +70,19 @@ class WearAppTest {
         compose.onNodeWithContentDescription("Play").performClick()
 
         compose.onNodeWithContentDescription("Stop").assertIsDisplayed()
+    }
+
+    @Test
+    fun `given the menu when the watch dims and wakes up then the menu is still open`() {
+        var isAmbient by mutableStateOf(false)
+        compose.setContent { WearApp(metronome, editor, isAmbient = isAmbient, onTogglePlay = {}) }
+        compose.onNodeWithContentDescription("Menu").performClick()
+
+        isAmbient = true
+        compose.waitForIdle()
+        isAmbient = false
+
+        compose.onNodeWithText("Menu").assertIsDisplayed()
     }
 
     @Test
