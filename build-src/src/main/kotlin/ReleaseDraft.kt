@@ -1,8 +1,6 @@
 import groovy.json.JsonOutput
-import groovy.json.JsonSlurper
 import java.io.File
 import java.net.URI
-import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -13,11 +11,24 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
 import org.gradle.api.GradleException
 
-enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val assetExtension: String, val storeBadge: String) {
+enum class ReleasePlatform(
+    val tagPrefix: String,
+    val displayName: String,
+    val assetExtension: String,
+    val onlyLabel: String,
+    val versionFile: String,
+    val buildNumberPrefix: String,
+    val versionNamePrefix: String,
+    val storeBadge: String,
+) {
     ANDROID(
         tagPrefix = "android-release",
         displayName = "Android",
         assetExtension = "apk",
+        onlyLabel = "android-only",
+        versionFile = "gradle.properties",
+        buildNumberPrefix = "clicktrack.android.versionCode=",
+        versionNamePrefix = "clicktrack.android.versionName=",
         storeBadge = """
             <a href="https://play.google.com/store/apps/details?id=${ReleaseDraft.ANDROID_PACKAGE_NAME}&utm_source=github.com">
                 <img alt="Get it on Google Play" src="https://raw.githubusercontent.com/vganin/click-track/HEAD/.github/google-play-badge.svg" width="260">
@@ -28,6 +39,10 @@ enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val a
         tagPrefix = "ios-release",
         displayName = "iOS",
         assetExtension = "ipa",
+        onlyLabel = "ios-only",
+        versionFile = "ios-app/ClickTrack.xcodeproj/project.pbxproj",
+        buildNumberPrefix = "CURRENT_PROJECT_VERSION = ",
+        versionNamePrefix = "MARKETING_VERSION = ",
         storeBadge = """
             <a href="https://apps.apple.com/app/id${ReleaseDraft.IOS_APP_STORE_ID}">
                 <img alt="Download on the App Store" src="https://raw.githubusercontent.com/vganin/click-track/HEAD/.github/app-store-badge.svg" width="230">
@@ -43,28 +58,38 @@ object ReleaseDraft {
     private const val CHANGES_START = "<!-- changes:start -->"
     private const val CHANGES_END = "<!-- changes:end -->"
 
-    fun update(platform: ReleasePlatform, version: String, asset: File, repository: String, token: String, gitDir: File) {
+    fun update(
+        platform: ReleasePlatform,
+        version: String,
+        commit: String,
+        asset: File,
+        repository: String,
+        token: String,
+        gitDir: File,
+    ) {
         val gitHub = GitHubApi(repository, token)
         val tag = "${platform.tagPrefix}/v$version"
         val name = "${platform.displayName} v$version"
-        val target = git(gitDir, "rev-parse", "HEAD").trim()
 
-        val releases = gitHub.releases().filter { (it["tag_name"] as String).startsWith("${platform.tagPrefix}/") }
-        val previousTag = releases.firstOrNull { it["draft"] != true }?.get("tag_name") as String?
-        val generatedChanges = generatedChanges(previousTag, gitDir)
-        val draft = releases.firstOrNull { it["draft"] == true }
+        val releases = gitHub.releases()
+        val previousTag = publishedVersions(platform, releases)
+            .filter { it < ReleaseVersion.parse(version) }
+            .maxOrNull()
+            ?.let { "${platform.tagPrefix}/v$it" }
+        val generatedChanges = generatedChanges(previousTag, commit, Git(gitDir))
+        val draft = releases.firstOrNull { it["draft"] == true && it["tag_name"] == tag }
 
         val releaseId = if (draft != null) {
             val draftId = (draft["id"] as Number).toLong()
             val body = mergeChanges((draft["body"] as String?).orEmpty(), generatedChanges)
-            gitHub.updateRelease(draftId, mapOf("tag_name" to tag, "name" to name, "target_commitish" to target, "body" to body))
+            gitHub.updateRelease(draftId, mapOf("tag_name" to tag, "name" to name, "target_commitish" to commit, "body" to body))
             gitHub.releaseAssetIds(draftId).forEach(gitHub::deleteReleaseAsset)
             println("Updated draft release $name")
             draftId
         } else {
             val body = "## What's Changed\n$generatedChanges\n\n${platform.storeBadge}"
             val created = gitHub.createRelease(
-                mapOf("tag_name" to tag, "name" to name, "target_commitish" to target, "body" to body, "draft" to true),
+                mapOf("tag_name" to tag, "name" to name, "target_commitish" to commit, "body" to body, "draft" to true),
             )
             println("Created draft release $name")
             (created["id"] as Number).toLong()
@@ -73,12 +98,20 @@ object ReleaseDraft {
         gitHub.uploadReleaseAsset(releaseId, "click-track-v$version.${platform.assetExtension}", asset)
     }
 
-    private fun generatedChanges(previousTag: String?, gitDir: File): String {
+    fun publishedVersions(platform: ReleasePlatform, releases: List<Map<*, *>>): List<ReleaseVersion> = releases
+        .filter { it["draft"] != true }
+        .map { it["tag_name"] as String }
+        .filter { it.startsWith("${platform.tagPrefix}/v") }
+        .mapNotNull { ReleaseVersion.parseOrNull(it.removePrefix("${platform.tagPrefix}/v")) }
+
+    private fun generatedChanges(previousTag: String?, commit: String, git: Git): String {
+        val seenCommits = previousTag?.let(git::copiedCommits).orEmpty().toMutableSet()
         val changes = previousTag
-            ?.let { git(gitDir, "log", "--no-merges", "--format=%s", "$it..HEAD").lines() }
+            ?.let { git.commits("$it..$commit", "--no-merges") }
             .orEmpty()
-            .filter { it.isNotBlank() && !it.startsWith("Bump ") }
-            .map { "- $it" }
+            .filterNot { it.subject.startsWith("Bump ") }
+            .filter { change -> change.origins.map(seenCommits::add).any { it } }
+            .map { "- ${it.subject}" }
             .ifEmpty { listOf("- ") }
         return (listOf(CHANGES_START) + changes + CHANGES_END).joinToString("\n")
     }
@@ -89,13 +122,6 @@ object ReleaseDraft {
         val end = lines.indexOf(CHANGES_END)
         if (start == -1 || end < start) return body
         return (lines.subList(0, start) + generatedChanges + lines.subList(end + 1, lines.size)).joinToString("\n")
-    }
-
-    private fun git(gitDir: File, vararg args: String): String {
-        val process = ProcessBuilder("git", *args).directory(gitDir).redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText()
-        if (process.waitFor() != 0) throw GradleException("git ${args.joinToString(" ")} failed:\n$output")
-        return output
     }
 }
 
@@ -178,63 +204,3 @@ object PlayGeneratedApks {
 
     private fun base64Url(value: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray())
 }
-
-private class GitHubApi(private val repository: String, private val token: String) {
-    private val client = HttpClient.newHttpClient()
-
-    fun releases(): List<Map<*, *>> = generateSequence(1) { it + 1 }
-        .map { page -> request("GET", "$API_URL/repos/$repository/releases?per_page=100&page=$page") as List<*> }
-        .takeWhile { it.isNotEmpty() }
-        .flatten()
-        .map { it as Map<*, *> }
-        .toList()
-
-    fun createRelease(fields: Map<String, Any>) = request("POST", "$API_URL/repos/$repository/releases", fields) as Map<*, *>
-
-    fun updateRelease(id: Long, fields: Map<String, Any>) {
-        request("PATCH", "$API_URL/repos/$repository/releases/$id", fields)
-    }
-
-    fun releaseAssetIds(releaseId: Long): List<Long> =
-        (request("GET", "$API_URL/repos/$repository/releases/$releaseId/assets?per_page=100") as List<*>)
-            .map { ((it as Map<*, *>)["id"] as Number).toLong() }
-
-    fun deleteReleaseAsset(id: Long) {
-        request("DELETE", "$API_URL/repos/$repository/releases/assets/$id")
-    }
-
-    fun uploadReleaseAsset(releaseId: Long, name: String, file: File) {
-        send(
-            request("$UPLOADS_URL/repos/$repository/releases/$releaseId/assets?name=${encode(name)}")
-                .header("Content-Type", "application/octet-stream")
-                .POST(HttpRequest.BodyPublishers.ofFile(file.toPath())),
-        )
-    }
-
-    private fun request(method: String, url: String, fields: Map<String, Any>? = null): Any? {
-        val body = fields?.let { HttpRequest.BodyPublishers.ofString(JsonOutput.toJson(it)) } ?: HttpRequest.BodyPublishers.noBody()
-        return send(request(url).header("Content-Type", "application/json").method(method, body))
-    }
-
-    private fun request(url: String) = HttpRequest.newBuilder(URI(url))
-        .header("Accept", "application/vnd.github+json")
-        .header("Authorization", "Bearer $token")
-        .header("X-GitHub-Api-Version", "2022-11-28")
-
-    private fun send(request: HttpRequest.Builder): Any? {
-        val response = client.send(request.build(), HttpResponse.BodyHandlers.ofString())
-        if (response.statusCode() !in 200..299) {
-            throw GradleException("GitHub API request failed with ${response.statusCode()}:\n${response.body()}")
-        }
-        return response.body().takeIf { it.isNotBlank() }?.let(::parse)
-    }
-
-    private companion object {
-        const val API_URL = "https://api.github.com"
-        const val UPLOADS_URL = "https://uploads.github.com"
-    }
-}
-
-private fun parse(json: String): Any = JsonSlurper().parseText(json)
-
-private fun encode(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8)
