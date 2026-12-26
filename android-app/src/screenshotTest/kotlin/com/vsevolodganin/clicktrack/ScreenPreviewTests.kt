@@ -11,6 +11,7 @@ import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
 import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
+import com.vsevolodganin.clicktrack.ui.piece.BeatFlashPreview
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFailedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFinishedPreview
@@ -137,6 +138,26 @@ fun LandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(positio
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(position = 3200.milliseconds)
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun BeatFlashScreen() = BeatFlashPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkBeatFlashScreen() = BeatFlashPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeBeatFlashScreen() = BeatFlashPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeBeatFlashScreen() = BeatFlashPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)

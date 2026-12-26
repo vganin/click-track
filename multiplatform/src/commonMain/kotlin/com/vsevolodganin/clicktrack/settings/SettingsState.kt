@@ -9,6 +9,9 @@ data class SettingsState(
     val language: AppLanguage,
     val ignoreAudioFocus: Boolean,
     val isIgnoreAudioFocusAvailable: Boolean,
+    val beatEffects: BeatEffectsState,
     val playbackControls: PlaybackControls,
     val showCrashSimulationButtons: Boolean,
 )
+
+data class BeatEffectsState(val flash: Boolean, val vibrate: Boolean)
