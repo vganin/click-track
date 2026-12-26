@@ -8,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.create
 import com.arkivanov.essenty.lifecycle.destroy
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
@@ -60,14 +61,14 @@ class PlayerServiceAccessImplTest : PlatformTest() {
 
     @Test
     fun `given access when pausing resuming and stopping then matching commands are sent`() {
-        val commands = listOf(access::pause, access::resume, access::stop)
+        val commands = listOf(access::pause, access::resume, access::stop, { access.changeSection(CueSection(1, 2)) })
 
         val actions = commands.map { command ->
             command()
             nextServiceIntent().action
         }
 
-        assertEquals(listOf("pause", "resume", "stop"), actions)
+        assertEquals(listOf("pause", "resume", "stop", "change_section"), actions)
     }
 
     @Test

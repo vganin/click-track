@@ -12,6 +12,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
@@ -90,6 +91,15 @@ class PositionStripTest {
     }
 
     @Test
+    fun `given section when tapped before it then it goes to the section start`() {
+        setContent(section = CueSection(1, 2))
+
+        touchStrip { tapAt(0.2f) }
+
+        assertEquals(40.seconds, seek.captured)
+    }
+
+    @Test
     fun `given playback when seeking to the last bar of a cue then next bar is announced before the player confirms`() {
         setContent(playProgress = PlayProgress(position = Duration.ZERO), pendingSeek = 38.seconds)
 
@@ -98,7 +108,7 @@ class PositionStripTest {
         composeRule.onNodeWithText("Next bar").assertExists()
     }
 
-    private fun setContent(playProgress: PlayProgress? = null, pendingSeek: Duration? = null) {
+    private fun setContent(playProgress: PlayProgress? = null, pendingSeek: Duration? = null, section: CueSection? = null) {
         val viewModel = mockk<PlayClickTrackViewModel>(relaxed = true) {
             every { inAppExport } returns FakeInAppExport()
             every { state } returns MutableStateFlow(
@@ -106,6 +116,7 @@ class PositionStripTest {
                     ClickTrackWithDatabaseId(ClickTrackId.Database(1), clickTrack),
                     playProgress = playProgress,
                     pendingSeek = pendingSeek,
+                    section = section,
                 ),
             )
             every { onSeek(capture(seek)) } just Runs

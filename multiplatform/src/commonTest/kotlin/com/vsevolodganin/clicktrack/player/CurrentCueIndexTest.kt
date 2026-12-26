@@ -3,15 +3,19 @@ package com.vsevolodganin.clicktrack.player
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.lastPosition
+import com.vsevolodganin.clicktrack.model.rangeOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -59,5 +63,15 @@ class CurrentCueIndexTest {
         val indices = clickTrack.currentCueIndex(progress).toList()
 
         assertEquals(listOf(2), indices)
+    }
+
+    @Test
+    fun `given progress limited to the first cue when its time is over then the next cue is not reported`() = runTest {
+        val limit = clickTrack.rangeOf(CueSection(0, 0)).lastPosition
+        val progress = flowOf(PlayProgress(position = limit * 2, notAfter = limit))
+
+        val index = clickTrack.currentCueIndex(progress).first()
+
+        assertEquals(0, index)
     }
 }

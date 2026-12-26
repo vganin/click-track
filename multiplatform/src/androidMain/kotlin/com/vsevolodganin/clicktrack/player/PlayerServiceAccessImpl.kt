@@ -7,6 +7,7 @@ import android.os.IBinder
 import com.arkivanov.essenty.lifecycle.LifecycleOwner
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
 import dev.zacsweers.metro.ContributesBinding
@@ -53,8 +54,10 @@ class PlayerServiceAccessImpl(
         }
         .shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    override fun start(id: PlayableId, atProgress: Double?, soundsId: ClickSoundsId?) =
-        PlayerService.start(activity, id, atProgress, soundsId)
+    override fun start(id: PlayableId, atProgress: Double?, soundsId: ClickSoundsId?, section: CueSection?) =
+        PlayerService.start(activity, id, atProgress, soundsId, section)
+
+    override fun changeSection(section: CueSection?) = PlayerService.changeSection(activity, section)
 
     override fun pause() = PlayerService.pause(activity)
 

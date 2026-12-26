@@ -181,6 +181,11 @@
     </plurals>
     <string name="play_click_track_position">Position in the click track</string>
     <string name="play_click_track_previous_cue">Previous cue</string>
+    <string name="play_click_track_section">Repeat chosen cues</string>
+    <string name="play_click_track_section_description">Practice a part of the track</string>
+    <string name="play_click_track_section_hint">Tap the first cue, then the last one.</string>
+    <string name="play_click_track_section_repeat">Repeat</string>
+    <string name="play_click_track_section_stop">Play whole track</string>
     <string name="player_service_notification_cue">%1$s, %2$d BPM, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Faster by %1$d</string>
     <string name="player_service_notification_next_cue">Then %1$s</string>

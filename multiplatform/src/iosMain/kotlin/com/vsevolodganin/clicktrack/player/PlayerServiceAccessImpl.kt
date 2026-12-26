@@ -4,9 +4,12 @@ import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.fitted
+import com.vsevolodganin.clicktrack.model.nearestPositionIn
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.previousCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
@@ -60,6 +63,7 @@ class PlayerServiceAccessImpl(
         val soundsId: ClickSoundsId?,
         val isPaused: Boolean,
         val seekCount: Int = 0,
+        val section: CueSection? = null,
     )
 
     private val state = MutableStateFlow<State?>(null)
@@ -75,6 +79,7 @@ class PlayerServiceAccessImpl(
         id: PlayableId,
         atProgress: Double?,
         soundsId: ClickSoundsId?,
+        section: CueSection?,
     ) {
         state.update { previous ->
             State(
@@ -83,8 +88,13 @@ class PlayerServiceAccessImpl(
                 soundsId = soundsId,
                 isPaused = false,
                 seekCount = if (atProgress == null) previous?.seekCount ?: seekCount else ++seekCount,
+                section = section,
             )
         }
+    }
+
+    override fun changeSection(section: CueSection?) {
+        state.update { it?.copy(section = section, startAtProgress = null) }
     }
 
     override fun pause() {
@@ -130,10 +140,14 @@ class PlayerServiceAccessImpl(
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun nowPlayingComponent() {
         state
-            .map { state -> state?.let { NowPlayingItem(it.id, it.isPaused) } }
+            .map { state -> state?.let { NowPlayingItem(it.id, it.isPaused, it.section) } }
             .distinctUntilChanged()
             .flatMapLatest { item ->
-                if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, progressOf(item.id))
+                if (item == null) {
+                    flowOf(null)
+                } else {
+                    nowPlayingContentProvider.content(item.id, item.isPaused, progressOf(item.id), item.section)
+                }
             }
             .combine(isSessionActive) { content, isSessionActive -> content.takeIf { isSessionActive } }
             .combine(displaySettings(), ::Pair)
@@ -169,7 +183,9 @@ class PlayerServiceAccessImpl(
 
                 override fun onNextCue() = seekToNextCue()
 
-                override fun onSeek(position: Duration) = seekInClickTrack { _, _ -> position }
+                override fun onSeek(position: Duration) = seekInClickTrack { clickTrack, _, section ->
+                    clickTrack.nearestPositionIn(section, position)
+                }
             },
         )
     }
@@ -189,25 +205,25 @@ class PlayerServiceAccessImpl(
         }
     }
 
-    private fun seekToPreviousCue() = seekInClickTrack { clickTrack, position ->
-        clickTrack.cueAt(position)?.previousCueIndex()?.let(clickTrack::startOfCue)
+    private fun seekToPreviousCue() = seekInClickTrack { clickTrack, position, section ->
+        clickTrack.cueAt(position)?.previousCueIndex(section)?.let(clickTrack::startOfCue)
     }
 
-    private fun seekToNextCue() = seekInClickTrack { clickTrack, position ->
-        clickTrack.cueAt(position)?.let { clickTrack.nextCueIndex(it.index) }?.let(clickTrack::startOfCue)
+    private fun seekToNextCue() = seekInClickTrack { clickTrack, position, section ->
+        clickTrack.cueAt(position)?.let { clickTrack.nextCueIndex(it.index, section) }?.let(clickTrack::startOfCue)
     }
 
     private fun togglePause() {
         state.update { it?.copy(isPaused = !it.isPaused) }
     }
 
-    private fun seekInClickTrack(selectPosition: (ClickTrack, currentPosition: Duration) -> Duration?) {
+    private fun seekInClickTrack(selectPosition: (ClickTrack, currentPosition: Duration, CueSection?) -> Duration?) {
         val id = state.value?.id as? ClickTrackId ?: return
         scope.launch {
             val clickTrack = playableContentProvider.clickTrackFlow(id).first() ?: return@launch
             val duration = clickTrack.durationInTime.takeIf(Duration::isPositive) ?: return@launch
             val currentPosition = progressOf(id).first()?.realPosition ?: return@launch
-            val position = selectPosition(clickTrack, currentPosition) ?: return@launch
+            val position = selectPosition(clickTrack, currentPosition, clickTrack.fitted(state.value?.section)) ?: return@launch
             state.update { current ->
                 if (current?.id == id) {
                     current.copy(
@@ -227,7 +243,7 @@ class PlayerServiceAccessImpl(
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, section)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay) {
@@ -248,7 +264,7 @@ class PlayerServiceAccessImpl(
         }
     }
 
-    private data class NowPlayingItem(val id: PlayableId, val isPaused: Boolean)
+    private data class NowPlayingItem(val id: PlayableId, val isPaused: Boolean, val section: CueSection?)
 
     private data class DisplaySettings(
         val controls: PlaybackControls,

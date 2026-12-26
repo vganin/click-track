@@ -12,6 +12,7 @@ import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
 import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
+import com.vsevolodganin.clicktrack.ui.piece.CueSectionSheetPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFailedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFinishedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetInProgressPreview
@@ -22,7 +23,9 @@ import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackOptionsPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackSectionScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
@@ -497,6 +500,66 @@ fun LandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun CueSectionSheet() = CueSectionSheetPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkCueSectionSheet() = CueSectionSheetPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeCueSectionSheet() = CueSectionSheetPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeCueSectionSheet() = CueSectionSheetPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackOptions() = PlayClickTrackOptionsPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackOptions() = PlayClickTrackOptionsPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackOptions() = PlayClickTrackOptionsPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackOptions() = PlayClickTrackOptionsPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"

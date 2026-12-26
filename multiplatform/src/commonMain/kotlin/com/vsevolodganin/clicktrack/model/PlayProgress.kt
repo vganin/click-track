@@ -14,6 +14,7 @@ data class PlayProgress(
     private val position: Duration,
     val isPaused: Boolean = false,
     private val notBefore: Duration? = null,
+    private val notAfter: Duration? = null,
     private val speed: Double = 1.0,
     private val emissionTime: PlayableProgressTimeMark = PlayableProgressTimeSource.markNow(),
 ) {
@@ -21,13 +22,24 @@ data class PlayProgress(
         get() {
             if (isPaused) return position
             val runningPosition = position + emissionTime.elapsedNow() * speed
-            return if (notBefore == null) runningPosition else maxOf(runningPosition, notBefore)
+            return runningPosition
+                .coerceAtMost(notAfter ?: Duration.INFINITE)
+                .coerceAtLeast(notBefore ?: -Duration.INFINITE)
         }
 
-    fun since(start: Duration): PlayProgress = copy(position = position - start, notBefore = notBefore?.minus(start))
+    fun since(start: Duration): PlayProgress = copy(
+        position = position - start,
+        notBefore = notBefore?.minus(start),
+        notAfter = notAfter?.minus(start),
+    )
 
     fun stretched(factor: Double): PlayProgress =
-        copy(position = position * factor, notBefore = notBefore?.times(factor), speed = speed * factor)
+        copy(
+            position = position * factor,
+            notBefore = notBefore?.times(factor),
+            notAfter = notAfter?.times(factor),
+            speed = speed * factor,
+        )
 }
 
 @Serializable

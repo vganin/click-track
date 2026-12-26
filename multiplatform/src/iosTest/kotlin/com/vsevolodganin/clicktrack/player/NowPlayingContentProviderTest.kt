@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
@@ -146,5 +147,16 @@ class NowPlayingContentProviderTest {
             listOf(PlayingNowAction.SLOWER, PlayingNowAction.PAUSE, PlayingNowAction.FASTER, PlayingNowAction.STOP),
             state.buttons.map { it.action },
         )
+    }
+
+    @Test
+    fun `given repeated cue when providing content then the same cue is next`() = runTest {
+        val progress = flowOf(PlayProgress(15.seconds, isPaused = true))
+        val id = repository.insert(clickTrack)
+
+        val content = provider.content(id, isPaused = true, progress, section = CueSection(1, 1)).first()
+
+        assertEquals(true, content?.track?.hasNextCue)
+        assertEquals(true, content?.track?.nextLabel?.contains("Bridge"))
     }
 }
