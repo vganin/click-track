@@ -10,6 +10,7 @@
     </plurals>
     <string name="wear_bpm">уд/мин</string>
     <string name="wear_metronome">Метроном</string>
+    <string name="wear_pause">Пауза</string>
     <string name="wear_play">Играть</string>
     <string name="wear_sound">Звук</string>
     <string name="wear_sound_no_output">Нет динамика или наушников</string>

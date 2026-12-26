@@ -9,6 +9,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
+import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.player.currentCueIndex
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
@@ -86,7 +87,7 @@ class WearMetronome(
             clickTrack = clickTrack.value,
             isPlaying = playing == mode,
             playback = playback.of(mode),
-            startCueIndex = start.cueIndexIn(id, clickTrack.value),
+            start = start?.takeIf { it.id == id },
         )
     }
 
@@ -101,8 +102,23 @@ class WearMetronome(
         }
     }.distinctUntilChanged()
 
-    fun startAtCue(id: ClickTrackId.Database, cueIndex: Int) = clickTrackStart.update {
-        ClickTrackStart(id, cueIndex, seekCount = (it?.seekCount ?: 0) + 1)
+    fun startAtCue(id: ClickTrackId.Database, cueIndex: Int) = startAt(id, cueIndex, cueProgress = 0.0)
+
+    fun keepPosition(id: ClickTrackId.Database, clickTrack: ClickTrack) {
+        val playback = playback.value.of(WearMode.ClickTrack(id)) ?: return
+        val isSeekPending = playback.seekCount != (clickTrackStart.value?.seekCount ?: 0)
+        if (isSeekPending) return
+        val position = playback.positionIn(clickTrack)
+        val cue = clickTrack.cueAt(position)
+        if (cue == null || position >= clickTrack.durationInTime || !cue.duration.isPositive()) {
+            startAtCue(id, cueIndex = 0)
+        } else {
+            startAt(id, cue.index, cueProgress = cue.elapsed / cue.duration)
+        }
+    }
+
+    private fun startAt(id: ClickTrackId.Database, cueIndex: Int, cueProgress: Double) = clickTrackStart.update {
+        ClickTrackStart(id, cueIndex, cueProgress, seekCount = (it?.seekCount ?: 0) + 1)
     }
 
     fun togglePlay(mode: WearMode) {
@@ -135,9 +151,6 @@ class WearMetronome(
     fun setSoundOn(isOn: Boolean) = wearPreferences.isSoundOn.set(isOn)
 
     fun setVibrationOn(isOn: Boolean) = wearPreferences.isVibrationOn.set(isOn)
-
-    fun ClickTrackStart?.cueIndexIn(id: ClickTrackId.Database, clickTrack: ClickTrack): Int =
-        (this?.takeIf { it.id == id }?.cueIndex ?: 0).coerceIn(0, clickTrack.cues.lastIndex.coerceAtLeast(0))
 
     private fun PlaybackState?.of(mode: WearMode): PlaybackState? = takeIf { it?.id == mode.playableId }
 

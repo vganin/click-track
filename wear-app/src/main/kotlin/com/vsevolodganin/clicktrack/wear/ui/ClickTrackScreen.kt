@@ -42,7 +42,7 @@ fun ClickTrackScreen(
     val bars by remember(position) { derivedStateOf { position.value?.let(clickTrack::barsAt)?.let { it.current to it.count } } }
     val barPosition = remember(position) {
         derivedStateOf {
-            if (state.playback == null) null else position.value?.let { clickTrack.barsAt(it).position.mod(1.0) }
+            if (state.isAtCueStart) null else position.value?.let { clickTrack.barsAt(it).position.mod(1.0) }
         }
     }
     val cue = cueIndex?.let(clickTrack.cues::getOrNull)
@@ -80,8 +80,8 @@ fun ClickTrackScreen(
                 modifier = Modifier.offset(x = unit * -49, y = unit * 40),
             )
             RoundButton(
-                icon = if (state.isPlaying) SharedR.drawable.ic_notification_stop else SharedR.drawable.ic_notification_play,
-                description = stringResource(if (state.isPlaying) R.string.wear_stop else R.string.wear_play),
+                icon = if (state.isPlaying) SharedR.drawable.ic_notification_pause else SharedR.drawable.ic_notification_play,
+                description = stringResource(if (state.isPlaying) R.string.wear_pause else R.string.wear_play),
                 size = unit * 50,
                 onClick = onTogglePlay,
                 modifier = Modifier.offset(y = unit * 53),

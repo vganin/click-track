@@ -21,13 +21,11 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.interval
-import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.multiplatform.R as SharedR
 import com.vsevolodganin.clicktrack.player.AudioFocusManager
 import com.vsevolodganin.clicktrack.player.LatencyTracker
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.player.Player
-import com.vsevolodganin.clicktrack.player.currentCueIndex
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import dev.zacsweers.metro.Inject
@@ -91,7 +89,8 @@ class MetronomeService : Service() {
     }
 
     private var playback: Job? = null
-    private var currentCueIndex: Int? = null
+    private var currentClickTrack: ClickTrack? = null
+    private var hasEnded = false
     private var latestContent: NotificationContent? = null
 
     override fun onCreate() {
@@ -119,7 +118,7 @@ class MetronomeService : Service() {
         super.onDestroy()
         scope.cancel()
         if (wakeLock.isHeld) wakeLock.release()
-        rememberCue()
+        keepPosition()
         metronome.playing.value = null
         metronome.playback.value = null
     }
@@ -128,12 +127,12 @@ class MetronomeService : Service() {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            notification(latestContent?.takeIf { metronome.playing.value == mode } ?: initialNotificationContent(mode)),
+            notification(mode, latestContent?.takeIf { metronome.playing.value == mode } ?: initialNotificationContent(mode)),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         if (metronome.playing.value == mode && playback != null) return
         playback?.cancel()
-        rememberCue()
+        keepPosition()
         latestContent = null
         metronome.playback.value = null
         if (!wakeLock.isHeld) wakeLock.acquire()
@@ -148,10 +147,15 @@ class MetronomeService : Service() {
         }
     }
 
-    private fun rememberCue() {
+    private fun keepPosition() {
         val mode = metronome.playing.value as? WearMode.ClickTrack ?: return
-        currentCueIndex?.let { metronome.startAtCue(mode.playableId, it) }
-        currentCueIndex = null
+        val clickTrack = currentClickTrack
+        when {
+            hasEnded -> metronome.startAtCue(mode.playableId, cueIndex = 0)
+            clickTrack != null -> metronome.keepPosition(mode.playableId, clickTrack)
+        }
+        currentClickTrack = null
+        hasEnded = false
     }
 
     private suspend fun playWithSound(mode: WearMode) = playerMutex.withLock {
@@ -217,7 +221,7 @@ class MetronomeService : Service() {
                 val continuedProgress = progress(mode).takeIf { start?.seekCount == reachedSeekCount }
                 val position = continuedProgress?.let { duration * it } ?: startPosition(mode, clickTrack.value, start)
                 reachedSeekCount = start?.seekCount
-                showSilentPlayback(mode, position, duration)
+                showSilentPlayback(mode, position, duration, seekCount = start?.seekCount ?: 0)
                 if (!clickTrack.value.loop) {
                     delay(duration - position)
                     onEnded(mode)
@@ -225,12 +229,12 @@ class MetronomeService : Service() {
             }
     }
 
-    private fun showSilentPlayback(mode: WearMode, position: Duration, duration: Duration) {
-        metronome.playback.value = PlaybackState(id = mode.playableId, progress = PlayProgress(position), duration = duration)
+    private fun showSilentPlayback(mode: WearMode, position: Duration, duration: Duration, seekCount: Int = 0) {
+        metronome.playback.value = PlaybackState(mode.playableId, PlayProgress(position), seekCount, duration)
     }
 
     private fun startPosition(mode: WearMode.ClickTrack, clickTrack: ClickTrack, start: ClickTrackStart?): Duration =
-        clickTrack.startOfCue(with(metronome) { start.cueIndexIn(mode.playableId, clickTrack) })
+        start?.takeIf { it.id == mode.playableId }.positionIn(clickTrack)
 
     private fun progress(mode: WearMode): Double? {
         val state = metronome.playback.value?.takeIf { it.id == mode.playableId } ?: return null
@@ -243,14 +247,11 @@ class MetronomeService : Service() {
             stopSelf()
             return@collectLatest
         }
-        val progress = metronome.playback.map { state ->
-            state?.takeIf { it.id == id }?.progressIn(clickTrack.value.durationInTime)
-        }
-        clickTrack.value.currentCueIndex(progress.filterNotNull()).collect { currentCueIndex = it }
+        currentClickTrack = clickTrack.value
     }
 
     private fun onEnded(mode: WearMode) {
-        if (mode is WearMode.ClickTrack) currentCueIndex = 0
+        if (metronome.playing.value == mode) hasEnded = true
         stopSelf()
     }
 
@@ -263,7 +264,7 @@ class MetronomeService : Service() {
             latestContent = content
             delay(NOTIFICATION_UPDATE_DELAY)
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-                notificationManager.notify(NOTIFICATION_ID, notification(content))
+                notificationManager.notify(NOTIFICATION_ID, notification(mode, content))
             }
         }
     }
@@ -276,7 +277,7 @@ class MetronomeService : Service() {
         is WearMode.ClickTrack -> NotificationContent(getString(R.string.wear_click_track), bpm = null)
     }
 
-    private fun notification(content: NotificationContent): Notification {
+    private fun notification(mode: WearMode, content: NotificationContent): Notification {
         val openIntent = PendingIntent.getActivity(this, 0, Intent(this, WearActivity::class.java), PENDING_INTENT_FLAGS)
         val stopIntent = PendingIntent.getService(this, 0, intent(this).setAction(ACTION_STOP), PENDING_INTENT_FLAGS)
         val tempo = content.bpm?.let { getString(R.string.wear_tempo, it.value) }
@@ -288,7 +289,7 @@ class MetronomeService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
-            .addAction(SharedR.drawable.ic_notification_stop, getString(R.string.wear_stop), stopIntent)
+            .addAction(mode.stopIcon, getString(mode.stopLabel), stopIntent)
         OngoingActivity.Builder(applicationContext, NOTIFICATION_ID, builder)
             .setStaticIcon(SharedR.drawable.ic_notification)
             .setTouchIntent(openIntent)

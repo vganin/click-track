@@ -3,10 +3,13 @@ package com.vsevolodganin.clicktrack.wear
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.multiplatform.R as SharedR
 
 sealed interface WearMode {
     val playableId: PlayableId
     val key: String
+    val stopIcon: Int get() = SharedR.drawable.ic_notification_stop
+    val stopLabel: Int get() = R.string.wear_stop
 
     data object Metronome : WearMode {
         override val playableId = ClickTrackId.Builtin.Metronome
@@ -20,6 +23,8 @@ sealed interface WearMode {
 
     data class ClickTrack(override val playableId: ClickTrackId.Database) : WearMode {
         override val key = playableId.value.toString()
+        override val stopIcon = SharedR.drawable.ic_notification_pause
+        override val stopLabel = R.string.wear_pause
     }
 
     companion object {

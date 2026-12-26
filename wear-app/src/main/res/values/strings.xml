@@ -8,6 +8,7 @@
     </plurals>
     <string name="wear_bpm">BPM</string>
     <string name="wear_metronome">Metronome</string>
+    <string name="wear_pause">Pause</string>
     <string name="wear_play">Play</string>
     <string name="wear_sound">Sound</string>
     <string name="wear_sound_no_output">No speaker or headphones</string>

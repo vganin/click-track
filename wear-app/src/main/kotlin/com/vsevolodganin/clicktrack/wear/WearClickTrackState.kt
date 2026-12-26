@@ -12,12 +12,19 @@ data class WearClickTrackState(
     val clickTrack: ClickTrack,
     val isPlaying: Boolean,
     val playback: PlaybackState?,
-    val startCueIndex: Int,
+    val start: ClickTrackStart?,
 ) {
-    fun position(): CuePosition? = clickTrack.cueAt(playback?.positionIn(clickTrack) ?: clickTrack.startOfCue(startCueIndex))
+    val isAtCueStart: Boolean get() = playback == null && (start == null || start.cueProgress == 0.0)
+
+    fun position(): CuePosition? = clickTrack.cueAt(playback?.positionIn(clickTrack) ?: start.positionIn(clickTrack))
 }
 
-data class ClickTrackStart(val id: ClickTrackId.Database, val cueIndex: Int, val seekCount: Int)
+data class ClickTrackStart(val id: ClickTrackId.Database, val cueIndex: Int, val cueProgress: Double, val seekCount: Int)
+
+fun ClickTrackStart?.positionIn(clickTrack: ClickTrack): Duration {
+    val cue = this?.let { clickTrack.cues.getOrNull(it.cueIndex) } ?: return Duration.ZERO
+    return clickTrack.startOfCue(cueIndex) + cue.durationAsTimeWithBpmOffset(clickTrack.tempoOffset) * cueProgress
+}
 
 fun PlaybackState.positionIn(clickTrack: ClickTrack): Duration {
     val duration = clickTrack.durationInTime
