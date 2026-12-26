@@ -64,8 +64,15 @@ fun ScrolledSettingsScreenPreview() = SettingsPreview(hasAudioOutput = true, fir
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-fun SubdivisionScreenPreview() = PreviewBox {
-    SubdivisionScreen(pattern = NotePattern.TRIPLET_X2, timeSignature = TimeSignature(4, 4), onSelect = {})
+fun SubdivisionScreenPreview() = SubdivisionPreview(NotePattern.STRAIGHT_X2)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledSubdivisionScreenPreview() = SubdivisionPreview(NotePattern.SEPTUPLET_X2)
+
+@Composable
+private fun SubdivisionPreview(pattern: NotePattern) = PreviewBox {
+    SubdivisionScreen(pattern = pattern, timeSignature = TimeSignature(4, 4), onSelect = {})
 }
 
 @Preview(device = WearDevices.SMALL_ROUND)
