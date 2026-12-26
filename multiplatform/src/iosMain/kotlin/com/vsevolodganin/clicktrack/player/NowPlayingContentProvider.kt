@@ -22,12 +22,14 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import org.jetbrains.compose.resources.getString
 
 @SingleIn(PlayerServiceScope::class)
@@ -46,13 +48,23 @@ class NowPlayingContentProvider(
             playableContentProvider.clickTrackFlow(id)
                 .filterNotNull()
                 .flatMapLatest { clickTrack ->
-                    combine(progress, clickTrack.currentCueIndex(progress)) { currentProgress, cueIndex ->
+                    combine(progress.repeatedAfterCountIn(), clickTrack.currentCueIndex(progress)) { currentProgress, cueIndex ->
                         clickTrackContent(id, clickTrack, cueIndex, currentProgress?.realPosition ?: Duration.ZERO, isPaused)
                     }
                 }
         TwoLayerPolyrhythmId ->
             playableContentProvider.twoLayerPolyrhythmFlow()
                 .map { polyrhythmContent(it, isPaused) }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun Flow<PlayProgress?>.repeatedAfterCountIn(): Flow<PlayProgress?> = transformLatest { progress ->
+        emit(progress)
+        val countInLeft = -(progress?.realPosition ?: Duration.ZERO)
+        if (countInLeft.isPositive()) {
+            delay(countInLeft)
+            emit(progress)
+        }
     }
 
     private suspend fun clickTrackContent(
@@ -83,7 +95,7 @@ class NowPlayingContentProvider(
                     getString(MultiplatformRes.string.player_service_notification_next_end)
                 },
                 cueDuration = cueDuration,
-                cueRemaining = (clickTrack.startOfCue(cueIndex) + cueDuration - position).coerceIn(Duration.ZERO, cueDuration),
+                cueRemaining = (clickTrack.startOfCue(cueIndex) + cueDuration - position).coerceAtLeast(Duration.ZERO),
             ),
         )
     }

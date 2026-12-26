@@ -31,6 +31,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.settings_count_in
+import clicktrack.multiplatform.generated.resources.settings_count_in_description
+import clicktrack.multiplatform.generated.resources.settings_count_in_off
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_description
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_unavailable
@@ -51,6 +54,7 @@ import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
 import com.vsevolodganin.clicktrack.player.playbackControlsTexts
 import com.vsevolodganin.clicktrack.settings.SettingsState
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.theme.Theme
 import com.vsevolodganin.clicktrack.theme.themeAutoDescription
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
@@ -139,6 +143,7 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
                 },
             )
         }
+        CountInSection(selectedBars = state.countInBars, onSelect = viewModel::onCountInBarsChange)
         PlaybackControlsSection(selected = state.playbackControls, onSelect = viewModel::onPlaybackControlsChange)
         if (state.showCrashSimulationButtons) {
             Column(
@@ -154,6 +159,24 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CountInSection(selectedBars: Int, onSelect: (Int) -> Unit) {
+    Section(title = stringResource(Res.string.settings_count_in)) {
+        SegmentedChoice(
+            options = UserPreferencesRepository.Const.COUNT_IN_BARS_RANGE.toList(),
+            selected = selectedBars,
+            onSelect = onSelect,
+            label = { bars -> if (bars == 0) stringResource(Res.string.settings_count_in_off) else bars.toString() },
+        )
+        Text(
+            text = stringResource(Res.string.settings_count_in_description),
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -270,6 +293,7 @@ private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickT
                     theme = Theme.SYSTEM,
                     ignoreAudioFocus = false,
                     isIgnoreAudioFocusAvailable = isIgnoreAudioFocusAvailable,
+                    countInBars = 1,
                     playbackControls = defaultPlaybackControls,
                     language = AppLanguage.SYSTEM,
                     showCrashSimulationButtons = false,
@@ -283,6 +307,8 @@ private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickT
             override fun onLanguageChange(language: AppLanguage) = Unit
 
             override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) = Unit
+
+            override fun onCountInBarsChange(bars: Int) = Unit
 
             override fun onPlaybackControlsChange(playbackControls: PlaybackControls) = Unit
 

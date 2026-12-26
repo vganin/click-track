@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -102,6 +103,7 @@ class PlayerTest : PlatformTest() {
         clickSoundsRepository = clickSoundsRepository,
         playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver()),
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
+        userPreferences = preferences,
         latencyTracker = latencyTracker,
         logger = logger,
     )
@@ -478,6 +480,100 @@ class PlayerTest : PlatformTest() {
 
         assertEquals(false, state.progress.isPaused)
         assertEquals(2.seconds, state.progress.realPosition)
+    }
+
+    @Test
+    fun `given count in when playing stored click track from start then count in precedes it`() = runTest {
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack)
+
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
+
+        val call = calls.value.single()
+        assertEquals((-4).seconds, call.startingAt)
+        assertEquals(4.seconds, call.singleIterationDuration)
+        assertEquals(9, call.events.count())
+    }
+
+    @Test
+    fun `given count in when playing looped click track then it counts in once`() = runTest {
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack.copy(cues = clickTrack.cues.map { it.copy(bpm = 120.bpm) }, loop = true))
+
+        playInput(Player.Input(id, startAtProgress = 0.0, soundsId = null))
+
+        val call = calls.value.single()
+        assertEquals((-2).seconds, call.startingAt)
+        assertEquals(100, call.events.take(100).count())
+    }
+
+    @Test
+    fun `given count in when playing from half progress then there is no count in`() = runTest {
+        preferences.countInBars.value = 2
+        val id = clickTrackRepository.insert(clickTrack)
+
+        playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null))
+
+        assertEquals(2.seconds, calls.value.single().startingAt)
+    }
+
+    @Test
+    fun `given count in when playing metronome then there is no count in`() = runTest {
+        preferences.countInBars.value = 2
+
+        playInput(Player.Input(ClickTrackId.Builtin.Metronome, startAtProgress = null, soundsId = null))
+
+        assertEquals(Duration.ZERO, calls.value.single().startingAt)
+    }
+
+    @Test
+    fun `given playing count in when pausing and resuming then it is shown at the start and counts in again`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+
+        pause()
+
+        assertEquals(Duration.ZERO, player.playbackState().awaitSettledPause())
+        resume()
+        calls.awaitValue { it.size == 2 }
+        assertEquals((-4).seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given playing count in when click track is edited then count in continues`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = (-1).seconds
+
+        clickTrackRepository.update(id, clickTrack.copy(loop = true))
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals((-1).seconds, calls.value[1].startingAt)
+        assertEquals(
+            listOf(ClickSoundType.WEAK, ClickSoundType.STRONG),
+            calls.value[1].events.filter { it.duration.isPositive() }.take(2).map { it.soundType }.toList(),
+        )
+    }
+
+    @Test
+    fun `given count in when click track is edited exactly at the start of an iteration then it does not count in again`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = Duration.ZERO
+
+        clickTrackRepository.update(id, clickTrack.copy(loop = false))
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(Duration.ZERO, calls.value[1].startingAt)
     }
 
     private suspend fun playInput(value: Player.Input) {

@@ -165,6 +165,7 @@
     <string name="play_click_track_bar">Bar in the cue</string>
     <string name="play_click_track_bar_position">Bar %1$d of %2$d</string>
     <string name="play_click_track_cue_position">Cue %1$d of %2$d</string>
+    <string name="play_click_track_count_in">Count-in</string>
     <string name="play_click_track_delete">Delete click track</string>
     <string name="play_click_track_delete_description">You can undo this right after</string>
     <string name="play_click_track_edit">Edit</string>
@@ -203,6 +204,9 @@
     <string name="selection_delete">Delete selected</string>
     <string name="selection_none">Select none</string>
     <string name="selection_start">Select</string>
+    <string name="settings_count_in">Count-in</string>
+    <string name="settings_count_in_description">Bars played before a saved click track starts from the beginning. They aren’t added to exported audio.</string>
+    <string name="settings_count_in_off">Off</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
     <string name="settings_ignore_audio_focus_unavailable">Not available with Player selected in Lock Screen controls.</string>

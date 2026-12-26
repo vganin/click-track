@@ -141,6 +141,26 @@ fun DarkLandscapePlayClickTrackLastBarScreen() = PlayClickTrackScreenPreview(pos
 @PreviewTest
 @Preview(device = DEVICE)
 @Composable
+fun PlayClickTrackCountInScreen() = PlayClickTrackScreenPreview(position = (-1800).milliseconds)
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackCountInScreen() = PlayClickTrackScreenPreview(position = (-1800).milliseconds)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackCountInScreen() = PlayClickTrackScreenPreview(position = (-1800).milliseconds)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackCountInScreen() = PlayClickTrackScreenPreview(position = (-1800).milliseconds)
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
 fun PolyrhythmsScreen() = PolyrhythmsScreenPreview()
 
 @PreviewTest

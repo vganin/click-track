@@ -24,8 +24,9 @@ internal suspend fun playThroughRestarts(
         val startedAt = timeSource.markNow()
         val isFinished = coroutineScope {
             val playback = async {
+                val position = startingAt + elapsed
                 play(
-                    (startingAt + elapsed) % singleIterationDuration,
+                    if (position.isNegative()) position else position % singleIterationDuration,
                     if (elapsed == Duration.ZERO) playerEvents else playerEvents.startingAt(elapsed),
                 )
             }

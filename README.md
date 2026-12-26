@@ -37,7 +37,7 @@ Click Track runs on Android and iOS. It's free and open source, with no ads and 
 ## Features
 
 - **Click track editor:** set the length of each cue in bars, beats or time, reorder and duplicate cues, shift all tempos at once, and undo any change.
-- **Player:** see the current cue and how many bars are left before the next one, jump to any cue or bar, and loop the whole track.
+- **Player:** see the current cue and how many bars are left before the next one, jump to any cue or bar, loop the whole track, and hear a count-in before it starts.
 - **Audio export:** save a click track as an M4A file to share or import into recording software.
 - **Metronome:** 1 to 999 BPM with tap tempo, subdivisions, and an accent or mute on any beat.
 - **Training:** speed up or slow down step by step, and save the result as a click track.

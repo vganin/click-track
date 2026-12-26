@@ -94,6 +94,7 @@ import clicktrack.multiplatform.generated.resources.general_stop
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import clicktrack.multiplatform.generated.resources.metronome_subdivision
 import clicktrack.multiplatform.generated.resources.play_click_track_bar_position
+import clicktrack.multiplatform.generated.resources.play_click_track_count_in
 import clicktrack.multiplatform.generated.resources.play_click_track_cue_position
 import clicktrack.multiplatform.generated.resources.play_click_track_delete
 import clicktrack.multiplatform.generated.resources.play_click_track_delete_description
@@ -327,6 +328,7 @@ private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
         timeSignature = cue.timeSignature,
         pattern = cue.pattern,
         accents = cue.accents.orEmpty(),
+        areMarksVisible = !playback.isCountingIn,
         progress = remember(clickTrack, playback.progress, cueIndex) { playback.progress?.since(clickTrack.startOfCue(cueIndex)) },
         modifier = modifier.fillMaxWidth(),
     )
@@ -385,7 +387,8 @@ private fun NextCue(playback: Playback) {
     val cueIndex = playback.cueIndex.value
     val nextIndex = clickTrack.nextCueIndex(cueIndex)
     val barsLeft = playback.barsLeft.value
-    val isSoon = nextIndex != null && playback.progress != null && !playback.isPreviewing && barsLeft == 1
+    val isPlayingCue = playback.progress != null && !playback.isCountingIn
+    val isSoon = nextIndex != null && isPlayingCue && !playback.isPreviewing && barsLeft == 1
 
     val containerColor by animateColorAsState(if (isSoon) colors.inverseSurface else colors.surfaceContainerHigh)
     val contentColor by animateColorAsState(if (isSoon) colors.inverseOnSurface else colors.onSurface)
@@ -405,7 +408,7 @@ private fun NextCue(playback: Playback) {
         ) {
             Text(
                 text = when {
-                    nextIndex == null || playback.progress == null -> stringResource(Res.string.play_click_track_next)
+                    !isPlayingCue || nextIndex == null -> stringResource(Res.string.play_click_track_next)
                     isSoon -> stringResource(Res.string.play_click_track_next_bar)
                     else -> pluralStringResource(Res.plurals.play_click_track_next_in_bars, barsLeft, barsLeft)
                 },
@@ -531,7 +534,11 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val texts = listOf(
                 shownSeconds.seconds.toClockString(),
-                stringResource(Res.string.play_click_track_cue_position, shownCueIndex + 1, clickTrack.cues.size),
+                if (playback.isCountingIn && dragged == null) {
+                    stringResource(Res.string.play_click_track_count_in)
+                } else {
+                    stringResource(Res.string.play_click_track_cue_position, shownCueIndex + 1, clickTrack.cues.size)
+                },
                 duration.toClockString(),
             )
             for (text in texts) {
@@ -844,8 +851,10 @@ private class Playback(
     playedPosition: State<Duration>,
 ) {
     val heldPosition: Duration? by derivedStateOf { preview.position ?: pendingSeek }
-    val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value }
+    val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value.coerceAtLeast(Duration.ZERO) }
     val isPreviewing: Boolean by derivedStateOf { preview.position != null && !preview.isReleased }
+
+    val isCountingIn: Boolean by derivedStateOf { heldPosition == null && playedPosition.value.isNegative() }
 
     private val cue = derivedStateOf { checkNotNull(clickTrack.cueAt(position.value)) }
 
