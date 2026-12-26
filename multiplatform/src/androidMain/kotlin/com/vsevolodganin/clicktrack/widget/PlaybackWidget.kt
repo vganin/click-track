@@ -11,6 +11,8 @@ import androidx.core.app.PendingIntentCompat
 import com.vsevolodganin.clicktrack.IntentFactory
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.PlayableId
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.player.PLAYING_NOW_TEMPO_STEP
 import com.vsevolodganin.clicktrack.player.PlayerService
 import com.vsevolodganin.clicktrack.player.PlayingNow
@@ -24,7 +26,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -42,12 +43,7 @@ class PlaybackWidget(
 ) {
     private val updateMutex = Mutex()
 
-    private val contentFlow = combine(
-        userPreferences.metronomeBpm.flow,
-        userPreferences.metronomeTimeSignature.flow,
-        playingNow.item,
-        ::metronomeWidgetContent,
-    )
+    private val contentFlow = userPreferences.playbackWidgetContent(playingNow.item)
 
     fun start() {
         GlobalScope.launch(Dispatchers.Default) {
@@ -75,7 +71,7 @@ class PlaybackWidget(
             if (widgetIds.isEmpty()) return@withLock
 
             val content = contentFlow.first()
-            val intents = intents()
+            val intents = intents(content.id)
             widgetIds.forEach { id ->
                 manager.updateAppWidget(id, playbackWidgetViews(application, content, intents, manager.getAppWidgetOptions(id)))
             }
@@ -84,19 +80,34 @@ class PlaybackWidget(
 
     suspend fun perform(action: PlaybackWidgetAction) {
         when (action) {
-            PlaybackWidgetAction.START_METRONOME -> Unit
-            PlaybackWidgetAction.RESUME -> if (isMetronomeActive()) PlayerService.resume(application)
-            PlaybackWidgetAction.STOP -> if (isMetronomeActive()) PlayerService.stop(application)
-            PlaybackWidgetAction.SLOWER -> userPreferences.changeTempo(ClickTrackId.Builtin.Metronome, -PLAYING_NOW_TEMPO_STEP)
-            PlaybackWidgetAction.FASTER -> userPreferences.changeTempo(ClickTrackId.Builtin.Metronome, PLAYING_NOW_TEMPO_STEP)
+            PlaybackWidgetAction.SLOWER -> changeTempo(-PLAYING_NOW_TEMPO_STEP)
+            PlaybackWidgetAction.FASTER -> changeTempo(PLAYING_NOW_TEMPO_STEP)
+            else -> if (playingNow.item.value != null) control(action)
         }
         update()
     }
 
-    private fun isMetronomeActive() = playingNow.item.value?.id == ClickTrackId.Builtin.Metronome
+    private fun changeTempo(difference: Int) {
+        userPreferences.changeTempo(playingNow.item.value?.id ?: ClickTrackId.Builtin.Metronome, difference)
+    }
 
-    private fun intents() = PlaybackWidgetIntents(
-        open = pendingActivity(intentFactory.navigateMetronome()),
+    private fun control(action: PlaybackWidgetAction) = when (action) {
+        PlaybackWidgetAction.PAUSE -> PlayerService.pause(application)
+        PlaybackWidgetAction.RESUME -> PlayerService.resume(application)
+        PlaybackWidgetAction.STOP -> PlayerService.stop(application)
+        PlaybackWidgetAction.PREVIOUS_CUE -> PlayerService.previousCue(application)
+        PlaybackWidgetAction.NEXT_CUE -> PlayerService.nextCue(application)
+        PlaybackWidgetAction.START_METRONOME, PlaybackWidgetAction.SLOWER, PlaybackWidgetAction.FASTER -> Unit
+    }
+
+    private fun intents(id: PlayableId) = PlaybackWidgetIntents(
+        open = pendingActivity(
+            when (id) {
+                is ClickTrackId.Database -> intentFactory.navigateClickTrack(id)
+                TwoLayerPolyrhythmId -> intentFactory.navigatePolyrhythms()
+                is ClickTrackId.Builtin -> intentFactory.navigateMetronome()
+            },
+        ),
         actions = PlaybackWidgetAction.entries.associateWith { action ->
             if (action == PlaybackWidgetAction.START_METRONOME) {
                 PendingIntentCompat.getForegroundService(

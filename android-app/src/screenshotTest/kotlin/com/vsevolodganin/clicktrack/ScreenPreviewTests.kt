@@ -31,6 +31,7 @@ import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenEndingAfterTimePreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
+import com.vsevolodganin.clicktrack.widget.PlaybackWidgetClickTrackPreview
 import com.vsevolodganin.clicktrack.widget.PlaybackWidgetMetronomePreview
 import com.vsevolodganin.clicktrack.widget.PlaybackWidgetPlayingMetronomePreview
 import kotlin.time.Duration.Companion.milliseconds
@@ -592,3 +593,13 @@ fun PlaybackWidgetPlayingMetronome() = PlaybackWidgetPlayingMetronomePreview()
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkPlaybackWidgetPlayingMetronome() = PlaybackWidgetPlayingMetronomePreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlaybackWidgetClickTrack() = PlaybackWidgetClickTrackPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlaybackWidgetClickTrack() = PlaybackWidgetClickTrackPreview()
