@@ -1,7 +1,7 @@
 package com.vsevolodganin.clicktrack.wear
 
 import com.vsevolodganin.clicktrack.model.PlayProgress
-import kotlin.math.roundToLong
+import kotlin.math.floor
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
@@ -11,16 +11,15 @@ import kotlinx.coroutines.delay
 class BeatFollower(private val onBeat: (beatIndex: Int, interval: Duration) -> Unit) {
     private var lastBeat: TimeMark? = null
 
-    suspend fun follow(progress: PlayProgress, barDuration: Duration, beatCount: Int) {
-        if (beatCount <= 0 || !barDuration.isPositive()) return
-        val interval = barDuration / beatCount
+    suspend fun follow(progress: PlayProgress, grid: BeatGrid) {
+        if (grid.isEmpty) return
         val start = progress.awaitStart()
-        var beat = nextBeat(start.elapsedNow(), interval, lastBeat?.elapsedNow())
+        var beat = grid.nextBeat(start.elapsedNow(), lastBeat?.elapsedNow())
         while (true) {
-            delay(interval * beat.toDouble() - start.elapsedNow())
+            delay(grid.timeOf(beat) - start.elapsedNow())
             lastBeat = TimeSource.Monotonic.markNow()
-            onBeat(beat.mod(beatCount), interval)
-            beat = nextBeat(start.elapsedNow(), interval, Duration.ZERO)
+            onBeat(grid.indexOf(beat), grid.timeOf(beat + 1) - grid.timeOf(beat))
+            beat = grid.nextBeat(start.elapsedNow(), Duration.ZERO)
         }
     }
 
@@ -39,11 +38,23 @@ class BeatFollower(private val onBeat: (beatIndex: Int, interval: Duration) -> U
     }
 }
 
-private val MAX_DELAY = 60.milliseconds
+class BeatGrid(private val duration: Duration, private val times: List<Duration>) {
+    val isEmpty: Boolean get() = times.isEmpty() || !duration.isPositive()
 
-internal fun nextBeat(position: Duration, interval: Duration, sinceLastBeat: Duration?): Long {
-    val nearest = (position / interval).roundToLong()
-    val isAlreadyHeard = sinceLastBeat != null && sinceLastBeat < interval / 4
-    val isMissed = position - interval * nearest.toDouble() > minOf(MAX_DELAY, interval / 4)
-    return if (isAlreadyHeard || isMissed) nearest + 1 else nearest
+    fun indexOf(beat: Long): Int = beat.mod(times.size)
+
+    fun timeOf(beat: Long): Duration = duration * beat.floorDiv(times.size).toDouble() + times[indexOf(beat)]
+
+    fun nextBeat(position: Duration, sinceLastBeat: Duration?): Long {
+        val firstOfBar = floor(position / duration).toLong() * times.size
+        val nearest = (firstOfBar - 1..firstOfBar + times.size).minBy { (timeOf(it) - position).absoluteValue }
+        val interval = minOf(timeOf(nearest) - timeOf(nearest - 1), timeOf(nearest + 1) - timeOf(nearest))
+        val isAlreadyHeard = sinceLastBeat != null && sinceLastBeat < interval / 4
+        val isMissed = position - timeOf(nearest) > minOf(MAX_DELAY, interval / 4)
+        return if (isAlreadyHeard || isMissed) nearest + 1 else nearest
+    }
+
+    private companion object {
+        val MAX_DELAY = 60.milliseconds
+    }
 }

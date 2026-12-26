@@ -2,12 +2,6 @@ package com.vsevolodganin.clicktrack.wear.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -18,20 +12,10 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import kotlin.math.floor
-import kotlin.time.Duration
 
 @Composable
 fun BeatRing(playback: PlaybackState?, beatCount: Int, modifier: Modifier = Modifier) {
-    var beatPosition by remember(playback, beatCount) { mutableDoubleStateOf(playback.beatPosition(beatCount)) }
-
-    LaunchedEffect(playback, beatCount) {
-        if (playback == null || playback.progress.isPaused) return@LaunchedEffect
-        while (true) {
-            withFrameNanos { }
-            beatPosition = playback.beatPosition(beatCount)
-        }
-    }
-
+    val barPosition = rememberBarPosition(playback)
     val idleColor = MaterialTheme.colorScheme.outlineVariant
     val idleStrongColor = MaterialTheme.colorScheme.primary
     val activeColor = MaterialTheme.colorScheme.secondary
@@ -39,6 +23,7 @@ fun BeatRing(playback: PlaybackState?, beatCount: Int, modifier: Modifier = Modi
 
     Canvas(modifier) {
         if (beatCount <= 0) return@Canvas
+        val beatPosition = barPosition.value?.let { it * beatCount } ?: -1.0
         val strongStroke = 8.dp.toPx()
         val weakStroke = 5.dp.toPx()
         val inset = strongStroke / 2
@@ -65,11 +50,6 @@ fun BeatRing(playback: PlaybackState?, beatCount: Int, modifier: Modifier = Modi
             )
         }
     }
-}
-
-private fun PlaybackState?.beatPosition(beatCount: Int): Double {
-    val barDuration = this?.duration?.takeIf(Duration::isPositive) ?: return -1.0
-    return (progress.realPosition / barDuration).mod(1.0) * beatCount
 }
 
 private const val GAP_ANGLE = 3f

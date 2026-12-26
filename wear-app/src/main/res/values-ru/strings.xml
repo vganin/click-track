@@ -11,7 +11,6 @@
     <string name="wear_bpm">уд/мин</string>
     <string name="wear_metronome">Метроном</string>
     <string name="wear_play">Играть</string>
-    <string name="wear_settings">Настройки</string>
     <string name="wear_sound">Звук</string>
     <string name="wear_sound_no_output">Нет динамика или наушников</string>
     <string name="wear_stop">Стоп</string>
@@ -21,4 +20,10 @@
     <string name="wear_tempo_decrease">Замедлить темп</string>
     <string name="wear_tempo_increase">Ускорить темп</string>
     <string name="wear_vibration">Вибрация</string>
+    <string name="wear_menu">Меню</string>
+    <string name="wear_polyrhythm">Полиритм</string>
+    <string name="wear_outer_ring">Внешнее кольцо</string>
+    <string name="wear_inner_ring">Внутреннее кольцо</string>
+    <string name="wear_value_decrease">Уменьшить</string>
+    <string name="wear_value_increase">Увеличить</string>
 </resources>

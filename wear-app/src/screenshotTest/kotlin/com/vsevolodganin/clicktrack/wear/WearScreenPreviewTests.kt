@@ -9,6 +9,8 @@ import com.vsevolodganin.clicktrack.wear.ui.ManyBeatsMetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.NoOutputSettingsScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingMetronomeScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.PlayingPolyrhythmScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.PolyrhythmScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.SettingsScreenPreview
 
 @PreviewTest
@@ -80,3 +82,28 @@ fun NoOutputSettingsScreen() = NoOutputSettingsScreenPreview()
 @Preview(device = WearDevices.LARGE_ROUND)
 @Composable
 fun LargeNoOutputSettingsScreen() = NoOutputSettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun PolyrhythmScreen() = PolyrhythmScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargePolyrhythmScreen() = PolyrhythmScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianPolyrhythmScreen() = PolyrhythmScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun PlayingPolyrhythmScreen() = PlayingPolyrhythmScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargePlayingPolyrhythmScreen() = PlayingPolyrhythmScreenPreview()

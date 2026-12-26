@@ -10,10 +10,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.wear.WearMetronomeState
+import com.vsevolodganin.clicktrack.wear.WearPolyrhythmState
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -29,7 +32,7 @@ fun ManyBeatsMetronomeScreenPreview() = MetronomePreview(previewState(bpm = 999,
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-fun AmbientScreenPreview() = PreviewBox { AmbientScreen(previewState(playingBeat = 0.0)) }
+fun AmbientScreenPreview() = PreviewBox { AmbientScreen(120.bpm) }
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -38,6 +41,44 @@ fun SettingsScreenPreview() = SettingsPreview(hasAudioOutput = true)
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
 fun NoOutputSettingsScreenPreview() = SettingsPreview(hasAudioOutput = false)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun PolyrhythmScreenPreview() = PolyrhythmPreview(TwoLayerPolyrhythm(120.bpm, layer1 = 3, layer2 = 2))
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun PlayingPolyrhythmScreenPreview() = PolyrhythmPreview(
+    polyrhythm = TwoLayerPolyrhythm(999.bpm, layer1 = 32, layer2 = 31),
+    barPosition = 0.26,
+    editedValue = PolyrhythmValue.LAYER_1,
+)
+
+@Composable
+private fun PolyrhythmPreview(
+    polyrhythm: TwoLayerPolyrhythm,
+    barPosition: Double? = null,
+    editedValue: PolyrhythmValue = PolyrhythmValue.TEMPO,
+) = PreviewBox {
+    PolyrhythmScreen(
+        state = WearPolyrhythmState(
+            polyrhythm = polyrhythm,
+            isPlaying = barPosition != null,
+            playback = barPosition?.let {
+                PlaybackState(
+                    id = TwoLayerPolyrhythmId,
+                    progress = PlayProgress(polyrhythm.durationInTime * it, isPaused = true),
+                    duration = polyrhythm.durationInTime,
+                )
+            },
+        ),
+        onTempoChange = {},
+        onLayer1Change = {},
+        onLayer2Change = {},
+        onTogglePlay = {},
+        initialValue = editedValue,
+    )
+}
 
 @Composable
 private fun MetronomePreview(state: WearMetronomeState) = PreviewBox {
@@ -54,6 +95,7 @@ private fun MetronomePreview(state: WearMetronomeState) = PreviewBox {
 private fun SettingsPreview(hasAudioOutput: Boolean) = PreviewBox {
     SettingsScreen(
         state = previewState(hasAudioOutput = hasAudioOutput),
+        onPolyrhythmClick = {},
         onBeatCountChange = {},
         onSoundChange = {},
         onVibrationChange = {},

@@ -4,6 +4,7 @@ import android.app.Application
 import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import com.vsevolodganin.clicktrack.metronome.BpmMeter
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import dev.zacsweers.metro.Inject
@@ -22,28 +23,40 @@ class WearMetronome(
     audioOutputs: AudioOutputs,
 ) {
     val playback = MutableStateFlow<PlaybackState?>(null)
-    val isPlaying = MutableStateFlow(false)
+    val playing = MutableStateFlow<WearMode?>(null)
 
     val state: Flow<WearMetronomeState> = combine(
         combine(userPreferences.metronomeBpm.flow, userPreferences.metronomeTimeSignature.flow, ::Pair),
-        combine(isPlaying, playback, ::Pair),
+        combine(playing, playback, ::Pair),
         wearPreferences.isSoundOn.flow,
         wearPreferences.isVibrationOn.flow,
         audioOutputs.isAvailable,
-    ) { (bpm, timeSignature), (isPlaying, playback), isSoundOn, isVibrationOn, hasAudioOutput ->
+    ) { (bpm, timeSignature), (playing, playback), isSoundOn, isVibrationOn, hasAudioOutput ->
         WearMetronomeState(
             bpm = bpm,
             beatCount = timeSignature.noteCount,
-            isPlaying = isPlaying,
-            playback = playback,
+            isPlaying = playing == WearMode.METRONOME,
+            playback = playback.of(WearMode.METRONOME),
             isSoundOn = isSoundOn,
             isVibrationOn = isVibrationOn,
             hasAudioOutput = hasAudioOutput,
         )
     }
 
-    fun togglePlay() {
-        if (isPlaying.value) MetronomeService.stop(application) else MetronomeService.start(application)
+    val polyrhythmState: Flow<WearPolyrhythmState> = combine(
+        userPreferences.polyrhythm.flow,
+        playing,
+        playback,
+    ) { polyrhythm, playing, playback ->
+        WearPolyrhythmState(
+            polyrhythm = polyrhythm,
+            isPlaying = playing == WearMode.POLYRHYTHM,
+            playback = playback.of(WearMode.POLYRHYTHM),
+        )
+    }
+
+    fun togglePlay(mode: WearMode) {
+        if (playing.value == mode) MetronomeService.stop(application) else MetronomeService.start(application, mode)
     }
 
     fun changeTempo(difference: Int) = userPreferences.metronomeBpm.edit { it + BeatsPerMinuteOffset(difference) }
@@ -57,9 +70,23 @@ class WearMetronome(
         it.copy(noteCount = beatCount.coerceIn(BEAT_COUNT_RANGE))
     }
 
+    fun changePolyrhythmTempo(difference: Int) = userPreferences.polyrhythm.edit {
+        it.copy(bpm = it.bpm + BeatsPerMinuteOffset(difference))
+    }
+
+    fun changeLayer1(difference: Int) = userPreferences.polyrhythm.edit {
+        it.copy(layer1 = (it.layer1 + difference).coerceIn(TwoLayerPolyrhythm.VALID_LAYER_RANGE))
+    }
+
+    fun changeLayer2(difference: Int) = userPreferences.polyrhythm.edit {
+        it.copy(layer2 = (it.layer2 + difference).coerceIn(TwoLayerPolyrhythm.VALID_LAYER_RANGE))
+    }
+
     fun setSoundOn(isOn: Boolean) = wearPreferences.isSoundOn.set(isOn)
 
     fun setVibrationOn(isOn: Boolean) = wearPreferences.isVibrationOn.set(isOn)
+
+    private fun PlaybackState?.of(mode: WearMode): PlaybackState? = takeIf { it?.id == mode.playableId }
 
     companion object {
         val BEAT_COUNT_RANGE = 1..16

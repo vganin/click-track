@@ -17,7 +17,6 @@ import androidx.core.app.ServiceCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
-import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.multiplatform.R as SharedR
@@ -36,6 +35,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -97,7 +98,11 @@ class MetronomeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) stopSelf() else start()
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+        } else {
+            start(intent?.getStringExtra(EXTRA_MODE)?.let(WearMode::valueOf) ?: WearMode.METRONOME)
+        }
         return START_NOT_STICKY
     }
 
@@ -105,30 +110,32 @@ class MetronomeService : Service() {
         super.onDestroy()
         scope.cancel()
         if (wakeLock.isHeld) wakeLock.release()
-        metronome.isPlaying.value = false
+        metronome.playing.value = null
         metronome.playback.value = null
     }
 
-    private fun start() {
+    private fun start(mode: WearMode) {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            notification(userPreferences.metronomeBpm.value),
+            notification(mode, bpm(mode)),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
-        if (playback != null) return
-        wakeLock.acquire()
-        metronome.isPlaying.value = true
+        if (metronome.playing.value == mode && playback != null) return
+        playback?.cancel()
+        metronome.playback.value = null
+        if (!wakeLock.isHeld) wakeLock.acquire()
+        metronome.playing.value = mode
         playback = scope.launch {
-            launch { beatVibrator.vibrate(metronome.playback) }
-            launch { keepNotificationUpdated() }
+            launch { beatVibrator.vibrate(mode, metronome.playback) }
+            launch { keepNotificationUpdated(mode) }
             combine(wearPreferences.isSoundOn.flow, audioOutputs.isAvailable, Boolean::and)
                 .distinctUntilChanged()
-                .collectLatest { isAudible -> if (isAudible) playWithSound() else playSilently() }
+                .collectLatest { isAudible -> if (isAudible) playWithSound(mode) else playSilently(mode) }
         }
     }
 
-    private suspend fun playWithSound() = playerMutex.withLock {
+    private suspend fun playWithSound(mode: WearMode) = playerMutex.withLock {
         if (!audioFocusManager.requestAudioFocus()) {
             stopSelf()
             return@withLock
@@ -143,7 +150,7 @@ class MetronomeService : Service() {
                 launch {
                     player.playbackState().filterNotNull().collect(metronome.playback)
                 }
-                player.play(flowOf(Player.Input(ClickTrackId.Builtin.Metronome, startAtProgress = barProgress() ?: 0.0, soundsId = null)))
+                player.play(flowOf(Player.Input(mode.playableId, startAtProgress = barProgress() ?: 0.0, soundsId = null)))
                 ensureActive()
                 stopSelf()
             }
@@ -153,18 +160,36 @@ class MetronomeService : Service() {
         }
     }
 
-    private suspend fun playSilently() {
-        combine(userPreferences.metronomeBpm.flow, userPreferences.metronomeTimeSignature.flow) { bpm, timeSignature ->
-            bpm.interval * timeSignature.noteCount
-        }
+    private suspend fun playSilently(mode: WearMode) {
+        barDuration(mode)
             .distinctUntilChanged()
             .collect { barDuration ->
                 metronome.playback.value = PlaybackState(
-                    id = ClickTrackId.Builtin.Metronome,
+                    id = mode.playableId,
                     progress = PlayProgress(barDuration * (barProgress() ?: 0.0)),
                     duration = barDuration,
                 )
             }
+    }
+
+    private fun barDuration(mode: WearMode): Flow<Duration> = when (mode) {
+        WearMode.METRONOME -> combine(
+            userPreferences.metronomeBpm.flow,
+            userPreferences.metronomeTimeSignature.flow,
+        ) { bpm, timeSignature ->
+            bpm.interval * timeSignature.noteCount
+        }
+        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.flow.map { it.durationInTime }
+    }
+
+    private fun bpm(mode: WearMode): BeatsPerMinute = when (mode) {
+        WearMode.METRONOME -> userPreferences.metronomeBpm.value
+        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.value.bpm
+    }
+
+    private fun bpmFlow(mode: WearMode): Flow<BeatsPerMinute> = when (mode) {
+        WearMode.METRONOME -> userPreferences.metronomeBpm.flow
+        WearMode.POLYRHYTHM -> userPreferences.polyrhythm.flow.map { it.bpm }.distinctUntilChanged()
     }
 
     private fun barProgress(): Double? {
@@ -173,22 +198,22 @@ class MetronomeService : Service() {
         return (state.progress.realPosition / duration).mod(1.0)
     }
 
-    private suspend fun keepNotificationUpdated() {
-        userPreferences.metronomeBpm.flow.drop(1).collectLatest { bpm ->
+    private suspend fun keepNotificationUpdated(mode: WearMode) {
+        bpmFlow(mode).drop(1).collectLatest { bpm ->
             delay(NOTIFICATION_UPDATE_DELAY)
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-                notificationManager.notify(NOTIFICATION_ID, notification(bpm))
+                notificationManager.notify(NOTIFICATION_ID, notification(mode, bpm))
             }
         }
     }
 
-    private fun notification(bpm: BeatsPerMinute): Notification {
+    private fun notification(mode: WearMode, bpm: BeatsPerMinute): Notification {
         val openIntent = PendingIntent.getActivity(this, 0, Intent(this, WearActivity::class.java), PENDING_INTENT_FLAGS)
         val stopIntent = PendingIntent.getService(this, 0, intent(this).setAction(ACTION_STOP), PENDING_INTENT_FLAGS)
         val tempo = getString(R.string.wear_tempo, bpm.value)
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(SharedR.drawable.ic_notification)
-            .setContentTitle(getString(R.string.wear_metronome))
+            .setContentTitle(getString(if (mode == WearMode.METRONOME) R.string.wear_metronome else R.string.wear_polyrhythm))
             .setContentText(tempo)
             .setContentIntent(openIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -205,8 +230,8 @@ class MetronomeService : Service() {
     }
 
     companion object {
-        fun start(context: Context) {
-            context.startForegroundService(intent(context))
+        fun start(context: Context, mode: WearMode) {
+            context.startForegroundService(intent(context).putExtra(EXTRA_MODE, mode.name))
         }
 
         fun stop(context: Context) {
@@ -218,6 +243,7 @@ class MetronomeService : Service() {
         private val playerMutex = Mutex()
 
         private const val ACTION_STOP = "stop"
+        private const val EXTRA_MODE = "mode"
         private const val CHANNEL_ID = "metronome"
         private const val PENDING_INTENT_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         private val NOTIFICATION_ID = R.id.notification_metronome
