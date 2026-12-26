@@ -82,6 +82,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
         run: ./gradlew :updateAndroidReleaseDraft
+      - name: Upload the Google Play APK for the AppGallery job
+        uses: actions/upload-artifact@v7
+        with:
+          name: google-play-apk
+          path: build/release/click-track.apk
+          if-no-files-found: error
   appgallery:
     name: Huawei AppGallery
     needs: google-play
@@ -107,8 +113,12 @@ jobs:
           distribution: 'zulu'
           java-version: 21
           cache: 'gradle'
+      - name: Download the Google Play APK
+        if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: google-play-apk
+          path: ${{ runner.temp }}/google-play-apk
       - name: Upload the Google Play APK to the AppGallery draft
         if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
-        env:
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
-        run: ./gradlew :uploadAppGalleryDraft
+        run: ./gradlew :uploadAppGalleryDraft -PreleaseAsset="$RUNNER_TEMP/google-play-apk/click-track.apk"
