@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "Version to deploy, e.g. 2.0.1. Leave empty to keep the version stored on the branch."
+        description: "Version name, e.g. 1.5.0. Leave empty to keep clicktrack.android.versionName from gradle.properties."
         required: false
         type: string
 concurrency:
@@ -28,23 +28,19 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ github.ref_name }}
           ssh-key: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
+      - name: Check that the deploy key has write access
+        run: git push --dry-run origin HEAD
       - name: Setup JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
           cache: 'gradle'
-      - name: Bump app version
+      - name: Bump Android app version code and set version name
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          ./gradlew :bumpAndroidAppVersion -PversionName="$VERSION_NAME"
-          git push origin HEAD
+        run: ./gradlew :incrementAndroidAppVersion -PversionName="$VERSION_NAME"
       - name: Build Android app
         run: >
           ./gradlew -s
@@ -66,6 +62,16 @@ jobs:
           releaseFiles: ${{ steps.sign_app.outputs.signedReleaseFile }}
           track: internal
           status: completed
+      - name: Commit and push Android app version bump
+        run: |
+          version_code=$(grep -oE "^clicktrack.android.versionCode=[0-9]+" gradle.properties | cut -d= -f2)
+          version_name=$(grep -E "^clicktrack.android.versionName=" gradle.properties | cut -d= -f2-)
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add gradle.properties
+          git commit -m "Bump Android app version to $version_name ($version_code)"
+          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+          git push origin HEAD
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
