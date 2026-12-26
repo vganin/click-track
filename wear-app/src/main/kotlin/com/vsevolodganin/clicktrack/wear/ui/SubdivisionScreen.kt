@@ -12,7 +12,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
@@ -34,7 +36,10 @@ fun SubdivisionScreen(pattern: NotePattern, timeSignature: TimeSignature, onSele
     val options = NotePattern.entries.mapNotNull { option -> subdivisionIcon(option, timeSignature)?.let { option to it } }
     val rows = options.groupBy { (option, _) -> option.group }.values.flatMap { it.chunked(OPTIONS_IN_ROW) }
 
-    EditList(title = stringResource(R.string.wear_subdivision)) {
+    val selectedRow = rows.indexOfFirst { row -> row.any { (option, _) -> option == pattern } }
+    val listState = rememberTransformingLazyColumnState(initialAnchorItemIndex = if (selectedRow > 0) selectedRow + 1 else 0)
+
+    EditList(title = stringResource(R.string.wear_subdivision), listState) {
         items(rows.size) { index ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -73,7 +78,7 @@ private fun OptionButton(
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(option.group.iconSize),
         )
     }
 }
@@ -85,4 +90,10 @@ internal fun NotePattern.name(): String {
     return if (group == NotePatternGroup.STRAIGHT || noteCount == 1) name else "$name ×$noteCount"
 }
 
-private const val OPTIONS_IN_ROW = 3
+private val NotePatternGroup.iconSize: DpSize
+    get() = when (this) {
+        NotePatternGroup.QUINTUPLET, NotePatternGroup.SEPTUPLET -> DpSize(60.dp, 40.dp)
+        else -> DpSize(32.dp, 32.dp)
+    }
+
+private const val OPTIONS_IN_ROW = 2

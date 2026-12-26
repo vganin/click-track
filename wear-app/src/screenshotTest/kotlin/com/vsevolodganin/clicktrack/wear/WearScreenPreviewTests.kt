@@ -24,6 +24,7 @@ import com.vsevolodganin.clicktrack.wear.ui.PlayingPolyrhythmScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PolyrhythmScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ScrolledEditCueScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ScrolledSettingsScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.ScrolledSubdivisionScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ScrolledTrainingScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.SoundsScreenPreview
@@ -386,3 +387,13 @@ fun LargeTrainingTempoChangeScreen() = TrainingTempoChangeScreenPreview()
 @Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
 @Composable
 fun RussianTrainingTempoChangeScreen() = TrainingTempoChangeScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledSubdivisionScreen() = ScrolledSubdivisionScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeScrolledSubdivisionScreen() = ScrolledSubdivisionScreenPreview()
