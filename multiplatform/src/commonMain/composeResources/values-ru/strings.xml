@@ -20,6 +20,8 @@
     <string name="click_track_list_add">Новый клик-трек</string>
     <string name="click_track_list_add_empty">Пустой</string>
     <string name="click_track_list_add_empty_description">Добавляйте части по одной</string>
+    <string name="click_track_list_add_file">Из файла</string>
+    <string name="click_track_list_add_file_description">Откройте клик-треки, которыми с вами поделились</string>
     <string name="click_track_list_add_training">Тренировочный</string>
     <string name="click_track_list_add_training_description">Постепенно ускоряется или замедляется</string>
     <string name="click_track_list_empty_description">Клик-трек состоит из частей. У каждой части свой темп, размер и длина, поэтому клик следует за песней.</string>
@@ -162,6 +164,20 @@
     <string name="general_undo">Отменить</string>
     <string name="general_unnamed_click_track_template">Безымянный клик-трек</string>
     <string name="general_unnamed_training_click_track_template">Тренировочный клик-трек</string>
+    <string name="import_saved">Сохранено: %1$s</string>
+    <plurals name="import_saved_count">
+        <item quantity="one">Сохранён %1$d клик-трек</item>
+        <item quantity="few">Сохранено %1$d клик-трека</item>
+        <item quantity="many">Сохранено %1$d клик-треков</item>
+        <item quantity="other">Сохранено %1$d клик-трека</item>
+    </plurals>
+    <string name="import_already_saved">«%1$s» у вас уже есть</string>
+    <plurals name="import_already_saved_count">
+        <item quantity="one">%1$d клик-трек из файла у вас уже есть</item>
+        <item quantity="few">Все %1$d клик-трека из файла у вас уже есть</item>
+        <item quantity="many">Все %1$d клик-треков из файла у вас уже есть</item>
+        <item quantity="other">Все %1$d клик-трека из файла у вас уже есть</item>
+    </plurals>
     <string name="metronome_accent_hint">Нажмите на долю, чтобы сменить акцент</string>
     <string name="metronome_beat_accent_change">Сменить акцент</string>
     <string name="metronome_beat_accent_muted">без звука</string>
@@ -181,6 +197,22 @@
     <string name="now_playing_cue">%1$s, %2$d уд/мин</string>
     <string name="now_playing_metronome">%1$d уд/мин, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d на %2$d</string>
+    <string name="open_file_error_invalid_click_tracks">В клик-треках из этого файла есть ошибка:</string>
+    <string name="open_file_error_newer_version">Он создан в более новой версии Click Track. Обновите приложение, чтобы открыть его.</string>
+    <string name="open_file_error_no_click_tracks">Это файл JSON, но клик-треков в нём нет.</string>
+    <string name="open_file_error_not_json">Это не файл JSON, или часть файла потерялась:</string>
+    <string name="open_file_error_title">Не удалось открыть файл</string>
+    <string name="open_file_error_too_large">Он слишком большой. Можно открыть файлы до 8 МБ.</string>
+    <string name="open_file_error_unreadable">Приложение не смогло его прочитать. Возможно, файл перемещён или удалён.</string>
+    <string name="opened_file_description">Можно сначала послушать. В приложении ничего не останется, пока вы не сохраните.</string>
+    <string name="opened_file_save">Сохранить клик-трек</string>
+    <plurals name="opened_file_save_count">
+        <item quantity="one">Сохранить %1$d клик-трек</item>
+        <item quantity="few">Сохранить %1$d клик-трека</item>
+        <item quantity="many">Сохранить %1$d клик-треков</item>
+        <item quantity="other">Сохранить %1$d клик-трека</item>
+    </plurals>
+    <string name="opened_file_title">Из файла</string>
     <string name="play_click_track_bar">Такт в части</string>
     <string name="play_click_track_bar_position">Такт %1$d из %2$d</string>
     <string name="play_click_track_cue_position">Часть %1$d из %2$d</string>
@@ -202,6 +234,8 @@
     </plurals>
     <string name="play_click_track_position">Место в клик-треке</string>
     <string name="play_click_track_previous_cue">Предыдущая часть</string>
+    <string name="play_click_track_share">Поделиться клик-треком</string>
+    <string name="play_click_track_share_description">Отправляет файл, который можно открыть в Click Track</string>
     <string name="player_service_notification_cue">%1$s, %2$d уд/мин, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Быстрее на %1$d</string>
     <string name="player_service_notification_next_cue">Затем %1$s</string>
@@ -223,6 +257,7 @@
     <string name="selection_count">Выбрано: %1$d</string>
     <string name="selection_delete">Удалить выбранное</string>
     <string name="selection_none">Снять выбор</string>
+    <string name="selection_share">Поделиться выбранными</string>
     <string name="selection_start">Выбрать</string>
     <string name="settings_ignore_audio_focus">Воспроизводить вместе с другим аудио</string>
     <string name="settings_ignore_audio_focus_description">Отключите, чтобы автоматически останавливать воспроизведение клик-трека при запуске другого аудио.</string>
@@ -256,6 +291,7 @@
     <string name="settings_theme_light_description">Всегда светлая.</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_system_description">Как в настройках устройства.</string>
+    <string name="share_file_name">Клик-треки</string>
     <string name="sound_library_add">Добавить свой звук</string>
     <string name="sound_library_beep">Бип</string>
     <string name="sound_library_choose_file">Выберите файл</string>

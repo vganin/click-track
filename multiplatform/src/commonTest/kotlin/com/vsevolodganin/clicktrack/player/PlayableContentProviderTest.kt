@@ -9,6 +9,7 @@ import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.share.OpenedClickTracks
 import com.vsevolodganin.clicktrack.soundlibrary.soundTestClickTrack
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.TestStringResolver
@@ -26,7 +27,8 @@ import kotlinx.serialization.json.Json
 class PlayableContentProviderTest {
     private val preferences = TestUserPreferences().repository
     private val clickTrackRepository = ClickTrackRepository(createTestDatabase(), Json)
-    private val provider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver())
+    private val openedClickTracks = OpenedClickTracks()
+    private val provider = PlayableContentProvider(clickTrackRepository, openedClickTracks, preferences, TestStringResolver())
 
     @Test
     fun `given stored click track when getting its flow then stored click track is emitted`() = runTest {

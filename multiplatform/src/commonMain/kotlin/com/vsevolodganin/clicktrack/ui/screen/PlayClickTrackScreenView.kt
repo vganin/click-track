@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
@@ -108,6 +109,8 @@ import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
 import clicktrack.multiplatform.generated.resources.play_click_track_next_in_bars
 import clicktrack.multiplatform.generated.resources.play_click_track_position
 import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
+import clicktrack.multiplatform.generated.resources.play_click_track_share
+import clicktrack.multiplatform.generated.resources.play_click_track_share_description
 import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
 import com.vsevolodganin.clicktrack.model.ClickTrack
@@ -774,6 +777,10 @@ private fun MoreSheet(
         ) { export ->
             if (export == null) {
                 MoreOptions(
+                    onShare = {
+                        onDismiss()
+                        viewModel.onShareClick()
+                    },
                     onExport = onExport,
                     onDelete = {
                         onDismiss()
@@ -793,8 +800,14 @@ private fun MoreSheet(
 }
 
 @Composable
-private fun MoreOptions(onExport: () -> Unit, onDelete: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun MoreOptions(onShare: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OptionRow(
+            icon = Icons.Default.Share,
+            title = stringResource(Res.string.play_click_track_share),
+            description = stringResource(Res.string.play_click_track_share_description),
+            onClick = onShare,
+        )
         OptionRow(
             icon = Icons.Default.FileUpload,
             title = stringResource(Res.string.play_click_track_export_to_audio_file),
@@ -928,7 +941,17 @@ fun PlayClickTrackScreenPreview(position: Duration = 1200.milliseconds) = ClickT
 
             override fun onRemoveClick() = Unit
 
+            override fun onShareClick() = Unit
+
             override fun onExportClick() = Unit
         },
     )
+}
+
+@Preview
+@Composable
+fun PlayClickTrackMoreOptionsPreview() = ClickTrackTheme {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        MoreOptions(onShare = {}, onExport = {}, onDelete = {}, modifier = Modifier.padding(20.dp))
+    }
 }

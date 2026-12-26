@@ -13,6 +13,7 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
+import com.vsevolodganin.clicktrack.share.OpenedClickTracks
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
@@ -61,6 +62,7 @@ class PlayerTest : PlatformTest() {
     private val database = createTestDatabase()
     private val preferences = TestUserPreferences().repository
     private val clickTrackRepository = ClickTrackRepository(database, Json)
+    private val openedClickTracks = OpenedClickTracks()
     private val clickSoundsRepository = ClickSoundsRepository(database, Json)
     private val logger = mockk<Logger>(relaxed = true)
     private val calls = MutableStateFlow(emptyList<PlayCall>())
@@ -100,7 +102,7 @@ class PlayerTest : PlatformTest() {
         playerDispatcher = Dispatchers.Default,
         primitiveAudioPlayer = audioPlayer,
         clickSoundsRepository = clickSoundsRepository,
-        playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver()),
+        playableContentProvider = PlayableContentProvider(clickTrackRepository, openedClickTracks, preferences, TestStringResolver()),
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
         latencyTracker = latencyTracker,
         logger = logger,
@@ -122,6 +124,21 @@ class PlayerTest : PlatformTest() {
         assertEquals(Duration.ZERO, call.startingAt)
         assertEquals(4.seconds, call.singleIterationDuration)
         assertEquals(5, call.events.count())
+    }
+
+    @Test
+    fun `given opened click track when its file is closed then playback ends`() = runTest {
+        suspendPlayback = true
+        openedClickTracks.open(listOf(clickTrack))
+        val playback = launch(Dispatchers.Default) {
+            player.play(MutableStateFlow(Player.Input(openedClickTracks.items.value.single().id, startAtProgress = null, soundsId = null)))
+        }
+        calls.awaitValue { it.size == 1 }
+
+        openedClickTracks.close()
+
+        playback.join()
+        player.playbackState().awaitValue { it == null }
     }
 
     @Test

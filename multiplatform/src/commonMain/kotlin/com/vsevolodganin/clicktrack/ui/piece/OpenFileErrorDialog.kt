@@ -1,0 +1,87 @@
+package com.vsevolodganin.clicktrack.ui.piece
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.general_ok
+import clicktrack.multiplatform.generated.resources.open_file_error_invalid_click_tracks
+import clicktrack.multiplatform.generated.resources.open_file_error_newer_version
+import clicktrack.multiplatform.generated.resources.open_file_error_no_click_tracks
+import clicktrack.multiplatform.generated.resources.open_file_error_not_json
+import clicktrack.multiplatform.generated.resources.open_file_error_title
+import clicktrack.multiplatform.generated.resources.open_file_error_too_large
+import clicktrack.multiplatform.generated.resources.open_file_error_unreadable
+import com.vsevolodganin.clicktrack.share.ClickTrackFileError
+import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun OpenFileErrorDialog(error: ClickTrackFileError, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.open_file_error_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(error.message()))
+                error.details()?.let {
+                    SelectionContainer {
+                        Text(text = it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text(stringResource(Res.string.general_ok))
+            }
+        },
+    )
+}
+
+private fun ClickTrackFileError.message() = when (this) {
+    ClickTrackFileError.Unreadable -> Res.string.open_file_error_unreadable
+    ClickTrackFileError.TooLarge -> Res.string.open_file_error_too_large
+    is ClickTrackFileError.NotJson -> Res.string.open_file_error_not_json
+    ClickTrackFileError.NoClickTracks -> Res.string.open_file_error_no_click_tracks
+    is ClickTrackFileError.InvalidClickTracks -> Res.string.open_file_error_invalid_click_tracks
+    ClickTrackFileError.FromNewerVersion -> Res.string.open_file_error_newer_version
+}
+
+private fun ClickTrackFileError.details(): String? = when (this) {
+    is ClickTrackFileError.NotJson -> details
+    is ClickTrackFileError.InvalidClickTracks -> details
+    ClickTrackFileError.Unreadable,
+    ClickTrackFileError.TooLarge,
+    ClickTrackFileError.NoClickTracks,
+    ClickTrackFileError.FromNewerVersion,
+    -> null
+}
+
+@Preview
+@Composable
+fun OpenFileErrorDialogPreview() = ClickTrackTheme {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        OpenFileErrorDialog(
+            error = ClickTrackFileError.InvalidClickTracks("clickTracks[0] → cues[2] → tempo: 1000 isn't in 1–999"),
+            onDismiss = {},
+        )
+    }
+}

@@ -11,7 +11,9 @@ class AppLinksTest {
         val links = listOf(
             AppLink.Export(ClickTrackId.Database(3)),
             AppLink.Export(ClickTrackId.Database(4), fileName = "Песня 100% 2.m4a"),
+            AppLink.File("file:///private/var/Song.clicktrack.json"),
             AppLink.Playable(ClickTrackId.Database(7)),
+            AppLink.Playable(ClickTrackId.Opened(2)),
             AppLink.Playable(ClickTrackId.Builtin.Metronome),
             AppLink.Playable(TwoLayerPolyrhythmId),
         )

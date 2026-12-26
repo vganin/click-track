@@ -13,6 +13,7 @@ import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.language.LanguageStore
 import com.vsevolodganin.clicktrack.link.AppLinkHandler
 import com.vsevolodganin.clicktrack.migration.MigrationManager
+import com.vsevolodganin.clicktrack.share.ClickTrackImporter
 import com.vsevolodganin.clicktrack.theme.ThemeManager
 import com.vsevolodganin.clicktrack.ui.RootView
 import dev.zacsweers.metro.BindingContainer
@@ -34,6 +35,7 @@ class MainViewControllerModule {
         languageStore: LanguageStore,
         inAppExport: InAppExport,
         appLinkHandler: AppLinkHandler,
+        clickTrackImporter: ClickTrackImporter,
     ): UIViewController {
         return ComposeUIViewController {
             DisposableEffect(Unit) {
@@ -52,7 +54,7 @@ class MainViewControllerModule {
 
             val appLanguage by languageStore.appLanguage.collectAsState()
             key(appLanguage) {
-                RootView(rootViewModel, inAppExport)
+                RootView(rootViewModel, inAppExport, clickTrackImporter)
             }
         }
     }

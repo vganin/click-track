@@ -19,6 +19,8 @@
     <string name="click_track_list_add">New click track</string>
     <string name="click_track_list_add_empty">Empty</string>
     <string name="click_track_list_add_empty_description">Add cues one by one</string>
+    <string name="click_track_list_add_file">From a file</string>
+    <string name="click_track_list_add_file_description">Open click tracks that someone shared</string>
     <string name="click_track_list_add_training">Training</string>
     <string name="click_track_list_add_training_description">Speeds up or slows down step by step</string>
     <string name="click_track_list_empty_description">A click track is a list of cues. Each cue has its own tempo, time signature and length, so the click follows the song.</string>
@@ -143,6 +145,16 @@
     <string name="general_undo">Undo</string>
     <string name="general_unnamed_click_track_template">Unnamed click track</string>
     <string name="general_unnamed_training_click_track_template">Training</string>
+    <string name="import_saved">“%1$s” saved</string>
+    <plurals name="import_saved_count">
+        <item quantity="one">%1$d click track saved</item>
+        <item quantity="other">%1$d click tracks saved</item>
+    </plurals>
+    <string name="import_already_saved">You already have “%1$s”</string>
+    <plurals name="import_already_saved_count">
+        <item quantity="one">You already have %1$d click track from this file</item>
+        <item quantity="other">You already have all %1$d click tracks from this file</item>
+    </plurals>
     <string name="metronome_accent_hint">Tap a beat to change its accent</string>
     <string name="metronome_beat_accent_change">Change accent</string>
     <string name="metronome_beat_accent_muted">muted</string>
@@ -162,6 +174,20 @@
     <string name="now_playing_cue">%1$s, %2$d BPM</string>
     <string name="now_playing_metronome">%1$d BPM, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d against %2$d</string>
+    <string name="open_file_error_invalid_click_tracks">The click tracks in this file have a mistake:</string>
+    <string name="open_file_error_newer_version">It was made by a newer version of Click Track. Update the app to open it.</string>
+    <string name="open_file_error_no_click_tracks">It’s a JSON file, but there are no click tracks in it.</string>
+    <string name="open_file_error_not_json">It isn’t a valid JSON file, or a part of it is missing:</string>
+    <string name="open_file_error_title">Couldn’t open the file</string>
+    <string name="open_file_error_too_large">It’s too large. Files up to 8 MB can be opened.</string>
+    <string name="open_file_error_unreadable">The app couldn’t read it. The file may have been moved or deleted.</string>
+    <string name="opened_file_description">Listen first if you like. Nothing is kept in the app until you save it.</string>
+    <string name="opened_file_save">Save click track</string>
+    <plurals name="opened_file_save_count">
+        <item quantity="one">Save %1$d click track</item>
+        <item quantity="other">Save %1$d click tracks</item>
+    </plurals>
+    <string name="opened_file_title">From a file</string>
     <string name="play_click_track_bar">Bar in the cue</string>
     <string name="play_click_track_bar_position">Bar %1$d of %2$d</string>
     <string name="play_click_track_cue_position">Cue %1$d of %2$d</string>
@@ -181,6 +207,8 @@
     </plurals>
     <string name="play_click_track_position">Position in the click track</string>
     <string name="play_click_track_previous_cue">Previous cue</string>
+    <string name="play_click_track_share">Share click track</string>
+    <string name="play_click_track_share_description">Sends a file that Click Track can open</string>
     <string name="player_service_notification_cue">%1$s, %2$d BPM, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Faster by %1$d</string>
     <string name="player_service_notification_next_cue">Then %1$s</string>
@@ -202,6 +230,7 @@
     <string name="selection_count">%1$d selected</string>
     <string name="selection_delete">Delete selected</string>
     <string name="selection_none">Select none</string>
+    <string name="selection_share">Share selected</string>
     <string name="selection_start">Select</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
@@ -235,6 +264,7 @@
     <string name="settings_theme_light_description">Always light.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_system_description">Follows the theme set on your device.</string>
+    <string name="share_file_name">Click tracks</string>
     <string name="sound_library_add">Add your own sound</string>
     <string name="sound_library_beep">Beep</string>
     <string name="sound_library_choose_file">Choose a file</string>
