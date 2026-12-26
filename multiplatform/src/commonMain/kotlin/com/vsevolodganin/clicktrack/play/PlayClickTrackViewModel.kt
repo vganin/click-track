@@ -25,6 +25,8 @@ interface PlayClickTrackViewModel {
 
     fun onSectionChange(section: CueSection?)
 
+    fun onContinue()
+
     fun onEditClick()
 
     fun onRemoveClick()

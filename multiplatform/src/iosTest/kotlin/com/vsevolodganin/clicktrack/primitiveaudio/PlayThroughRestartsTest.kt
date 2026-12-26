@@ -29,9 +29,9 @@ class PlayThroughRestartsTest {
     private fun TestScope.launchPlayback(
         startingAt: Duration = Duration.ZERO,
         isEndless: Boolean = true,
-        iteration: OpenEndRange<Duration> = Duration.ZERO..<10.seconds,
+        segment: PlaybackSegment = PlaybackSegment(Duration.ZERO..<10.seconds),
     ) = backgroundScope.launch {
-        playThroughRestarts(startingAt, iteration, beats.asSequence(), restarts, testTimeSource) { position, events ->
+        playThroughRestarts(startingAt, segment.repeated(), beats.asSequence(), restarts, testTimeSource) { position, _, events ->
             plays += Play(position, events.filter { it.duration > Duration.ZERO }.toList())
             if (isEndless) awaitCancellation()
         }
@@ -86,7 +86,7 @@ class PlayThroughRestartsTest {
 
     @Test
     fun `given section near its end when the engine stops in the next iteration then the place wraps to its start`() = runTest {
-        launchPlayback(startingAt = 19.seconds, iteration = 10.seconds..<20.seconds)
+        launchPlayback(startingAt = 19.seconds, segment = PlaybackSegment(10.seconds..<20.seconds))
         advanceTimeBy(3.seconds)
 
         restarts.send(Unit)

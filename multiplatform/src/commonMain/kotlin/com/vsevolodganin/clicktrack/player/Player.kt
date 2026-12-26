@@ -12,10 +12,14 @@ import com.vsevolodganin.clicktrack.model.PlayableProgressTimeMark
 import com.vsevolodganin.clicktrack.model.PlayableProgressTimeSource
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.model.fitted
 import com.vsevolodganin.clicktrack.model.lastPosition
 import com.vsevolodganin.clicktrack.model.rangeOf
+import com.vsevolodganin.clicktrack.primitiveaudio.PlaybackSegment
+import com.vsevolodganin.clicktrack.primitiveaudio.PlayedPosition
 import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
+import com.vsevolodganin.clicktrack.primitiveaudio.repeated
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
@@ -67,12 +71,15 @@ class Player(
         val seekCount: Int = 0,
         val isPaused: Boolean = false,
         val section: CueSection? = null,
+        val continueCount: Int = 0,
     )
 
     private val playbackState = MutableStateFlow<InternalPlaybackState?>(null)
     private val pausedState = MutableStateFlow(false)
     private var currentRun: Run? = null
     private var currentStart = Any()
+    private var releasedCueIndex: Int? = null
+    private var handledContinueCount = 0
 
     suspend fun play(input: Flow<Input>) {
         try {
@@ -117,6 +124,7 @@ class Player(
                         val (clickTrack, sounds) = content
                         clickTrack ?: return@inner
                         val section = clickTrack.fitted(input.section)
+                        if (index == 0) updateReleasedCue(input, clickTrack)
                         pausable(
                             id = id,
                             duration = clickTrack.durationInTime,
@@ -146,6 +154,16 @@ class Player(
                     }
             }
         }
+    }
+
+    private fun updateReleasedCue(input: Input, clickTrack: ClickTrack) {
+        val state = playbackState.value?.takeIf { it.id == input.id }
+        if (state == null || input.startAtProgress != null) {
+            releasedCueIndex = null
+        } else if (input.continueCount != handledContinueCount) {
+            releasedCueIndex = clickTrack.cueAt(state.playedPosition)?.index
+        }
+        handledContinueCount = input.continueCount
     }
 
     private suspend inline fun pausable(
@@ -199,6 +217,7 @@ class Player(
             seekCount = seekCount,
             start = currentStart,
             stage = if (isPaused) Stage.PAUSED else Stage.WAITING,
+            continueCount = handledContinueCount,
             loop = loop,
         )
     }
@@ -217,15 +236,17 @@ class Player(
         return loop != null && progress != null && duration * progress !in loop.range
     }
 
-    private fun showPlayingAt(id: PlayableId, duration: Duration, position: Duration, seekCount: Int, loop: Loop? = null) {
+    private fun showPlayingAt(id: PlayableId, duration: Duration, played: PlayedPosition, seekCount: Int, loop: Loop? = null) {
         val isStarting = playbackState.value?.stage == Stage.WAITING
         playbackState.value = InternalPlaybackState(
             id = id,
             duration = duration,
-            position = position,
+            position = played.position,
             seekCount = seekCount,
             start = currentStart,
             stage = if (isStarting) Stage.STARTING else Stage.RUNNING,
+            continueCount = handledContinueCount,
+            segment = played.segment,
             loop = loop,
         )
     }
@@ -327,32 +348,34 @@ class Player(
     private suspend fun ClickTrack.play(
         section: CueSection?,
         startAt: Duration,
-        reportProgress: (Duration) -> Unit,
+        reportProgress: (PlayedPosition) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     ) {
-        val iteration = rangeOf(section)
+        val range = rangeOf(section)
         val isLooped = loop || section != null
-        val startingAt = if (startAt >= iteration.endExclusive) {
-            if (isLooped) iteration.start else return
+        val startingAt = if (startAt >= range.endExclusive) {
+            if (isLooped) range.start else return
         } else {
             startAt
         }
-        val playedCues = if (section == null) this else copy(cues = cues.slice(section.indices))
+        val path = playbackPath(startingAt, section, releasedCueIndex)
+        val firstSegment = path.segments.first()
 
         primitiveAudioPlayer.play(
             startingAt = startingAt,
-            iteration = iteration,
-            playerEvents = playedCues.toPlayerEvents()
-                .loop(isLooped)
-                .startingAt(startingAt - iteration.start),
-            reportProgress = reportProgress,
+            segments = path.segments,
+            playerEvents = path.events,
+            reportProgress = { played ->
+                if (played.segment !== firstSegment) releasedCueIndex = null
+                reportProgress(played)
+            },
             soundSourceProvider = soundSourceProvider,
         )
     }
 
     private suspend fun TwoLayerPolyrhythm.play(
         startAt: Duration,
-        reportProgress: (Duration) -> Unit,
+        reportProgress: (PlayedPosition) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     ) {
         val durationInTime = durationInTime
@@ -364,7 +387,7 @@ class Player(
 
         primitiveAudioPlayer.play(
             startingAt = startingAt,
-            iteration = Duration.ZERO..<durationInTime,
+            segments = PlaybackSegment(Duration.ZERO..<durationInTime).repeated(),
             playerEvents = toPlayerEvents()
                 .loop(true)
                 .startingAt(startingAt),
@@ -389,12 +412,14 @@ class Player(
         progress = when (stage) {
             Stage.PAUSED -> PlayProgress(position = position, isPaused = true)
             Stage.WAITING -> PlayProgress(position = position - MAX_WAITING_TIME, notBefore = position)
-            Stage.STARTING -> PlayProgress(position = realPosition - latency, notBefore = position, notAfter = loop?.range?.lastPosition)
-            Stage.RUNNING -> PlayProgress(position = realPosition - latency, notAfter = loop?.range?.lastPosition)
+            Stage.STARTING -> PlayProgress(position = realPosition - latency, notBefore = position, notAfter = segment?.range?.lastPosition)
+            Stage.RUNNING -> PlayProgress(position = realPosition - latency, notAfter = segment?.range?.lastPosition)
         },
         seekCount = seekCount,
         duration = duration,
         section = loop?.section,
+        heldCueIndex = segment?.heldCueIndex,
+        continueCount = continueCount,
     )
 
     private class Loop(val section: CueSection, val range: OpenEndRange<Duration>)
@@ -411,12 +436,16 @@ class Player(
         val start: Any,
         val stage: Stage,
         val loop: Loop?,
+        val continueCount: Int,
+        val segment: PlaybackSegment? = null,
     ) {
         private val emissionTime: PlayableProgressTimeMark = PlayableProgressTimeSource.markNow()
 
         private val isSounding get() = stage == Stage.STARTING || stage == Stage.RUNNING
 
         val realPosition: Duration get() = if (isSounding) position + emissionTime.elapsedNow() else position
+
+        val playedPosition: Duration get() = segment?.let { realPosition.coerceAtMost(it.range.lastPosition) } ?: realPosition
 
         val realProgress: Double get() = realPosition / duration
 

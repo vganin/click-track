@@ -67,6 +67,7 @@
     <string name="cue_subdivision_septuplets">септоли</string>
     <string name="cue_subdivision_straight">%1$d на долю</string>
     <string name="cue_subdivision_triplets">триоли</string>
+    <string name="cue_vamp">вамп</string>
     <plurals name="cues_removed">
         <item quantity="one">Удалено: %1$d часть</item>
         <item quantity="few">Удалено: %1$d части</item>
@@ -121,6 +122,8 @@
     <string name="edit_click_track_screen_title">Редактировать</string>
     <string name="edit_click_track_title_hint">Назовите клик-трек</string>
     <string name="edit_click_track_undo">Отменить последнее изменение</string>
+    <string name="edit_click_track_vamp">Вамп</string>
+    <string name="edit_click_track_vamp_description">Повторяется, пока вы не нажмёте «Дальше». В экспорте звучит один раз.</string>
     <string name="export_again">Повторить</string>
     <string name="export_close">Закрыть</string>
     <string name="export_failed">Ошибка экспорта «%1$s»</string>
@@ -183,6 +186,7 @@
     <string name="now_playing_polyrhythm">%1$d на %2$d</string>
     <string name="play_click_track_bar">Такт в части</string>
     <string name="play_click_track_bar_position">Такт %1$d из %2$d</string>
+    <string name="play_click_track_continue">Дальше</string>
     <string name="play_click_track_cue_position">Часть %1$d из %2$d</string>
     <string name="play_click_track_delete">Удалить клик-трек</string>
     <string name="play_click_track_delete_description">Это можно будет сразу отменить</string>

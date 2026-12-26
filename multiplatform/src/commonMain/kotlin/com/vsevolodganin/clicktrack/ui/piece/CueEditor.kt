@@ -20,6 +20,8 @@ import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.edit_click_track_cue_name
 import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_length
 import clicktrack.multiplatform.generated.resources.edit_click_track_increase_length
+import clicktrack.multiplatform.generated.resources.edit_click_track_vamp
+import clicktrack.multiplatform.generated.resources.edit_click_track_vamp_description
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
@@ -41,6 +43,7 @@ fun CueEditor(
     onBpmChange: (BeatsPerMinute) -> Unit,
     onTimeSignatureChange: (TimeSignature) -> Unit,
     onPatternChange: (NotePattern) -> Unit,
+    onVampChange: (Boolean) -> Unit,
     onDurationChange: (CueDuration) -> Unit,
     onDurationTypeChange: (CueDuration.Type) -> Unit,
     editorStates: CueEditorStates,
@@ -81,6 +84,12 @@ fun CueEditor(
             onDurationTypeChange = onDurationTypeChange,
             editorState = editorStates.length,
             modifier = Modifier.fillMaxWidth().keepInViewWhileEditing(editorStates.length, scrollState),
+        )
+        SwitchCard(
+            title = stringResource(Res.string.edit_click_track_vamp),
+            description = stringResource(Res.string.edit_click_track_vamp_description),
+            isChecked = cue.isVamp,
+            onCheckedChange = onVampChange,
         )
     }
 

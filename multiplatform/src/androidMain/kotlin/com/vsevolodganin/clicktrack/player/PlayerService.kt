@@ -81,6 +81,14 @@ class PlayerService : Service() {
             )
         }
 
+        fun continuePastVamp(context: Context) {
+            context.startService(
+                serviceIntent(context).apply {
+                    action = ACTION_CONTINUE_PAST_VAMP
+                },
+            )
+        }
+
         fun pause(context: Context) {
             context.startService(
                 serviceIntent(context).apply {
@@ -117,6 +125,7 @@ class PlayerService : Service() {
         private const val EXTRA_SECTION = "section"
         private const val ACTION_START = "start"
         private const val ACTION_CHANGE_SECTION = "change_section"
+        private const val ACTION_CONTINUE_PAST_VAMP = "continue_past_vamp"
         private const val ACTION_STOP = "stop"
         private const val ACTION_PAUSE = "pause"
         private const val ACTION_RESUME = "resume"
@@ -138,6 +147,7 @@ class PlayerService : Service() {
         val isPaused: Boolean,
         val seekCount: Int = 0,
         val section: CueSection? = null,
+        val continueCount: Int = 0,
     )
 
     private val mediaSessionPlayer by lazy(LazyThreadSafetyMode.NONE) {
@@ -241,13 +251,17 @@ class PlayerService : Service() {
                 val arguments = intent.getStringExtra(EXTRA_START_ARGUMENTS)?.let { Json.decodeFromString<State>(it) }
                     ?: throw RuntimeException("No start arguments were supplied")
                 state.update { previous ->
-                    arguments.copy(seekCount = if (arguments.startAtProgress == null) previous?.seekCount ?: seekCount else ++seekCount)
+                    arguments.copy(
+                        seekCount = if (arguments.startAtProgress == null) previous?.seekCount ?: seekCount else ++seekCount,
+                        continueCount = previous?.continueCount ?: 0,
+                    )
                 }
             }
             ACTION_CHANGE_SECTION -> {
                 val section = intent.getStringExtra(EXTRA_SECTION)?.let { Json.decodeFromString<CueSection?>(it) }
                 state.update { it?.copy(section = section, startAtProgress = null) }
             }
+            ACTION_CONTINUE_PAST_VAMP -> state.update { it?.copy(continueCount = it.continueCount + 1, startAtProgress = null) }
             ACTION_STOP -> state.value = null
             ACTION_PAUSE -> state.update { it?.copy(isPaused = true) }
             ACTION_RESUME -> state.update { it?.copy(isPaused = false) }
@@ -373,7 +387,7 @@ class PlayerService : Service() {
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, section)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, section, continueCount)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay && requestAudioFocus()) {

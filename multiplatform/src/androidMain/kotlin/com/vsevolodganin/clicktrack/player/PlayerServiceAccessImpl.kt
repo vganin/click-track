@@ -59,6 +59,8 @@ class PlayerServiceAccessImpl(
 
     override fun changeSection(section: CueSection?) = PlayerService.changeSection(activity, section)
 
+    override fun continuePastVamp() = PlayerService.continuePastVamp(activity)
+
     override fun pause() = PlayerService.pause(activity)
 
     override fun resume() = PlayerService.resume(activity)

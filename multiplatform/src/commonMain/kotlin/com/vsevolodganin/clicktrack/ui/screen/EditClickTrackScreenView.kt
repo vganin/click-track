@@ -703,6 +703,7 @@ private fun CuePanel(
                 onBpmChange = { viewModel.onCueBpmChange(id, it) },
                 onTimeSignatureChange = { viewModel.onCueTimeSignatureChange(id, it) },
                 onPatternChange = { viewModel.onCuePatternChange(id, it) },
+                onVampChange = { viewModel.onCueVampChange(id, it) },
                 onDurationChange = { viewModel.onCueDurationChange(id, it) },
                 onDurationTypeChange = { viewModel.onCueDurationTypeChange(id, it) },
                 editorStates = editorStates,
@@ -870,6 +871,8 @@ private fun previewViewModel(selectedCueIndices: Set<Int> = emptySet()): EditCli
     override fun onCueDurationTypeChange(id: String, durationType: CueDuration.Type) = Unit
 
     override fun onCuePatternChange(id: String, pattern: NotePattern) = Unit
+
+    override fun onCueVampChange(id: String, isVamp: Boolean) = Unit
 
     override fun onItemMoveStarted(id: String) = Unit
 

@@ -163,7 +163,7 @@ class EditClickTrackViewModelImpl(
     }
 
     override fun onAddCueClick() = edit(EditChange.Single) {
-        val newCue = EditCueState(cue = cues.lastOrNull()?.cue?.copy(name = null) ?: DefaultCue)
+        val newCue = EditCueState(cue = cues.lastOrNull()?.cue?.copy(name = null, isVamp = false) ?: DefaultCue)
         copy(cues = cues + newCue, selectedCueId = newCue.id)
     }
 
@@ -233,6 +233,10 @@ class EditClickTrackViewModelImpl(
 
     override fun onCuePatternChange(id: String, pattern: NotePattern) = editCue(id, EditChange.Single) {
         copy(pattern = pattern)
+    }
+
+    override fun onCueVampChange(id: String, isVamp: Boolean) = editCue(id, EditChange.Single) {
+        copy(isVamp = isVamp)
     }
 
     override fun onItemMoveStarted(id: String) = selection.startMove(id)

@@ -12,6 +12,7 @@ import clicktrack.multiplatform.generated.resources.cue_subdivision_quintuplets
 import clicktrack.multiplatform.generated.resources.cue_subdivision_septuplets
 import clicktrack.multiplatform.generated.resources.cue_subdivision_straight
 import clicktrack.multiplatform.generated.resources.cue_subdivision_triplets
+import clicktrack.multiplatform.generated.resources.cue_vamp
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
@@ -25,6 +26,7 @@ fun Cue.description(): String = listOfNotNull(
     duration.description(),
     "${timeSignature.noteCount}/${timeSignature.noteValue}",
     pattern.subdivisionName(),
+    if (isVamp) stringResource(Res.string.cue_vamp) else null,
 ).joinToString()
 
 @Composable

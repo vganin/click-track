@@ -68,6 +68,8 @@ interface EditClickTrackViewModel {
 
     fun onCuePatternChange(id: String, pattern: NotePattern)
 
+    fun onCueVampChange(id: String, isVamp: Boolean)
+
     fun onItemMoveStarted(id: String)
 
     fun onItemMove(from: Int, to: Int)

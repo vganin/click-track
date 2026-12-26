@@ -11,6 +11,7 @@ data class Cue(
     val duration: CueDuration,
     val pattern: NotePattern = NotePattern.STRAIGHT_X1,
     val accents: List<BeatAccent>? = null,
+    val isVamp: Boolean = false,
 ) {
     fun durationAsTimeWithBpmOffset(offset: BeatsPerMinuteOffset): Duration {
         return duration.asTimeGiven(bpm + offset, timeSignature)

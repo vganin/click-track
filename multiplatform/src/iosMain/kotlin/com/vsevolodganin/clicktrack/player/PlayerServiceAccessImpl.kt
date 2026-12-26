@@ -64,6 +64,7 @@ class PlayerServiceAccessImpl(
         val isPaused: Boolean,
         val seekCount: Int = 0,
         val section: CueSection? = null,
+        val continueCount: Int = 0,
     )
 
     private val state = MutableStateFlow<State?>(null)
@@ -89,12 +90,17 @@ class PlayerServiceAccessImpl(
                 isPaused = false,
                 seekCount = if (atProgress == null) previous?.seekCount ?: seekCount else ++seekCount,
                 section = section,
+                continueCount = previous?.continueCount ?: 0,
             )
         }
     }
 
     override fun changeSection(section: CueSection?) {
         state.update { it?.copy(section = section, startAtProgress = null) }
+    }
+
+    override fun continuePastVamp() {
+        state.update { it?.copy(continueCount = it.continueCount + 1, startAtProgress = null) }
     }
 
     override fun pause() {
@@ -243,7 +249,7 @@ class PlayerServiceAccessImpl(
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, section)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, section, continueCount)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay) {

@@ -14,6 +14,8 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.primitiveaudio.PlaybackSegment
+import com.vsevolodganin.clicktrack.primitiveaudio.PlayedPosition
 import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
@@ -34,6 +36,7 @@ import io.mockk.registerInstanceFactory
 import io.mockk.slot
 import io.mockk.verify
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -55,7 +58,7 @@ import org.junit.Test
 class PlayerTest : PlatformTest() {
     private class PlayCall(
         val startingAt: Duration,
-        val iteration: OpenEndRange<Duration>,
+        val segments: Sequence<PlaybackSegment>,
         val events: Sequence<PlayerEvent>,
         val soundSourceProvider: SoundSourceProvider,
     )
@@ -69,22 +72,22 @@ class PlayerTest : PlatformTest() {
     private val endedCallCount = MutableStateFlow(0)
     private var suspendPlayback = false
     private var reportsStart = true
-    private var lastReportProgress: (Duration) -> Unit = {}
+    private var lastReportProgress: (PlayedPosition) -> Unit = {}
     private val input = MutableStateFlow<Player.Input?>(null)
     private val startingAtSlot = slot<Duration>()
-    private val iterationSlot = slot<OpenEndRange<Duration>>()
+    private val segmentsSlot = slot<Sequence<PlaybackSegment>>()
     private val audioPlayer = mockk<PrimitiveAudioPlayer> {
-        registerInstanceFactory<(Duration) -> Unit> { {} }
+        registerInstanceFactory<(PlayedPosition) -> Unit> { {} }
         every { playingPosition() } answers { playingPosition.value }
         every { prepare(any()) } just Runs
         every { stop() } just Runs
-        coEvery { play(capture(startingAtSlot), capture(iterationSlot), any(), any(), any()) } coAnswers {
-            val reportProgress = arg<(Duration) -> Unit>(3)
+        coEvery { play(capture(startingAtSlot), capture(segmentsSlot), any(), any(), any()) } coAnswers {
+            val reportProgress = arg<(PlayedPosition) -> Unit>(3)
             lastReportProgress = reportProgress
-            if (reportsStart) reportProgress(startingAtSlot.captured)
+            if (reportsStart) reportProgress(PlayedPosition(startingAtSlot.captured, segmentsSlot.captured.first()))
             calls.value += PlayCall(
                 startingAt = startingAtSlot.captured,
-                iteration = iterationSlot.captured,
+                segments = segmentsSlot.captured,
                 events = arg(2),
                 soundSourceProvider = arg(4),
             )
@@ -116,6 +119,7 @@ class PlayerTest : PlatformTest() {
         loop = false,
     )
     private val threeCues = clickTrack.copy(cues = List(3) { clickTrack.cues.single() })
+    private val vampInTheMiddle = threeCues.copy(cues = List(3) { clickTrack.cues.single().copy(isVamp = it == 1) })
 
     @Test
     fun `given stored click track when playing without progress then it plays from start`() = runTest {
@@ -125,7 +129,7 @@ class PlayerTest : PlatformTest() {
 
         val call = calls.value.single()
         assertEquals(Duration.ZERO, call.startingAt)
-        assertEquals(4.seconds, call.iteration.endExclusive)
+        assertEquals(4.seconds, call.segments.first().range.endExclusive)
         assertEquals(5, call.events.count())
     }
 
@@ -204,7 +208,7 @@ class PlayerTest : PlatformTest() {
 
         val call = calls.value.single()
         assertEquals(Duration.ZERO, call.startingAt)
-        assertEquals(3.seconds, call.iteration.endExclusive)
+        assertEquals(3.seconds, call.segments.first().range.endExclusive)
     }
 
     @Test
@@ -493,7 +497,7 @@ class PlayerTest : PlatformTest() {
 
         val call = calls.value.single()
         assertEquals(4.seconds, call.startingAt)
-        assertEquals(4.seconds..<12.seconds, call.iteration)
+        assertEquals(4.seconds..<12.seconds, call.segments.first().range)
         assertEquals(100, call.events.take(100).count())
     }
 
@@ -563,7 +567,7 @@ class PlayerTest : PlatformTest() {
         }
         calls.awaitValue { it.size == 1 }
 
-        lastReportProgress(7.9.seconds)
+        lastReportProgress(PlayedPosition(7.9.seconds, calls.value.single().segments.first()))
 
         val state = player.playbackState().awaitValue { (it?.progress?.realPosition ?: Duration.ZERO) >= 7.9.seconds }!!
         waitInRealTime(300.milliseconds)
@@ -576,7 +580,90 @@ class PlayerTest : PlatformTest() {
 
         playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(5, 6)))
 
-        assertEquals(Duration.ZERO..<12.seconds, calls.value.single().iteration)
+        assertEquals(Duration.ZERO..<12.seconds, calls.value.single().segments.first().range)
+    }
+
+    @Test
+    fun `given vamp cue when playing then it is held`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(vampInTheMiddle)
+
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+
+        val state = player.playbackState().awaitValue { it?.heldCueIndex != null }!!
+        assertEquals(1, state.heldCueIndex)
+        assertEquals(
+            listOf(Duration.ZERO..<8.seconds, 4.seconds..<8.seconds),
+            calls.value.single().segments.take(2).map {
+                it.range
+            }.toList(),
+        )
+    }
+
+    @Test
+    fun `given held vamp when continuing then its repetition goes on and the rest follows`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(vampInTheMiddle)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = 6.5.seconds
+
+        continuePastVamp()
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(6500, calls.value[1].startingAt.inWholeMilliseconds)
+        assertEquals(listOf(Duration.ZERO..<12.seconds), calls.value[1].segments.map { it.range }.toList())
+        val state = player.playbackState().awaitValue { it?.continueCount == 1 }!!
+        assertNull(state.heldCueIndex)
+    }
+
+    @Test
+    fun `given vamp that was continued when seeking back to it then it is held again`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(vampInTheMiddle)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        continuePastVamp()
+        calls.awaitValue { it.size == 2 }
+
+        input.update { it?.copy(startAtProgress = 0.4, seekCount = 1) }
+
+        calls.awaitValue { it.size == 3 }
+        player.playbackState().awaitValue { it?.heldCueIndex == 1 }
+    }
+
+    @Test
+    fun `given vamp that was continued when pausing and resuming inside it then it stays released`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(vampInTheMiddle)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.4, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        continuePastVamp()
+        calls.awaitValue { it.size == 2 }
+        pause()
+        endedCallCount.awaitValue { it == 2 }
+
+        resume()
+
+        calls.awaitValue { it.size == 3 }
+        assertNull(calls.value[2].segments.first().heldCueIndex)
+    }
+
+    @Test
+    fun `given looped click track when it comes back to a continued vamp then an edit does not release it`() = runTest {
+        suspendPlayback = true
+        val looped = vampInTheMiddle.copy(loop = true)
+        val id = clickTrackRepository.insert(looped)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.4, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        continuePastVamp()
+        calls.awaitValue { it.size == 2 }
+        lastReportProgress(PlayedPosition(5.seconds, calls.value[1].segments.elementAt(1)))
+
+        clickTrackRepository.update(id, looped.copy(name = "Renamed"))
+
+        calls.awaitValue { it.size == 3 }
+        assertEquals(1, calls.value[2].segments.first().heldCueIndex)
     }
 
     private suspend fun playInput(value: Player.Input) {
@@ -585,6 +672,8 @@ class PlayerTest : PlatformTest() {
     }
 
     private fun pause() = input.update { it?.copy(isPaused = true) }
+
+    private fun continuePastVamp() = input.update { it?.copy(startAtProgress = null, continueCount = it.continueCount + 1) }
 
     private fun resume() = input.update { it?.copy(isPaused = false) }
 
