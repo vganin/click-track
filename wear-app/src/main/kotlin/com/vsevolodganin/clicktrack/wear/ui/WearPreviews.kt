@@ -22,6 +22,7 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.wear.ClickTrackStart
 import com.vsevolodganin.clicktrack.wear.CueValue
 import com.vsevolodganin.clicktrack.wear.WearClickTrackState
 import com.vsevolodganin.clicktrack.wear.WearMetronomeState
@@ -93,8 +94,15 @@ fun PlayingClickTrackScreenPreview() = ClickTrackPreview(
     position = previewClickTrack.startOfCue(2) + 187.bpm.interval * 8.15,
 )
 
+@Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-private fun ClickTrackPreview(clickTrack: ClickTrack, position: Duration? = null) = PreviewBox {
+fun PausedClickTrackScreenPreview() = ClickTrackPreview(
+    clickTrack = previewClickTrack,
+    start = ClickTrackStart(ClickTrackId.Database(0), cueIndex = 1, cueProgress = 0.355, seekCount = 1),
+)
+
+@Composable
+private fun ClickTrackPreview(clickTrack: ClickTrack, position: Duration? = null, start: ClickTrackStart? = null) = PreviewBox {
     ClickTrackScreen(
         state = WearClickTrackState(
             clickTrack = clickTrack,
@@ -106,7 +114,7 @@ private fun ClickTrackPreview(clickTrack: ClickTrack, position: Duration? = null
                     duration = clickTrack.durationInTime,
                 )
             },
-            startCueIndex = 0,
+            start = start,
         ),
         onCueSelect = {},
         onTogglePlay = {},

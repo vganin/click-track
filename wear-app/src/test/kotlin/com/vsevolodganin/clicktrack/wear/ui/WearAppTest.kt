@@ -12,11 +12,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.DefaultCue
+import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.wear.WearMode
+import com.vsevolodganin.clicktrack.wear.positionIn
 import com.vsevolodganin.clicktrack.wear.wearApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -84,6 +88,32 @@ class WearAppTest {
 
         compose.onNodeWithContentDescription("90 BPM").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next cue").assertIsNotEnabled()
+        assertEquals(1, metronome.clickTrackStart.value?.cueIndex)
+    }
+
+    @Test
+    fun `given a playing click track when it is paused then its position is kept`() {
+        val clickTrack = ClickTrack(name = "Paused song", cues = List(2) { DefaultCue }, loop = false)
+        val id = application.wearApplication.component.clickTrackRepository.insert(clickTrack)
+        val position = clickTrack.durationInTime * 0.75
+        metronome.playback.value = PlaybackState(id, PlayProgress(position, isPaused = true), duration = clickTrack.durationInTime)
+
+        metronome.keepPosition(id, clickTrack)
+
+        val start = metronome.clickTrackStart.value
+        assertEquals(1, start?.cueIndex)
+        assertEquals(position.inWholeMilliseconds, start.positionIn(clickTrack).inWholeMilliseconds)
+    }
+
+    @Test
+    fun `given a click track with a cue chosen during playback when it is paused at once then the chosen cue is kept`() {
+        val clickTrack = ClickTrack(name = "Sought song", cues = List(2) { DefaultCue }, loop = false)
+        val id = application.wearApplication.component.clickTrackRepository.insert(clickTrack)
+        metronome.playback.value = PlaybackState(id, PlayProgress(Duration.ZERO, isPaused = true), duration = clickTrack.durationInTime)
+        metronome.startAtCue(id, cueIndex = 1)
+
+        metronome.keepPosition(id, clickTrack)
+
         assertEquals(1, metronome.clickTrackStart.value?.cueIndex)
     }
 

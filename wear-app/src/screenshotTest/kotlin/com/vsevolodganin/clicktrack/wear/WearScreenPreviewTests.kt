@@ -17,6 +17,7 @@ import com.vsevolodganin.clicktrack.wear.ui.EmptyClickTracksScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ManyBeatsMetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.NoOutputSettingsScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.PausedClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingMetronomeScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.PlayingPolyrhythmScreenPreview
@@ -247,3 +248,13 @@ fun LargeEditTimeScreen() = EditTimeScreenPreview()
 @Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
 @Composable
 fun RussianEditTimeScreen() = EditTimeScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun PausedClickTrackScreen() = PausedClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargePausedClickTrackScreen() = PausedClickTrackScreenPreview()
