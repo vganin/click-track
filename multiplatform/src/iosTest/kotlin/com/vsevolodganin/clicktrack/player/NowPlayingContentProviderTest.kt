@@ -9,6 +9,7 @@ import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.share.OpenedClickTracks
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
@@ -27,7 +28,7 @@ import kotlinx.serialization.json.Json
 class NowPlayingContentProviderTest {
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
     private val provider = NowPlayingContentProvider(
-        PlayableContentProvider(repository, TestUserPreferences().repository, TestStringResolver()),
+        PlayableContentProvider(repository, OpenedClickTracks(), TestUserPreferences().repository, TestStringResolver()),
     )
 
     private val clickTrack = ClickTrack(
