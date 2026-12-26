@@ -27,6 +27,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
           ssh-key: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
       - name: Check that the deploy key has write access
