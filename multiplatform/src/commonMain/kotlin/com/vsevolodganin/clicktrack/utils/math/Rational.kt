@@ -98,6 +98,8 @@ operator fun Int.div(value: Rational): Int {
     return value / this
 }
 
+fun Rational.toDouble(): Double = n.toDouble() / d
+
 fun min(lhs: Rational, rhs: Rational): Rational {
     return if (lhs < rhs) lhs else rhs
 }
