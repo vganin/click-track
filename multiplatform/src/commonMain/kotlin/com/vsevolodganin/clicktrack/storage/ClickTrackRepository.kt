@@ -23,6 +23,8 @@ class RemovedClickTrack internal constructor(internal val row: StorageClickTrack
     val name: String get() = row.name
 }
 
+class InsertedClickTracks(val ids: List<ClickTrackId.Database>, val added: List<ClickTrack>)
+
 @SingleIn(ApplicationScope::class)
 @Inject
 class ClickTrackRepository(
@@ -69,6 +71,18 @@ class ClickTrackRepository(
                 lastRowId().executeAsOne()
             }
         }.let(ClickTrackId::Database)
+    }
+
+    fun insertMissing(clickTracks: List<ClickTrack>): InsertedClickTracks {
+        return database.sqlClickTrackQueries.transactionWithResult {
+            val existingIds = database.sqlClickTrackQueries.getAll().executeAsList()
+                .map { it.toCommon() }
+                .associate { it.value to it.id }
+            InsertedClickTracks(
+                ids = clickTracks.map { existingIds[it] ?: insert(it) },
+                added = clickTracks.filter { it !in existingIds },
+            )
+        }
     }
 
     fun update(id: ClickTrackId.Database, clickTrack: ClickTrack) {

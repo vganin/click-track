@@ -24,7 +24,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +42,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +64,8 @@ import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.click_track_list_add
 import clicktrack.multiplatform.generated.resources.click_track_list_add_empty
 import clicktrack.multiplatform.generated.resources.click_track_list_add_empty_description
+import clicktrack.multiplatform.generated.resources.click_track_list_add_file
+import clicktrack.multiplatform.generated.resources.click_track_list_add_file_description
 import clicktrack.multiplatform.generated.resources.click_track_list_add_training
 import clicktrack.multiplatform.generated.resources.click_track_list_add_training_description
 import clicktrack.multiplatform.generated.resources.click_track_list_empty_description
@@ -78,6 +83,7 @@ import clicktrack.multiplatform.generated.resources.general_menu
 import clicktrack.multiplatform.generated.resources.general_pause
 import clicktrack.multiplatform.generated.resources.general_play
 import clicktrack.multiplatform.generated.resources.general_undo
+import clicktrack.multiplatform.generated.resources.selection_share
 import com.vsevolodganin.clicktrack.common.collapsed
 import com.vsevolodganin.clicktrack.list.ClickTrackListMessage
 import com.vsevolodganin.clicktrack.list.ClickTrackListState
@@ -140,6 +146,11 @@ fun ClickTrackListScreenView(viewModel: ClickTrackListViewModel, modifier: Modif
                         ?.let { stringResource(Res.string.delete_confirmation, it.value.name) }
                         ?: pluralStringResource(Res.plurals.delete_click_tracks_confirmation, selectedIds.size, selectedIds.size),
                     onDelete = viewModel::onSelectionRemove,
+                    extraAction = {
+                        IconButton(onClick = viewModel::onSelectionShare) {
+                            Icon(imageVector = Icons.Default.Share, contentDescription = stringResource(Res.string.selection_share))
+                        }
+                    },
                 )
             }
         },
@@ -483,37 +494,53 @@ private fun EmptyIllustration(modifier: Modifier = Modifier) {
 @Composable
 private fun AddSheet(viewModel: ClickTrackListViewModel, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
+        AddOptions(
+            onEmpty = {
+                onDismiss()
+                viewModel.onAddClick()
+            },
+            onTraining = {
+                onDismiss()
+                viewModel.onTrainingClick()
+            },
+            onFile = {
+                onDismiss()
+                viewModel.onAddFromFileClick()
+            },
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.click_track_list_add),
-                modifier = Modifier.padding(bottom = 10.dp),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            OptionRow(
-                icon = Icons.Default.Edit,
-                title = stringResource(Res.string.click_track_list_add_empty),
-                description = stringResource(Res.string.click_track_list_add_empty_description),
-                onClick = {
-                    onDismiss()
-                    viewModel.onAddClick()
-                },
-            )
-            OptionRow(
-                icon = Icons.Default.SignalCellularAlt,
-                title = stringResource(Res.string.click_track_list_add_training),
-                description = stringResource(Res.string.click_track_list_add_training_description),
-                onClick = {
-                    onDismiss()
-                    viewModel.onTrainingClick()
-                },
-            )
-        }
+        )
+    }
+}
+
+@Composable
+private fun AddOptions(onEmpty: () -> Unit, onTraining: () -> Unit, onFile: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(Res.string.click_track_list_add),
+            modifier = Modifier.padding(bottom = 10.dp),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        OptionRow(
+            icon = Icons.Default.Edit,
+            title = stringResource(Res.string.click_track_list_add_empty),
+            description = stringResource(Res.string.click_track_list_add_empty_description),
+            onClick = onEmpty,
+        )
+        OptionRow(
+            icon = Icons.Default.SignalCellularAlt,
+            title = stringResource(Res.string.click_track_list_add_training),
+            description = stringResource(Res.string.click_track_list_add_training_description),
+            onClick = onTraining,
+        )
+        OptionRow(
+            icon = Icons.Default.FileOpen,
+            title = stringResource(Res.string.click_track_list_add_file),
+            description = stringResource(Res.string.click_track_list_add_file_description),
+            onClick = onFile,
+        )
     }
 }
 
@@ -558,6 +585,8 @@ fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = t
 
             override fun onTrainingClick() = Unit
 
+            override fun onAddFromFileClick() = Unit
+
             override fun onItemClick(id: ClickTrackId.Database) = Unit
 
             override fun onItemTogglePlay(id: ClickTrackId.Database) = Unit
@@ -569,6 +598,8 @@ fun ClickTrackListScreenPreview(isEmpty: Boolean = false, isPlaying: Boolean = t
             override fun onSelectionToggleAll() = Unit
 
             override fun onSelectionClose() = Unit
+
+            override fun onSelectionShare() = Unit
 
             override fun onSelectionRemove() = Unit
 
@@ -600,3 +631,11 @@ fun EmptyClickTrackListScreenPreview() = ClickTrackListScreenPreview(isEmpty = t
 @Preview
 @Composable
 fun SelectingClickTrackListScreenPreview() = ClickTrackListScreenPreview(isSelecting = true)
+
+@Preview
+@Composable
+fun AddOptionsPreview() = ClickTrackTheme {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        AddOptions(onEmpty = {}, onTraining = {}, onFile = {}, modifier = Modifier.padding(20.dp))
+    }
+}

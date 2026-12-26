@@ -32,10 +32,12 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenViewModel
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
 import com.vsevolodganin.clicktrack.export.InAppExport
+import com.vsevolodganin.clicktrack.share.ImportMessage
 import com.vsevolodganin.clicktrack.ui.piece.BeatFlashOverlay
 import com.vsevolodganin.clicktrack.ui.piece.BottomBarHeight
 import com.vsevolodganin.clicktrack.ui.piece.DrawerMessages
 import com.vsevolodganin.clicktrack.ui.piece.ExportMessages
+import com.vsevolodganin.clicktrack.ui.piece.ImportMessages
 import com.vsevolodganin.clicktrack.ui.piece.LocalBottomBarHeight
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenView
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenView
@@ -49,9 +51,10 @@ import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenView
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.ForcedHapticFeedback
 import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
+import kotlinx.coroutines.flow.Flow
 
 @Composable
-fun RootView(viewModel: RootViewModel, inAppExport: InAppExport) {
+fun RootView(viewModel: RootViewModel, inAppExport: InAppExport, importMessages: Flow<ImportMessage>) {
     ClickTrackTheme {
         ForcedHapticFeedback {
             Box {
@@ -73,6 +76,7 @@ fun RootView(viewModel: RootViewModel, inAppExport: InAppExport) {
                             Column {
                                 DrawerMessages(viewModel.drawer.messages)
                                 ExportMessages(inAppExport)
+                                ImportMessages(importMessages)
                             }
                         },
                     ) {

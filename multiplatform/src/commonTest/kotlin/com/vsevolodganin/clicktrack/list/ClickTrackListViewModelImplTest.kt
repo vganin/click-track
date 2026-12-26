@@ -11,13 +11,17 @@ import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.share.ClickTrackFileFormat
+import com.vsevolodganin.clicktrack.share.ClickTrackSharing
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess.Call
+import com.vsevolodganin.clicktrack.testutil.FakeSharedFiles
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingDrawerNavigation
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
@@ -36,6 +40,7 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
 
     private val playerServiceAccess = FakePlayerServiceAccess()
+    private val sharedFiles = FakeSharedFiles()
     private val userPreferences = TestUserPreferences()
 
     private val first = ClickTrack("First", listOf(DefaultCue), loop = false)
@@ -49,6 +54,8 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
         clickTrackRemover = ClickTrackRemover(repository),
         playerServiceAccess = playerServiceAccess,
         userPreferences = userPreferences.repository,
+        sharing = ClickTrackSharing(repository, ClickTrackFileFormat(), sharedFiles, TestStringResolver()),
+        sharedFiles = sharedFiles,
     )
 
     private fun playbackState(id: PlayableId, isPaused: Boolean = false) = PlaybackState(id, PlayProgress(1.seconds, isPaused))
@@ -341,5 +348,29 @@ class ClickTrackListViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(ids, repository.getAll().first().map { it.id })
         viewModel.message.awaitValue { it == null }
+    }
+
+    @Test
+    fun `given selected click tracks when sharing them then they are in one file and selection ends`() = runTest {
+        repository.insert(first)
+        repository.insert(second)
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it.items.size == 2 }
+        viewModel.onSelectionToggleAll()
+
+        viewModel.onSelectionShare()
+
+        val file = sharedFiles.shared.awaitValue { it != null }!!
+        assertEquals(ClickTrackFileFormat().encode(listOf(first, second)), file.text)
+        assertEquals(emptySet(), viewModel.selectedIds.value)
+    }
+
+    @Test
+    fun `given list when adding from a file then a file can be chosen`() {
+        val viewModel = viewModel()
+
+        viewModel.onAddFromFileClick()
+
+        assertEquals(1, sharedFiles.chooseCount)
     }
 }
