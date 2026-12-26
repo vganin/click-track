@@ -47,6 +47,21 @@ class AudioSwitcherTest {
     }
 
     @Test
+    fun `given planned swaps on a busy device when changing tempo quickly then no click is lost`() {
+        val setup = Setup(
+            sinkCount = 6,
+            swapDelayFrames = 2867,
+            soundLength = 300.milliseconds,
+            allowedGap = 5.milliseconds,
+            writesPerStall = 20,
+        )
+
+        val problems = findProblems(setup)
+
+        assertEquals(emptyList(), problems)
+    }
+
+    @Test
     fun `given immediate swaps when sounds last until the next click then only the very end can be cut`() {
         val problems = findProblems(Setup(sinkCount = 3, swapDelayFrames = 0, soundLength = 600.milliseconds, allowedGap = 80.milliseconds))
 
@@ -116,7 +131,13 @@ class AudioSwitcherTest {
 
     private fun barDuration(bpm: Int) = 1.minutes / bpm * 4
 
-    private class Setup(val sinkCount: Int, val swapDelayFrames: Int, soundLength: Duration, allowedGap: Duration) {
+    private class Setup(
+        val sinkCount: Int,
+        val swapDelayFrames: Int,
+        soundLength: Duration,
+        allowedGap: Duration,
+        val writesPerStall: Int = 300,
+    ) {
         val soundFrames = convertDurationToFramesNumber(soundLength, AudioSwitcher.SAMPLE_RATE)
         val allowedGapFrames = convertDurationToFramesNumber(allowedGap, AudioSwitcher.SAMPLE_RATE)
     }
@@ -157,7 +178,7 @@ class AudioSwitcherTest {
                 mixUntilNow()
                 val count = minOf(samples.size, CAPACITY - queue.size)
                 repeat(count) { queue += samples[it] }
-                if (random.nextInt(300) == 0) busyFrames += random.nextInt(400)
+                if (random.nextInt(setup.writesPerStall) == 0) busyFrames += random.nextInt(400)
                 return count
             }
 
