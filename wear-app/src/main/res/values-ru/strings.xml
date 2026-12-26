@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_beats_decrease">Меньше долей</string>
+    <string name="wear_beats_increase">Больше долей</string>
+    <plurals name="wear_beats_per_bar">
+        <item quantity="one">%1$d доля</item>
+        <item quantity="few">%1$d доли</item>
+        <item quantity="many">%1$d долей</item>
+        <item quantity="other">%1$d доли</item>
+    </plurals>
+    <string name="wear_bpm">уд/мин</string>
+    <string name="wear_metronome">Метроном</string>
+    <string name="wear_play">Играть</string>
+    <string name="wear_sound">Звук</string>
+    <string name="wear_sound_no_output">Нет динамика или наушников</string>
+    <string name="wear_stop">Стоп</string>
+    <string name="wear_tap">ТАП</string>
+    <string name="wear_tap_description">Отстучите ритм, чтобы задать темп</string>
+    <string name="wear_tempo">%1$d уд/мин</string>
+    <string name="wear_tempo_decrease">Замедлить темп</string>
+    <string name="wear_tempo_increase">Ускорить темп</string>
+    <string name="wear_vibration">Вибрация</string>
+    <string name="wear_menu">Меню</string>
+    <string name="wear_polyrhythm">Полиритм</string>
+    <string name="wear_outer_ring">Внешнее кольцо</string>
+    <string name="wear_inner_ring">Внутреннее кольцо</string>
+    <string name="wear_value_decrease">Уменьшить</string>
+    <string name="wear_value_increase">Увеличить</string>
+</resources>

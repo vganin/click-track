@@ -144,6 +144,8 @@ tasks.register("checkAndroid") {
     dependsOn(
         ":android-app:check",
         ":android-app:testDebugScreenshotTestDefaultTestSuite",
+        ":wear-app:check",
+        ":wear-app:testDebugScreenshotTestDefaultTestSuite",
         ":multiplatform:testAndroidHostTest",
         ":multiplatform:verifyCommonMainDatabaseMigration",
     )
