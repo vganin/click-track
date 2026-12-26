@@ -10,6 +10,10 @@ Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compos
 
 Don't write code comments. Put knowledge worth keeping for future work in this file instead.
 
+## Pull requests
+
+If a pull request adds or changes UI, cover it with screenshot tests, so the images show up in the diff. If the tests can't cover it, say so in the description and list what to look at.
+
 ## Commands
 
 You need JDK 21. Kotlin warnings are treated as errors by default (`allKotlinWarningsAsErrors` in `gradle-local.properties` or the Gradle properties can override this).
