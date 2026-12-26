@@ -77,7 +77,7 @@ jobs:
           git pull --rebase --autostash origin "$GITHUB_REF_NAME"
           git push origin HEAD
           echo "release_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-  app-gallery:
+  huawei-app-gallery:
     name: Huawei AppGallery
     needs: google-play
     runs-on: ubuntu-latest
@@ -109,7 +109,7 @@ jobs:
         run: ./gradlew :uploadAppGalleryDraft
   github-release:
     name: GitHub release draft
-    needs: [google-play, app-gallery]
+    needs: [google-play, huawei-app-gallery]
     runs-on: ubuntu-latest
     permissions:
       contents: write

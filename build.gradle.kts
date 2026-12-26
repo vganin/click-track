@@ -221,7 +221,7 @@ tasks.register("updateAndroidReleaseDraft") {
 tasks.register("uploadAppGalleryDraft") {
     val versionCode = providers.gradleProperty("clicktrack.android.versionCode").map(String::toInt)
     val versionName = providers.gradleProperty("clicktrack.android.versionName")
-    val apkFile = layout.buildDirectory.file("app-gallery/click-track.apk")
+    val apkFile = layout.buildDirectory.file("huawei-app-gallery/click-track.apk")
     val serviceAccountJson = providers.environmentVariable("PLAY_SERVICE_ACCOUNT_JSON")
     val clientId = providers.environmentVariable("HUAWEI_CLIENT_ID")
     val clientSecret = providers.environmentVariable("HUAWEI_CLIENT_SECRET")
