@@ -110,7 +110,10 @@ class Player(
                     .withIndex()
                     .collectLatest inner@{ (index, content) ->
                         val (clickTrack, sounds) = content
-                        clickTrack ?: return@inner
+                        if (clickTrack == null) {
+                            if (id is ClickTrackId.Opened) onEnd()
+                            return@inner
+                        }
                         pausable(
                             id = id,
                             duration = clickTrack.durationInTime,

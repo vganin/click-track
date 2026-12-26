@@ -16,9 +16,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import java.io.ByteArrayInputStream
-import kotlin.test.assertContains
+import java.io.FileNotFoundException
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,8 +27,8 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 class SharedFilesImplTest : PlatformTest() {
-    private val readText = slot<() -> String?>()
-    private val importer = mockk<ClickTrackImporter> { every { import(capture(readText)) } returns Unit }
+    private val readText = slot<() -> SharedFileText>()
+    private val importer = mockk<ClickTrackImporter> { every { open(capture(readText)) } returns Unit }
     private val activity: AppCompatActivity
     private val sharedFiles: SharedFilesImpl
     private val pickedUri = Uri.parse("content://picked/file")
@@ -65,14 +65,14 @@ class SharedFilesImplTest : PlatformTest() {
     fun `given text when sharing then another app gets a readable json file`() {
         registerFileProvider()
 
-        CoroutineScope(Dispatchers.Default).launch { sharedFiles.share("Song.json", "text") }
+        CoroutineScope(Dispatchers.Default).launch { sharedFiles.share("Song.clicktrack.json", "text") }
         awaitOnMainLooper { shadowOf(activity).peekNextStartedActivity() != null }
 
         val chooser = shadowOf(activity).nextStartedActivity
         val intent = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)!!
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)!!
         assertEquals("application/json", intent.type)
-        assertEquals("Song.json", uri.lastPathSegment)
+        assertEquals("Song.clicktrack.json", uri.lastPathSegment)
         assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
         assertEquals("text", activity.contentResolver.openInputStream(uri)!!.reader().readText())
         val excluded = IntentCompat.getParcelableArrayExtra(chooser, Intent.EXTRA_EXCLUDE_COMPONENTS, ComponentName::class.java)!!
@@ -80,29 +80,43 @@ class SharedFilesImplTest : PlatformTest() {
     }
 
     @Test
-    fun `given picker when choosing a file then json files are offered`() {
+    fun `given picker when choosing a file then json and files of unknown types are offered`() {
         sharedFiles.choose()
 
         val intent = shadowOf(activity).nextStartedActivityForResult.intent
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
-        assertContains(intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)!!, "application/json")
+        assertContentEquals(arrayOf("application/*", "text/*"), intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES))
     }
 
     @Test
-    fun `given picker when a file is picked then its text is imported`() {
+    fun `given picker when a file is picked then its text is opened`() {
         pick("Песня".encodeToByteArray())
 
         val text = readText.captured()
 
-        assertEquals("Песня", text)
+        assertEquals(SharedFileText.Text("Песня"), text)
     }
 
     @Test
-    fun `given picker when a too large file is picked then there is no text`() {
+    fun `given picker when a too large file is picked then it is reported`() {
         pick(ByteArray(ClickTrackFileFormat.MAX_FILE_SIZE + 1))
 
         val text = readText.captured()
 
-        assertNull(text)
+        assertEquals(SharedFileText.TooLarge, text)
+    }
+
+    @Test
+    fun `given providers that fail when opening their files then the files are unreadable`() {
+        val errors = listOf(FileNotFoundException(), SecurityException(), IllegalArgumentException())
+
+        val texts = errors.mapIndexed { index, error ->
+            val uri = Uri.parse("content://failing/$index")
+            shadowOf(activity.contentResolver).registerInputStreamSupplier(uri) { throw error }
+            sharedFiles.open(uri.toString())
+            readText.captured()
+        }
+
+        assertEquals(errors.map { SharedFileText.Unreadable }, texts)
     }
 }

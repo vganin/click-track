@@ -42,7 +42,7 @@ class SavedExports(val directory: NSURL) {
         includingPropertiesForKeys = null,
         options = NSDirectoryEnumerationSkipsHiddenFiles,
         error = null,
-    ).isNullOrEmpty()
+    ).orEmpty().none { (it as NSURL).lastPathComponent != INBOX_DIRECTORY }
 
     fun find(fileName: String): NSURL? = url(fileName).takeIf(::exists)
 
@@ -58,3 +58,5 @@ class SavedExports(val directory: NSURL) {
 
     private fun url(fileName: String): NSURL = directory.URLByAppendingPathComponent(fileName, isDirectory = false)!!
 }
+
+const val INBOX_DIRECTORY = "Inbox"

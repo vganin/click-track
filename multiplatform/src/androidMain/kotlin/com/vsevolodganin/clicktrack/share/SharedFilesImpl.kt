@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import com.vsevolodganin.clicktrack.MainActivity
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.utils.log.Logger
@@ -32,7 +33,7 @@ class SharedFilesImpl(
     private val logger: Logger,
 ) : SharedFiles {
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importer.import { readText(uri) }
+        if (uri != null) open(uri)
     }
 
     override suspend fun share(name: String, text: String) {
@@ -48,6 +49,10 @@ class SharedFilesImpl(
 
     override fun choose() = launcher.launch(OPENABLE_TYPES)
 
+    override fun open(uri: String) = open(uri.toUri())
+
+    private fun open(uri: Uri) = importer.open { readText(uri) }
+
     private fun write(name: String, text: String): File {
         val root = activity.cacheDir.resolve(DIRECTORY)
         val oldestKept = System.currentTimeMillis() - KEEP_TIME.inWholeMilliseconds
@@ -56,7 +61,7 @@ class SharedFilesImpl(
         return directory.resolve(name).apply { writeText(text) }
     }
 
-    private fun readText(uri: Uri): String? {
+    private fun readText(uri: Uri): SharedFileText {
         return try {
             contentResolver.openInputStream(uri)?.use { input ->
                 val output = ByteArrayOutputStream()
@@ -65,17 +70,20 @@ class SharedFilesImpl(
                     val count = input.read(buffer)
                     if (count < 0) break
                     output.write(buffer, 0, count)
-                    if (output.size() > ClickTrackFileFormat.MAX_FILE_SIZE) return null
+                    if (output.size() > ClickTrackFileFormat.MAX_FILE_SIZE) return SharedFileText.TooLarge
                 }
-                output.toByteArray().decodeToString()
-            }
+                SharedFileText.Text(output.toByteArray().decodeToString())
+            } ?: SharedFileText.Unreadable
         } catch (e: IOException) {
-            logger.logError(TAG, "Failed to read the chosen file", e)
-            null
-        } catch (e: SecurityException) {
-            logger.logError(TAG, "Failed to read the chosen file", e)
-            null
+            unreadable(e)
+        } catch (e: RuntimeException) {
+            unreadable(e)
         }
+    }
+
+    private fun unreadable(cause: Exception): SharedFileText {
+        logger.logError(TAG, "Failed to read a file", cause)
+        return SharedFileText.Unreadable
     }
 
     private fun shareIntent(uri: Uri): Intent {
@@ -92,7 +100,7 @@ class SharedFilesImpl(
         const val TAG = "SharedFiles"
         const val DIRECTORY = "shared"
         const val JSON_TYPE = "application/json"
-        val OPENABLE_TYPES = arrayOf(JSON_TYPE, "application/octet-stream", "text/plain")
+        val OPENABLE_TYPES = arrayOf("application/*", "text/*")
         val KEEP_TIME = 1.days
     }
 }

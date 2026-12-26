@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.about.AboutViewModelImpl
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModelImpl
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModelImpl
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModelImpl
+import com.vsevolodganin.clicktrack.openedfile.OpenedFileViewModelImpl
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModelImpl
 import com.vsevolodganin.clicktrack.polyrhythm.PolyrhythmsViewModelImpl
 import com.vsevolodganin.clicktrack.settings.SettingsViewModelImpl
@@ -17,6 +18,7 @@ class ScreenViewModelFactory(
     private val clickTrackListViewModelFactory: ClickTrackListViewModelImpl.Factory,
     private val playClickTrackViewModelFactory: PlayClickTrackViewModelImpl.Factory,
     private val editClickTrackViewModelFactory: EditClickTrackViewModelImpl.Factory,
+    private val openedFileViewModelFactory: OpenedFileViewModelImpl.Factory,
     private val metronomeViewModelFactory: MetronomeViewModelImpl.Factory,
     private val settingsViewModelFactory: SettingsViewModelImpl.Factory,
     private val soundLibraryViewModelFactory: SoundLibraryViewModelImpl.Factory,
@@ -34,6 +36,9 @@ class ScreenViewModelFactory(
             )
             is ScreenConfiguration.EditClickTrack -> ScreenViewModel.EditClickTrack(
                 editClickTrackViewModelFactory.create(componentContext, screenConfiguration),
+            )
+            ScreenConfiguration.OpenedFile -> ScreenViewModel.OpenedFile(
+                openedFileViewModelFactory.create(componentContext),
             )
             ScreenConfiguration.Metronome -> ScreenViewModel.Metronome(
                 metronomeViewModelFactory.create(componentContext),

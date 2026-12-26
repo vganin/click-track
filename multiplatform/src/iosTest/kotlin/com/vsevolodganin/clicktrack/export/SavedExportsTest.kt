@@ -8,9 +8,12 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSData
+import platform.Foundation.NSFileManager
 import platform.Foundation.dataWithContentsOfURL
 
+@OptIn(ExperimentalForeignApi::class)
 class SavedExportsTest {
     private val savedExports = SavedExports(temporaryFileUrl("Documents"))
 
@@ -50,6 +53,20 @@ class SavedExportsTest {
         val folder = savedExports
 
         val isEmpty = folder.isEmpty()
+
+        assertTrue(isEmpty)
+    }
+
+    @Test
+    fun `given only the system folder for opened files when checking for exports then there are none`() {
+        NSFileManager.defaultManager.createDirectoryAtURL(
+            savedExports.directory.URLByAppendingPathComponent(INBOX_DIRECTORY, isDirectory = true)!!,
+            withIntermediateDirectories = true,
+            attributes = null,
+            error = null,
+        )
+
+        val isEmpty = savedExports.isEmpty()
 
         assertTrue(isEmpty)
     }

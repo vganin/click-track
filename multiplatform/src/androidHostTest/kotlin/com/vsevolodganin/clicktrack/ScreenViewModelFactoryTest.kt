@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.about.AboutViewModelImpl
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModelImpl
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModelImpl
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModelImpl
+import com.vsevolodganin.clicktrack.openedfile.OpenedFileViewModelImpl
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModelImpl
 import com.vsevolodganin.clicktrack.polyrhythm.PolyrhythmsViewModelImpl
 import com.vsevolodganin.clicktrack.settings.SettingsViewModelImpl
@@ -40,6 +41,15 @@ class ScreenViewModelFactoryTest {
             config = ScreenConfiguration.EditClickTrack(mockk()),
             screenViewModelFactoryProvider = { screenViewModelFactory(editClickTrackViewModelFactory = it) },
             viewModelFactoryInvoke = { componentContext, config -> invoke(componentContext, config) },
+        )
+    }
+
+    @Test
+    fun `given opened file config when creating view model then corresponding factory is invoked`() {
+        test<(ComponentContext) -> OpenedFileViewModelImpl, _, _>(
+            config = ScreenConfiguration.OpenedFile,
+            screenViewModelFactoryProvider = { screenViewModelFactory(openedFileViewModelFactory = it) },
+            viewModelFactoryInvoke = { componentContext, _ -> invoke(componentContext) },
         )
     }
 
@@ -119,6 +129,7 @@ class ScreenViewModelFactoryTest {
         clickTrackListViewModelFactory: (ComponentContext) -> ClickTrackListViewModelImpl = mockk(),
         playClickTrackViewModelFactory: (ComponentContext, ScreenConfiguration.PlayClickTrack) -> PlayClickTrackViewModelImpl = mockk(),
         editClickTrackViewModelFactory: (ComponentContext, ScreenConfiguration.EditClickTrack) -> EditClickTrackViewModelImpl = mockk(),
+        openedFileViewModelFactory: (ComponentContext) -> OpenedFileViewModelImpl = mockk(),
         metronomeViewModelFactory: (ComponentContext) -> MetronomeViewModelImpl = mockk(),
         settingsViewModelFactory: (ComponentContext) -> SettingsViewModelImpl = mockk(),
         soundLibraryViewModelFactory: (ComponentContext) -> SoundLibraryViewModelImpl = mockk(),
@@ -129,6 +140,7 @@ class ScreenViewModelFactoryTest {
         clickTrackListViewModelFactory = clickTrackListViewModelFactory,
         playClickTrackViewModelFactory = playClickTrackViewModelFactory,
         editClickTrackViewModelFactory = editClickTrackViewModelFactory,
+        openedFileViewModelFactory = openedFileViewModelFactory,
         metronomeViewModelFactory = metronomeViewModelFactory,
         settingsViewModelFactory = settingsViewModelFactory,
         soundLibraryViewModelFactory = soundLibraryViewModelFactory,

@@ -31,16 +31,18 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenViewModel
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
 import com.vsevolodganin.clicktrack.export.InAppExport
-import com.vsevolodganin.clicktrack.share.ImportMessage
+import com.vsevolodganin.clicktrack.share.ClickTrackImporter
 import com.vsevolodganin.clicktrack.ui.piece.BottomBarHeight
 import com.vsevolodganin.clicktrack.ui.piece.DrawerMessages
 import com.vsevolodganin.clicktrack.ui.piece.ExportMessages
 import com.vsevolodganin.clicktrack.ui.piece.ImportMessages
 import com.vsevolodganin.clicktrack.ui.piece.LocalBottomBarHeight
+import com.vsevolodganin.clicktrack.ui.piece.OpenFileErrorDialog
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenView
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenView
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenView
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenView
+import com.vsevolodganin.clicktrack.ui.screen.OpenedFileScreenView
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenView
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenView
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenView
@@ -48,10 +50,9 @@ import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenView
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenView
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.utils.compose.ForcedHapticFeedback
-import kotlinx.coroutines.flow.Flow
 
 @Composable
-fun RootView(viewModel: RootViewModel, inAppExport: InAppExport, importMessages: Flow<ImportMessage>) {
+fun RootView(viewModel: RootViewModel, inAppExport: InAppExport, importer: ClickTrackImporter) {
     ClickTrackTheme {
         ForcedHapticFeedback {
             ModalNavigationDrawer(
@@ -70,7 +71,7 @@ fun RootView(viewModel: RootViewModel, inAppExport: InAppExport, importMessages:
                         Column {
                             DrawerMessages(viewModel.drawer.messages)
                             ExportMessages(inAppExport)
-                            ImportMessages(importMessages)
+                            ImportMessages(importer.messages)
                         }
                     },
                 ) {
@@ -79,6 +80,9 @@ fun RootView(viewModel: RootViewModel, inAppExport: InAppExport, importMessages:
                     }
                 }
             }
+
+            val importError by importer.error.collectAsState()
+            importError?.let { OpenFileErrorDialog(error = it, onDismiss = importer::onErrorDismiss) }
         }
     }
 }
@@ -135,6 +139,7 @@ private fun RootViewContent(viewModel: ScreenViewModel) {
         is ScreenViewModel.ClickTrackList -> ClickTrackListScreenView(viewModel.value, modifier)
         is ScreenViewModel.PlayClickTrack -> PlayClickTrackScreenView(viewModel.value, modifier)
         is ScreenViewModel.EditClickTrack -> EditClickTrackScreenView(viewModel.value, modifier)
+        is ScreenViewModel.OpenedFile -> OpenedFileScreenView(viewModel.value, modifier)
         is ScreenViewModel.Metronome -> MetronomeScreenView(viewModel.value, modifier)
         is ScreenViewModel.Settings -> SettingsScreenView(viewModel.value, modifier)
         is ScreenViewModel.SoundLibrary -> SoundLibraryScreenView(viewModel.value, modifier)

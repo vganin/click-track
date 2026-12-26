@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFailedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFinishedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetInProgressPreview
+import com.vsevolodganin.clicktrack.ui.piece.OpenFileErrorDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.AddOptionsPreview
@@ -23,6 +24,7 @@ import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.OpenedFileScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackMoreOptionsPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
@@ -612,3 +614,43 @@ fun LandscapePlayClickTrackMoreOptions() = PlayClickTrackMoreOptionsPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapePlayClickTrackMoreOptions() = PlayClickTrackMoreOptionsPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun OpenedFileScreen() = OpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkOpenedFileScreen() = OpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeOpenedFileScreen() = OpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeOpenedFileScreen() = OpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun OpenFileErrorDialog() = OpenFileErrorDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkOpenFileErrorDialog() = OpenFileErrorDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeOpenFileErrorDialog() = OpenFileErrorDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeOpenFileErrorDialog() = OpenFileErrorDialogPreview()
