@@ -15,6 +15,7 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlayableContentProvider
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.settings.ScreenOnMode
+import com.vsevolodganin.clicktrack.share.OpenedClickTracks
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
@@ -50,6 +51,7 @@ class BeatEffectsImplTest {
         playerServiceAccess = player,
         playableContentProvider = PlayableContentProvider(
             clickTracks,
+            OpenedClickTracks(),
             preferences,
             TestStringResolver(),
         ),
