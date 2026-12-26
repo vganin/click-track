@@ -13,11 +13,24 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
 import org.gradle.api.GradleException
 
-enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val assetExtension: String, val storeBadge: String) {
+enum class ReleasePlatform(
+    val tagPrefix: String,
+    val releaseBranch: String,
+    val displayName: String,
+    val assetExtension: String,
+    val versionFile: String,
+    val buildNumberRegex: Regex,
+    val versionNameRegex: Regex,
+    val storeBadge: String,
+) {
     ANDROID(
         tagPrefix = "android-release",
+        releaseBranch = "release/android",
         displayName = "Android",
         assetExtension = "apk",
+        versionFile = "gradle.properties",
+        buildNumberRegex = "(clicktrack\\.android\\.versionCode=)(\\d+)".toRegex(),
+        versionNameRegex = "(clicktrack\\.android\\.versionName=)(\\S+)".toRegex(),
         storeBadge = """
             <a href="https://play.google.com/store/apps/details?id=${ReleaseDraft.ANDROID_PACKAGE_NAME}&utm_source=github.com">
                 <img alt="Get it on Google Play" src="https://raw.githubusercontent.com/vganin/click-track/HEAD/.github/google-play-badge.svg" width="260">
@@ -26,8 +39,12 @@ enum class ReleasePlatform(val tagPrefix: String, val displayName: String, val a
     ),
     IOS(
         tagPrefix = "ios-release",
+        releaseBranch = "release/ios",
         displayName = "iOS",
         assetExtension = "ipa",
+        versionFile = "ios-app/ClickTrack.xcodeproj/project.pbxproj",
+        buildNumberRegex = "(CURRENT_PROJECT_VERSION = )(\\d+)".toRegex(),
+        versionNameRegex = "(MARKETING_VERSION = )([^;]+)".toRegex(),
         storeBadge = """
             <a href="https://apps.apple.com/app/id${ReleaseDraft.IOS_APP_STORE_ID}">
                 <img alt="Download on the App Store" src="https://raw.githubusercontent.com/vganin/click-track/HEAD/.github/app-store-badge.svg" width="230">
@@ -49,10 +66,13 @@ object ReleaseDraft {
         val name = "${platform.displayName} v$version"
         val target = git(gitDir, "rev-parse", "HEAD").trim()
 
-        val releases = gitHub.releases().filter { (it["tag_name"] as String).startsWith("${platform.tagPrefix}/") }
-        val previousTag = releases.firstOrNull { it["draft"] != true }?.get("tag_name") as String?
+        val releases = gitHub.releases()
+        val previousTag = publishedVersions(platform, releases)
+            .filter { it < ReleaseVersion.parse(version) }
+            .maxOrNull()
+            ?.let { "${platform.tagPrefix}/v$it" }
         val generatedChanges = generatedChanges(previousTag, gitDir)
-        val draft = releases.firstOrNull { it["draft"] == true }
+        val draft = releases.firstOrNull { it["draft"] == true && it["tag_name"] == tag }
 
         val releaseId = if (draft != null) {
             val draftId = (draft["id"] as Number).toLong()
@@ -73,6 +93,12 @@ object ReleaseDraft {
         gitHub.uploadReleaseAsset(releaseId, "click-track-v$version.${platform.assetExtension}", asset)
     }
 
+    fun publishedVersions(platform: ReleasePlatform, releases: List<Map<*, *>>): List<ReleaseVersion> = releases
+        .filter { it["draft"] != true }
+        .map { it["tag_name"] as String }
+        .filter { it.startsWith("${platform.tagPrefix}/v") }
+        .mapNotNull { ReleaseVersion.parseOrNull(it.removePrefix("${platform.tagPrefix}/v")) }
+
     private fun generatedChanges(previousTag: String?, gitDir: File): String {
         val changes = previousTag
             ?.let { git(gitDir, "log", "--no-merges", "--format=%s", "$it..HEAD").lines() }
@@ -89,13 +115,6 @@ object ReleaseDraft {
         val end = lines.indexOf(CHANGES_END)
         if (start == -1 || end < start) return body
         return (lines.subList(0, start) + generatedChanges + lines.subList(end + 1, lines.size)).joinToString("\n")
-    }
-
-    private fun git(gitDir: File, vararg args: String): String {
-        val process = ProcessBuilder("git", *args).directory(gitDir).redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText()
-        if (process.waitFor() != 0) throw GradleException("git ${args.joinToString(" ")} failed:\n$output")
-        return output
     }
 }
 
@@ -179,7 +198,7 @@ object PlayGeneratedApks {
     private fun base64Url(value: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray())
 }
 
-private class GitHubApi(private val repository: String, private val token: String) {
+internal class GitHubApi(private val repository: String, private val token: String) {
     private val client = HttpClient.newHttpClient()
 
     fun releases(): List<Map<*, *>> = generateSequence(1) { it + 1 }
@@ -230,9 +249,16 @@ private class GitHubApi(private val repository: String, private val token: Strin
     }
 
     private companion object {
-        const val API_URL = "https://api.github.com"
+        val API_URL = System.getenv("GITHUB_API_URL") ?: "https://api.github.com"
         const val UPLOADS_URL = "https://uploads.github.com"
     }
+}
+
+internal fun git(gitDir: File, vararg args: String): String {
+    val process = ProcessBuilder("git", *args).directory(gitDir).redirectErrorStream(true).start()
+    val output = process.inputStream.bufferedReader().readText()
+    if (process.waitFor() != 0) throw GradleException("git ${args.joinToString(" ")} failed:\n$output")
+    return output
 }
 
 private fun parse(json: String): Any = JsonSlurper().parseText(json)

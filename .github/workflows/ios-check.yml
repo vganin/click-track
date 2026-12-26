@@ -1,9 +1,9 @@
 name: iOS Check
 on:
   push:
-    branches: [ main ]
+    branches: [ main, release/ios ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, release/ios ]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
