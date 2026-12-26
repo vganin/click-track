@@ -55,6 +55,12 @@ fun playerNotificationBuilder(
         )
 }
 
+fun startingNotification(context: Context, channelId: String): Notification {
+    return notificationBuilder(context, channelId)
+        .setContentTitle(context.getString(R.string.shortcuts_metronome))
+        .build()
+}
+
 private fun compactActionIndices(content: PlayingNowNotificationContent): IntArray {
     return content.buttons.indices.filter { content.buttons[it].action in COMPACT_ACTIONS }.toIntArray()
 }
@@ -66,27 +72,12 @@ private fun notificationBuilder(
     contentIntent: PendingIntent?,
     actionIntents: Map<PlayingNowAction, PendingIntent>,
 ): Notification.Builder {
-    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        Notification.Builder(context, channelId)
-    } else {
-        @Suppress("DEPRECATION")
-        Notification.Builder(context)
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-    }
-
-    builder
-        .setSmallIcon(R.drawable.ic_notification)
-        .setColor(ResourcesCompat.getColor(context.resources, R.color.blood_red, null))
+    val builder = notificationBuilder(context, channelId)
         .setContentTitle(content.title)
         .setContentText(content.text)
         .setSubText(content.status)
         .setContentIntent(contentIntent)
         .setDeleteIntent(actionIntents[PlayingNowAction.STOP])
-        .setVisibility(Notification.VISIBILITY_PUBLIC)
-        .setOngoing(true)
 
     content.buttons.forEach { button ->
         builder.addAction(
@@ -99,6 +90,25 @@ private fun notificationBuilder(
     }
 
     return builder
+}
+
+private fun notificationBuilder(context: Context, channelId: String): Notification.Builder {
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Notification.Builder(context, channelId)
+    } else {
+        @Suppress("DEPRECATION")
+        Notification.Builder(context)
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+    }
+
+    return builder
+        .setSmallIcon(R.drawable.ic_notification)
+        .setColor(ResourcesCompat.getColor(context.resources, R.color.blood_red, null))
+        .setVisibility(Notification.VISIBILITY_PUBLIC)
+        .setOngoing(true)
 }
 
 fun playingNowNotificationView(context: Context, content: PlayingNowNotificationContent, isExpanded: Boolean): RemoteViews {
