@@ -75,7 +75,7 @@ object ReleaseDraft {
         val previousTag = publishedVersions(platform, releases)
             .filter { it < ReleaseVersion.parse(version) }
             .maxOrNull()
-            ?.let { "${platform.tagPrefix}/v$it" }
+            ?.let { "refs/tags/${platform.tagPrefix}/v$it" }
         val generatedChanges = generatedChanges(previousTag, commit, Git(gitDir))
         val draft = releases.firstOrNull { it["draft"] == true && it["tag_name"] == tag }
 

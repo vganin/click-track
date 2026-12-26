@@ -3,11 +3,16 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Full version to deploy, e.g. 2.0.1. The first two numbers pick the release branch. Leave empty to keep the version of the latest build."
+        description: "Full version to deploy, e.g. 2.0.1. Leave empty to keep the stored version."
         required: false
         type: string
+      base_branch:
+        description: "Base branch for a new version, e.g. ios-release/v2.0.0 for a hotfix"
+        required: true
+        default: main
+        type: string
       include_features:
-        description: "Include new features from main"
+        description: "Include new features from main, not only hotfixes"
         required: false
         default: false
         type: boolean
@@ -25,7 +30,7 @@ jobs:
       - name: Check that the deploy runs from the default branch
         if: github.ref_name != github.event.repository.default_branch
         run: |
-          echo "::error::Run the deploy from ${{ github.event.repository.default_branch }}. It picks the release branch by the version."
+          echo "::error::Run the deploy from ${{ github.event.repository.default_branch }}. Choose the release's base with the base branch input."
           exit 1
       - name: Check that the deploy key is set
         env:
@@ -69,11 +74,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          BASE_BRANCH: ${{ inputs.base_branch }}
           INCLUDE_FEATURES: ${{ inputs.include_features }}
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          ./gradlew :prepareIosRelease -PreleaseVersion="$VERSION" -PincludeFeatures="$INCLUDE_FEATURES"
+          ./gradlew :prepareIosRelease -PreleaseVersion="$VERSION" -PbaseBranch="$BASE_BRANCH" -PincludeFeatures="$INCLUDE_FEATURES"
       - name: Install signing certificate and provisioning profiles
         env:
           CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}

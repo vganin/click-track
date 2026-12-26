@@ -36,37 +36,38 @@ class ReleaseBranch(
     private val mainGit = Git(gitDir)
     private val releaseGit = Git(releaseDir)
 
-    fun prepare(enteredVersion: String, includeFeatures: Boolean): PreparedRelease {
+    fun prepare(enteredVersion: String, baseBranch: String, includeFeatures: Boolean): PreparedRelease {
         val main = mainGit.run("rev-parse", "HEAD")
+        val base = if (baseBranch == mainBranch) main else remoteBranch(baseBranch)
+            ?: throw GradleException("There is no $baseBranch branch to base the release on")
         val latestBuild = latestBuild(main)
-        val version = ReleaseVersion.parse(enteredVersion.ifEmpty { latestBuild.versionName })
-        val branch = "${platform.tagPrefix}/v${version.major}.${version.minor}"
-        val remoteBranch = "refs/remotes/origin/$branch"
-        val branchExists = mainGit.tryRun("rev-parse", "--verify", "--quiet", remoteBranch).exitCode == 0
-
-        if (!branchExists && !includeFeatures) {
-            throw GradleException(
-                "There is no $branch branch to add hotfixes to. " +
-                    "To start ${platform.displayName} ${version.major}.${version.minor} from $mainBranch, " +
-                    "turn on \"Include new features from main\".",
-            )
-        }
-
+        val storedVersion = if (baseBranch == mainBranch) latestBuild.versionName else build(base)?.versionName.orEmpty()
+        val version = ReleaseVersion.parse(enteredVersion.ifEmpty { storedVersion })
         if (version in ReleaseDraft.publishedVersions(platform, gitHub.releases())) {
             throw GradleException("${platform.displayName} $version is already published on GitHub. Enter a higher version.")
         }
 
+        val branch = "${platform.tagPrefix}/v$version"
+        val existingBranch = remoteBranch(branch)
         val buildNumber = latestBuild.number + 1
 
-        mainGit.run("worktree", "add", "--no-track", "-B", branch, releaseDir.path, if (branchExists) remoteBranch else main)
-        when {
-            !branchExists -> println("Created $branch from $mainBranch")
-            includeFeatures -> mergeMain(branch, main)
-            else -> copyHotfixes(branch, main)
-        }
+        mainGit.run("worktree", "add", "--no-track", "-B", branch, releaseDir.path, existingBranch ?: base)
+        println(if (existingBranch == null) "Created $branch from $baseBranch" else "Found $branch, so the base branch isn't used")
+        val fixHint = if (existingBranch == null) "Create $branch from $baseBranch and push it. " else ""
+        if (includeFeatures) mergeMain(branch, main, fixHint) else copyHotfixes(branch, main, fixHint)
         setVersion(version, buildNumber)
 
         return PreparedRelease(branch, version, buildNumber, releaseGit.run("rev-parse", "HEAD"))
+    }
+
+    private fun remoteBranch(name: String): String? =
+        "refs/remotes/origin/$name".takeIf { mainGit.tryRun("rev-parse", "--verify", "--quiet", it).exitCode == 0 }
+
+    private fun build(ref: String): Build? {
+        val versionFile = mainGit.tryRun("show", "$ref:${platform.versionFile}").output
+        val number = buildNumberRegex.find(versionFile)?.groupValues?.get(2) ?: return null
+        val versionName = versionNameRegex.find(versionFile)?.groupValues?.get(2) ?: return null
+        return Build(number.toInt(), versionName)
     }
 
     private fun latestBuild(main: String): Build {
@@ -75,17 +76,12 @@ class ReleaseBranch(
             .lines()
             .filter { it.isNotBlank() }
         return (listOf(main) + releaseRefs)
-            .mapNotNull { ref ->
-                val versionFile = mainGit.tryRun("show", "$ref:${platform.versionFile}").output
-                val number = buildNumberRegex.find(versionFile)?.groupValues?.get(2) ?: return@mapNotNull null
-                val versionName = versionNameRegex.find(versionFile)?.groupValues?.get(2) ?: return@mapNotNull null
-                Build(number.toInt(), versionName)
-            }
+            .mapNotNull(::build)
             .maxByOrNull { it.number }
             ?: throw GradleException("Found no ${platform.displayName} version in ${platform.versionFile}")
     }
 
-    private fun mergeMain(branch: String, main: String) {
+    private fun mergeMain(branch: String, main: String, fixHint: String) {
         if (releaseGit.isAncestor(main, "HEAD")) {
             println("$branch already has everything from $mainBranch")
             return
@@ -104,7 +100,7 @@ class ReleaseBranch(
                 if (files.isEmpty()) throw GradleException("Merging $mainBranch failed:\n${merge.output}\n${merge.errors}")
                 throw GradleException(
                     "$mainBranch doesn't merge into $branch because of conflicts in ${files.joinToString()}. " +
-                        "Merge $mainBranch into $branch by hand, push the merge commit and deploy again.",
+                        "${fixHint}Merge $mainBranch into $branch by hand, push the merge commit and deploy again.",
                 )
             }
         }
@@ -115,7 +111,7 @@ class ReleaseBranch(
         .filterNot { it.subject.startsWith(bumpSubject) }
         .all { commit -> commit.copiedFrom.isNotEmpty() && commit.copiedFrom.all { releaseGit.isAncestor(it, main) } }
 
-    private fun copyHotfixes(branch: String, main: String) {
+    private fun copyHotfixes(branch: String, main: String, fixHint: String) {
         val copiedCommits = releaseGit.copiedCommits("HEAD")
         val hotfixes = hotfixes().associateBy { it.commit }
         val missingHotfixes = releaseGit.run("rev-list", "--reverse", "--topo-order", "HEAD..$main").lines()
@@ -123,7 +119,7 @@ class ReleaseBranch(
             .mapNotNull { hotfixes[it] }
 
         keepVersionOnMerge()
-        missingHotfixes.forEach { copyHotfix(it, branch) }
+        missingHotfixes.forEach { copyHotfix(it, branch, fixHint) }
         if (missingHotfixes.isEmpty()) println("$branch already has every hotfix from $mainBranch")
     }
 
@@ -143,7 +139,7 @@ class ReleaseBranch(
             )
         }
 
-    private fun copyHotfix(hotfix: Hotfix, branch: String) {
+    private fun copyHotfix(hotfix: Hotfix, branch: String, fixHint: String) {
         val description = "#${hotfix.number} \"${hotfix.title}\""
         val cherryPick = releaseGit.tryRun("cherry-pick", "-x", hotfix.commit)
         if (cherryPick.exitCode == 0) {
@@ -155,7 +151,7 @@ class ReleaseBranch(
         if (files.isNotEmpty()) {
             throw GradleException(
                 "Hotfix $description doesn't apply to $branch because of conflicts in ${files.joinToString()}. " +
-                    "Run `git cherry-pick -x ${hotfix.commit}` on top of $branch, resolve the conflicts, " +
+                    "${fixHint}Run `git cherry-pick -x ${hotfix.commit}` on top of $branch, resolve the conflicts, " +
                     "merge the result into $branch with a pull request and deploy again. " +
                     "Keep the \"cherry picked from commit\" line in the commit message. ${hotfix.url}",
             )
