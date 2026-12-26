@@ -4,14 +4,18 @@ import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.DefaultCue
+import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlaybackState
@@ -135,6 +139,18 @@ class WearAppTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText("121").fetchSemanticsNodes().isNotEmpty() }
         val cue = runBlocking { repository.getById(id).first() }?.value?.cues?.single()
         assertEquals(DefaultCue.copy(bpm = 121.bpm), cue)
+    }
+
+    @Test
+    fun `given the menu when a subdivision is chosen then the metronome uses it`() {
+        compose.setContent { WearApp(metronome, editor, isAmbient = false, onTogglePlay = {}) }
+
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Subdivision"))
+        compose.onNodeWithText("Subdivision").performClick()
+        compose.onNodeWithContentDescription("2 per beat").performClick()
+
+        assertEquals(NotePattern.STRAIGHT_X2, application.wearApplication.component.userPreferences.metronomePattern.value)
     }
 
     private fun awaitDescription(text: String) = compose.waitUntil(5_000) {

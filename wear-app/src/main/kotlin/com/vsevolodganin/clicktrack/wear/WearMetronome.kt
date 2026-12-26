@@ -5,9 +5,11 @@ import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import com.vsevolodganin.clicktrack.metronome.BpmMeter
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
+import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.player.PlaybackState
@@ -43,17 +45,24 @@ class WearMetronome(
     val clickTracks: Flow<List<ClickTrackWithDatabaseId>> = clickTrackRepository.getAll()
 
     val state: Flow<WearMetronomeState> = combine(
-        combine(userPreferences.metronomeBpm.flow, userPreferences.metronomeTimeSignature.flow, ::Pair),
+        combine(
+            userPreferences.metronomeBpm.flow,
+            userPreferences.metronomeTimeSignature.flow,
+            userPreferences.metronomePattern.flow,
+            ::Triple,
+        ),
         combine(playing, playback, ::Pair),
-        wearPreferences.isSoundOn.flow,
+        combine(wearPreferences.isSoundOn.flow, userPreferences.selectedSoundsId.flow, ::Pair),
         wearPreferences.isVibrationOn.flow,
         audioOutputs.isAvailable,
-    ) { (bpm, timeSignature), (playing, playback), isSoundOn, isVibrationOn, hasAudioOutput ->
+    ) { (bpm, timeSignature, pattern), (playing, playback), (isSoundOn, soundsId), isVibrationOn, hasAudioOutput ->
         WearMetronomeState(
             bpm = bpm,
-            beatCount = timeSignature.noteCount,
+            timeSignature = timeSignature,
+            pattern = pattern,
             isPlaying = playing == WearMode.Metronome,
             playback = playback.of(WearMode.Metronome),
+            soundsId = soundsId,
             isSoundOn = isSoundOn,
             isVibrationOn = isVibrationOn,
             hasAudioOutput = hasAudioOutput,
@@ -134,6 +143,14 @@ class WearMetronome(
 
     fun setBeatCount(beatCount: Int) = userPreferences.metronomeTimeSignature.edit {
         it.copy(noteCount = beatCount.coerceIn(BEAT_COUNT_RANGE))
+    }
+
+    fun setPattern(pattern: NotePattern) {
+        userPreferences.metronomePattern.value = pattern
+    }
+
+    fun selectSounds(id: ClickSoundsId) {
+        userPreferences.selectedSoundsId.value = id
     }
 
     fun changePolyrhythmTempo(difference: Int) = userPreferences.polyrhythm.edit {

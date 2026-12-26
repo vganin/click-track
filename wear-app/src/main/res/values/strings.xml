@@ -61,4 +61,7 @@
         <item quantity="one">%1$d bar</item>
         <item quantity="other">%1$d bars</item>
     </plurals>
+    <string name="wear_click_sound">Click sound</string>
+    <string name="wear_listen">Listen</string>
+    <string name="wear_subdivision">Subdivision</string>
 </resources>

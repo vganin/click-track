@@ -11,16 +11,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import com.vsevolodganin.clicktrack.ui.piece.soundsName
 import com.vsevolodganin.clicktrack.wear.R
 import com.vsevolodganin.clicktrack.wear.WearMetronome
 import com.vsevolodganin.clicktrack.wear.WearMetronomeState
@@ -31,54 +29,41 @@ fun SettingsScreen(
     onClickTracksClick: () -> Unit,
     onPolyrhythmClick: () -> Unit,
     onBeatCountChange: (Int) -> Unit,
+    onSubdivisionClick: () -> Unit,
+    onSoundsClick: () -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onVibrationChange: (Boolean) -> Unit,
+    listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
 ) {
-    val listState = rememberTransformingLazyColumnState()
-    ScreenScaffold(listState) { contentPadding ->
-        TransformingLazyColumn(
-            state = listState,
-            contentPadding = contentPadding,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            item {
-                ListHeader { Text(stringResource(R.string.wear_menu)) }
-            }
-            item {
-                FilledTonalButton(
-                    onClick = onClickTracksClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.wear_click_tracks)) },
-                )
-            }
-            item {
-                FilledTonalButton(
-                    onClick = onPolyrhythmClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.wear_polyrhythm)) },
-                )
-            }
-            item {
-                BeatCountRow(state.beatCount, onBeatCountChange)
-            }
-            item {
-                SwitchButton(
-                    checked = state.isSoundOn && state.hasAudioOutput,
-                    onCheckedChange = onSoundChange,
-                    enabled = state.hasAudioOutput,
-                    modifier = Modifier.fillMaxWidth(),
-                    secondaryLabel = if (state.hasAudioOutput) null else noOutputLabel,
-                    label = { Text(stringResource(R.string.wear_sound)) },
-                )
-            }
-            item {
-                SwitchButton(
-                    checked = state.isVibrationOn,
-                    onCheckedChange = onVibrationChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.wear_vibration)) },
-                )
-            }
+    EditList(title = stringResource(R.string.wear_menu), listState) {
+        item { EditButton(stringResource(R.string.wear_click_tracks), onClick = onClickTracksClick) }
+        item { EditButton(stringResource(R.string.wear_polyrhythm), onClick = onPolyrhythmClick) }
+        item {
+            BeatCountRow(state.timeSignature.noteCount, onBeatCountChange)
+        }
+        item {
+            EditButton(stringResource(R.string.wear_subdivision), state.pattern.name(), onSubdivisionClick)
+        }
+        item {
+            EditButton(stringResource(R.string.wear_click_sound), soundsName(state.soundsId), onSoundsClick)
+        }
+        item {
+            SwitchButton(
+                checked = state.isSoundOn && state.hasAudioOutput,
+                onCheckedChange = onSoundChange,
+                enabled = state.hasAudioOutput,
+                modifier = Modifier.fillMaxWidth(),
+                secondaryLabel = if (state.hasAudioOutput) null else noOutputLabel,
+                label = { Text(stringResource(R.string.wear_sound)) },
+            )
+        }
+        item {
+            SwitchButton(
+                checked = state.isVibrationOn,
+                onCheckedChange = onVibrationChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.wear_vibration)) },
+            )
         }
     }
 }

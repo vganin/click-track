@@ -114,6 +114,7 @@ dependencies {
     implementation(libs.androidx.wear.input)
     implementation(libs.androidx.wear.ongoing)
     implementation(libs.androidx.wear.toolingPreview)
+    implementation(libs.jetbrains.compose.resources)
     implementation(libs.jetbrains.compose.uiToolingPreview)
     implementation(libs.metro.runtime)
 

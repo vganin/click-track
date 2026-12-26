@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
@@ -82,12 +83,14 @@ fun EditCueScreen(
     index: Int,
     onNameClick: () -> Unit,
     onValueClick: (CueValue) -> Unit,
+    onSubdivisionClick: () -> Unit,
     onMove: (to: Int) -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
 ) {
     val cue = clickTrack.cues.getOrNull(index) ?: return
-    EditList(title = stringResource(R.string.wear_cue_number, index + 1, clickTrack.cues.size)) {
+    EditList(title = stringResource(R.string.wear_cue_number, index + 1, clickTrack.cues.size), listState) {
         item { EditButton(stringResource(R.string.wear_tempo_title), cue.tempoText(), onClick = { onValueClick(CueValue.TEMPO) }) }
         item {
             EditButton(
@@ -96,6 +99,7 @@ fun EditCueScreen(
                 onClick = { onValueClick(CueValue.TIME_SIGNATURE) },
             )
         }
+        item { EditButton(stringResource(R.string.wear_subdivision), cue.pattern.name(), onSubdivisionClick) }
         item { EditButton(stringResource(R.string.wear_length), cue.duration.text(), onClick = { onValueClick(CueValue.LENGTH) }) }
         item { EditButton(stringResource(R.string.wear_name), cue.name.orEmpty().ifBlank { "–" }, onNameClick) }
         if (index > 0) {
@@ -175,8 +179,11 @@ fun EditValueScreen(cue: Cue, value: CueValue, onChange: (difference: Int) -> Un
 }
 
 @Composable
-private fun EditList(title: String, content: TransformingLazyColumnScope.() -> Unit) {
-    val listState = rememberTransformingLazyColumnState()
+internal fun EditList(
+    title: String,
+    listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
+    content: TransformingLazyColumnScope.() -> Unit,
+) {
     ScreenScaffold(listState) { contentPadding ->
         TransformingLazyColumn(
             state = listState,
@@ -192,7 +199,7 @@ private fun EditList(title: String, content: TransformingLazyColumnScope.() -> U
 }
 
 @Composable
-private fun EditButton(label: String, value: String? = null, onClick: () -> Unit) {
+internal fun EditButton(label: String, value: String? = null, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),

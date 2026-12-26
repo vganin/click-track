@@ -79,8 +79,32 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
                         onClickTracksClick = { navController.navigate(CLICK_TRACKS) },
                         onPolyrhythmClick = { navController.navigate(POLYRHYTHM) },
                         onBeatCountChange = metronome::setBeatCount,
+                        onSubdivisionClick = { navController.navigate(SUBDIVISION) },
+                        onSoundsClick = { navController.navigate(SOUNDS) },
                         onSoundChange = metronome::setSoundOn,
                         onVibrationChange = metronome::setVibrationOn,
+                    )
+                }
+                composable(SUBDIVISION) {
+                    val state = currentState.value ?: return@composable
+                    SubdivisionScreen(
+                        pattern = state.pattern,
+                        timeSignature = state.timeSignature,
+                        onSelect = {
+                            metronome.setPattern(it)
+                            navController.popBackStack()
+                        },
+                    )
+                }
+                composable(SOUNDS) {
+                    val state = currentState.value ?: return@composable
+                    val playing = metronome.playing.collectAsState().value
+                    SoundsScreen(
+                        selectedId = state.soundsId,
+                        isPlaying = playing != null,
+                        canListen = state.isSoundOn && state.hasAudioOutput,
+                        onSelect = metronome::selectSounds,
+                        onListenToggle = { onTogglePlay(playing ?: WearMode.Metronome) },
                     )
                 }
                 composable(POLYRHYTHM) {
@@ -139,6 +163,7 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
                             editor.editCue(id, index) { it.copy(name = name.ifEmpty { null }) }
                         },
                         onValueClick = { navController.navigate("$EDIT_VALUE/${id.value}/$index/${it.name}") },
+                        onSubdivisionClick = { navController.navigate("$EDIT_SUBDIVISION/${id.value}/$index") },
                         onMove = { to ->
                             editor.moveCue(id, index, to)
                             navController.popBackStack()
@@ -149,6 +174,19 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
                         },
                         onDelete = {
                             editor.removeCue(id, index)
+                            navController.popBackStack()
+                        },
+                    )
+                }
+                composable("$EDIT_SUBDIVISION/{$ID}/{$CUE}") { entry ->
+                    val id = entry.clickTrackId ?: return@composable
+                    val index = entry.cueIndex
+                    val cue = clickTrackOrLeave(id)?.cues?.getOrNull(index) ?: return@composable
+                    SubdivisionScreen(
+                        pattern = cue.pattern,
+                        timeSignature = cue.timeSignature,
+                        onSelect = { pattern ->
+                            editor.editCue(id, index) { it.copy(pattern = pattern) }
                             navController.popBackStack()
                         },
                     )
@@ -179,11 +217,14 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
 
 private const val METRONOME = "metronome"
 private const val SETTINGS = "settings"
+private const val SUBDIVISION = "subdivision"
+private const val SOUNDS = "sounds"
 private const val POLYRHYTHM = "polyrhythm"
 private const val CLICK_TRACKS = "clickTracks"
 private const val CLICK_TRACK = "clickTrack"
 private const val EDIT = "edit"
 private const val EDIT_CUE = "editCue"
+private const val EDIT_SUBDIVISION = "editSubdivision"
 private const val EDIT_VALUE = "editValue"
 private const val ID = "id"
 private const val CUE = "cue"
