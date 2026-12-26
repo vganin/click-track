@@ -75,10 +75,11 @@ fun playbackWidgetView(
         setTextViewText(R.id.widget_text, if (isTempoInText) content.track.textWithTempo else content.text)
         setButton(R.id.widget_previous, content.previous, intents)
         setButton(R.id.widget_next, content.next, intents)
-        if (size == PlaybackWidgetSize.MEDIUM) {
+        if (size.layout == R.layout.widget_playback_medium) {
+            val isWide = size == PlaybackWidgetSize.WIDE
             setViewVisibility(R.id.widget_tempo_group, if (isTempoInText) View.GONE else View.VISIBLE)
-            setViewVisibility(R.id.widget_text_group, if (isTempoInText) View.VISIBLE else View.INVISIBLE)
-            setViewPadding(R.id.widget_text_group, 0, 0, 0, 0)
+            setViewVisibility(R.id.widget_text_gap, if (isWide) View.VISIBLE else View.GONE)
+            setViewVisibility(R.id.widget_text_group, if (isWide || isTempoInText) View.VISIBLE else View.INVISIBLE)
         }
     }
     if (size.layout == R.layout.widget_playback_large) {

@@ -143,6 +143,26 @@ class PlaybackWidgetTest : PlatformTest() {
     }
 
     @Test
+    fun `given medium size when the widget gets wider then the title is shown again`() = runBlocking {
+        val content = metronomeWidgetContent(120.bpm, TimeSignature(4, 4), item = null)
+        val view = playbackWidgetView(application, content, PlaybackWidgetSize.MEDIUM, intents = null).apply(application, null)
+
+        playbackWidgetView(application, content, PlaybackWidgetSize.WIDE, intents = null).reapply(application, view)
+
+        assertTrue(view.findViewById<View>(R.id.widget_text_group).isVisible)
+    }
+
+    @Test
+    fun `given click track in medium size when the widget gets wider then the tempo is shown again`() = runBlocking {
+        val content = clickTrackWidgetContent(trackItem)
+        val view = playbackWidgetView(application, content, PlaybackWidgetSize.MEDIUM, intents = null).apply(application, null)
+
+        playbackWidgetView(application, content, PlaybackWidgetSize.WIDE, intents = null).reapply(application, view)
+
+        assertTrue(view.findViewById<View>(R.id.widget_tempo_group).isVisible)
+    }
+
+    @Test
     fun `given playing click track when showing the tall size then its shape and next cue are shown`() = runBlocking {
         val content = clickTrackWidgetContent(trackItem)
 
