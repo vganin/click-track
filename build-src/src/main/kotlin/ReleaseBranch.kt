@@ -38,8 +38,8 @@ class ReleaseBranch(
 
     fun prepare(enteredVersion: String, baseBranch: String, includeFeatures: Boolean): PreparedRelease {
         val main = mainGit.run("rev-parse", "HEAD")
-        val base = if (baseBranch == mainBranch) main else remoteBranch(baseBranch)
-            ?: throw GradleException("There is no $baseBranch branch to base the release on")
+        val base = if (baseBranch == mainBranch) main else remoteBranch(baseBranch) ?: tag(baseBranch)
+            ?: throw GradleException("There is no $baseBranch branch or tag to base the release on")
         val latestBuild = latestBuild(main)
         val storedVersion = if (baseBranch == mainBranch) latestBuild.versionName else build(base)?.versionName.orEmpty()
         val version = ReleaseVersion.parse(enteredVersion.ifEmpty { storedVersion })
@@ -60,8 +60,12 @@ class ReleaseBranch(
         return PreparedRelease(branch, version, buildNumber, releaseGit.run("rev-parse", "HEAD"))
     }
 
-    private fun remoteBranch(name: String): String? =
-        "refs/remotes/origin/$name".takeIf { mainGit.tryRun("rev-parse", "--verify", "--quiet", it).exitCode == 0 }
+    private fun remoteBranch(name: String): String? = existingRef("refs/remotes/origin/$name")
+
+    private fun tag(name: String): String? = existingRef("refs/tags/$name")
+
+    private fun existingRef(ref: String): String? =
+        ref.takeIf { mainGit.tryRun("rev-parse", "--verify", "--quiet", it).exitCode == 0 }
 
     private fun build(ref: String): Build? {
         val versionFile = mainGit.tryRun("show", "$ref:${platform.versionFile}").output
@@ -123,7 +127,7 @@ class ReleaseBranch(
         if (missingHotfixes.isEmpty()) println("$branch already has every hotfix from $mainBranch")
     }
 
-    private fun hotfixes(): List<Hotfix> = gitHub.closedPullRequests(base = mainBranch)
+    private fun hotfixes(): List<Hotfix> = gitHub.closedPullRequests()
         .filter { it["merged_at"] != null }
         .filter { pullRequest ->
             val labels = (pullRequest["labels"] as List<*>).map { (it as Map<*, *>)["name"] as String }

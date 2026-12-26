@@ -15,7 +15,7 @@ internal class GitHubApi(private val repository: String, private val token: Stri
 
     fun releases(): List<Map<*, *>> = pages("releases?")
 
-    fun closedPullRequests(base: String): List<Map<*, *>> = pages("pulls?state=closed&base=${encode(base)}&")
+    fun closedPullRequests(): List<Map<*, *>> = pages("pulls?state=closed&")
 
     fun createRelease(fields: Map<String, Any>) = request("POST", "$apiUrl/repos/$repository/releases", fields) as Map<*, *>
 

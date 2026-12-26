@@ -7,7 +7,7 @@ on:
         required: false
         type: string
       base_branch:
-        description: "Base branch for a new version, e.g. android-release/v2.0.0 for a hotfix"
+        description: "Base branch or tag for a new version, e.g. android-release/v2.0.0 for a hotfix"
         required: true
         default: main
         type: string
