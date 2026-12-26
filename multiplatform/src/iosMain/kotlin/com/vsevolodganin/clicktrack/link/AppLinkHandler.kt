@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.export.InAppExportImpl
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.share.SharedFiles
 import com.vsevolodganin.clicktrack.utils.decompose.resetTo
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -16,11 +17,13 @@ class AppLinkHandler(
     private val appLinks: AppLinks,
     private val navigation: ScreenStackNavigation,
     private val inAppExport: InAppExportImpl,
+    private val sharedFiles: SharedFiles,
 ) {
     suspend fun handleLinks() = appLinks.opened.collect(::handle)
 
     private fun handle(link: AppLink) {
         when (link) {
+            is AppLink.File -> sharedFiles.open(link.url)
             is AppLink.Export -> {
                 navigation.resetTo(ScreenConfiguration.PlayClickTrack(link.id))
                 when {
@@ -31,6 +34,7 @@ class AppLinkHandler(
             }
             is AppLink.Playable -> when (val id = link.id) {
                 is ClickTrackId.Database -> navigation.resetTo(ScreenConfiguration.PlayClickTrack(id))
+                is ClickTrackId.Opened -> navigation.resetTo(ScreenConfiguration.OpenedFile)
                 is ClickTrackId.Builtin -> navigation.resetTo(ScreenConfiguration.Metronome)
                 TwoLayerPolyrhythmId -> navigation.resetTo(ScreenConfiguration.Polyrhythms)
             }

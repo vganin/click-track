@@ -90,7 +90,7 @@ class MainActivity : AppCompatActivity() {
                 onDispose {}
             }
 
-            RootView(rootViewModel, inAppExport, clickTrackImporter.messages)
+            RootView(rootViewModel, inAppExport, clickTrackImporter)
         }
 
         if (savedInstanceState == null) {

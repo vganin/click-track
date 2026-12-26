@@ -31,10 +31,8 @@ import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -56,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,17 +68,13 @@ import clicktrack.multiplatform.generated.resources.click_track_list_add_trainin
 import clicktrack.multiplatform.generated.resources.click_track_list_empty_description
 import clicktrack.multiplatform.generated.resources.click_track_list_empty_generate
 import clicktrack.multiplatform.generated.resources.click_track_list_empty_title
-import clicktrack.multiplatform.generated.resources.click_track_list_item_description
 import clicktrack.multiplatform.generated.resources.click_track_list_screen_title
 import clicktrack.multiplatform.generated.resources.click_track_removed
 import clicktrack.multiplatform.generated.resources.click_tracks_moved
 import clicktrack.multiplatform.generated.resources.click_tracks_removed
-import clicktrack.multiplatform.generated.resources.cue_count
 import clicktrack.multiplatform.generated.resources.delete_click_tracks_confirmation
 import clicktrack.multiplatform.generated.resources.delete_confirmation
 import clicktrack.multiplatform.generated.resources.general_menu
-import clicktrack.multiplatform.generated.resources.general_pause
-import clicktrack.multiplatform.generated.resources.general_play
 import clicktrack.multiplatform.generated.resources.general_undo
 import clicktrack.multiplatform.generated.resources.selection_share
 import com.vsevolodganin.clicktrack.common.collapsed
@@ -97,16 +90,17 @@ import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.ui.piece.ClickTrackPlayButton
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBar
 import com.vsevolodganin.clicktrack.ui.piece.Dock
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
 import com.vsevolodganin.clicktrack.ui.piece.KeepDraggedItemInPlace
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
-import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
 import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
 import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
 import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
+import com.vsevolodganin.clicktrack.ui.piece.description
 import com.vsevolodganin.clicktrack.ui.piece.keepBelowAppMessages
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_2
@@ -114,7 +108,6 @@ import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.compose.SwipeToDelete
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
-import com.vsevolodganin.clicktrack.utils.time.toClockString
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -360,7 +353,7 @@ private fun ClickTrackListItem(
                             .size(48.dp),
                     )
                 } else {
-                    ItemPlayButton(
+                    ClickTrackPlayButton(
                         isPlaying = progress?.isPaused == false,
                         onClick = onTogglePlay,
                         modifier = Modifier.padding(start = 9.dp),
@@ -378,38 +371,6 @@ private fun ClickTrackListItem(
             )
         }
     }
-}
-
-@Composable
-private fun ItemPlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val description = stringResource(if (isPlaying) Res.string.general_pause else Res.string.general_play)
-
-    FilledIconButton(
-        onClick = onClick,
-        modifier = modifier
-            .size(48.dp)
-            .semantics { contentDescription = description },
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = if (isPlaying) colors.primary else colors.controlContainer,
-            contentColor = if (isPlaying) colors.onPrimary else colors.onSurface,
-        ),
-    ) {
-        PlayPauseIcon(isPlaying)
-    }
-}
-
-@Composable
-private fun ClickTrack.description(): String {
-    val tempos = cues.map { (it.bpm + tempoOffset).value }
-    val slowest = tempos.minOrNull() ?: 0
-    val fastest = tempos.maxOrNull() ?: 0
-    return stringResource(
-        Res.string.click_track_list_item_description,
-        durationInTime.toClockString(),
-        if (slowest == fastest) "$slowest" else "$slowest–$fastest",
-        pluralStringResource(Res.plurals.cue_count, cues.size, cues.size),
-    )
 }
 
 @Composable

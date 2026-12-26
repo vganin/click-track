@@ -29,7 +29,7 @@ class ClickTrackSharingTest {
 
         sharing.share(listOf(id))
 
-        assertEquals(SharedFile("AC_DC_ _Live__.json", format.encode(listOf(clickTrack))), sharedFiles.shared.value)
+        assertEquals(SharedFile("AC_DC_ _Live__.clicktrack.json", format.encode(listOf(clickTrack))), sharedFiles.shared.value)
     }
 
     @Test
@@ -38,7 +38,7 @@ class ClickTrackSharingTest {
 
         sharing.share(listOf(id))
 
-        assertEquals("Click Track.json", sharedFiles.shared.value?.name)
+        assertEquals("Click Track.clicktrack.json", sharedFiles.shared.value?.name)
     }
 
     @Test
@@ -48,7 +48,7 @@ class ClickTrackSharingTest {
 
         sharing.share(setOf(ids[2], ids[0]))
 
-        val expected = SharedFile("share_file_name.json", format.encode(listOf(clickTracks[0], clickTracks[2])))
+        val expected = SharedFile("share_file_name.clicktrack.json", format.encode(listOf(clickTracks[0], clickTracks[2])))
         assertEquals(expected, sharedFiles.shared.value)
     }
 

@@ -54,7 +54,7 @@ class MainViewControllerModule {
 
             val appLanguage by languageStore.appLanguage.collectAsState()
             key(appLanguage) {
-                RootView(rootViewModel, inAppExport, clickTrackImporter.messages)
+                RootView(rootViewModel, inAppExport, clickTrackImporter)
             }
         }
     }

@@ -315,7 +315,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onShareClick()
 
         val file = sharedFiles.shared.awaitValue { it != null }!!
-        assertEquals("Track.json", file.name)
+        assertEquals("Track.clicktrack.json", file.name)
         assertEquals(ClickTrackFileFormat().encode(listOf(clickTrack)), file.text)
     }
 }

@@ -19,7 +19,7 @@ class ClickTrackSharing(
         val clickTracks = clickTrackRepository.getAll().first().filter { it.id in ids }.map { it.value }
         if (clickTracks.isEmpty()) return
         val name = clickTracks.singleOrNull()?.name ?: stringResolver.resolve(Res.string.share_file_name)
-        sharedFiles.share(name = "${name.toFileName()}.json", text = fileFormat.encode(clickTracks))
+        sharedFiles.share(name = "${name.toFileName()}.clicktrack.json", text = fileFormat.encode(clickTracks))
     }
 
     private fun String.toFileName(): String {
