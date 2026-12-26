@@ -73,6 +73,7 @@ kotlin {
                 implementation(libs.firebase.bom.let { project.dependencies.platform(it) })
                 implementation(libs.firebase.crashlytics)
                 implementation(libs.googlePlay.review)
+                implementation(libs.googlePlay.services.wearable)
                 implementation(libs.sqldelight.androidDriver)
             }
         }
