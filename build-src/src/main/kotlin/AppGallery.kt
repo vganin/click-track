@@ -40,10 +40,8 @@ class AppGallery(private val clientId: String, clientSecret: String, private val
 
     private fun uploadFile(appId: String, file: File, fileName: String): String {
         val sha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readBytes()))
-        val urlInfo = request(
-            "GET",
-            "upload-url/for-obs?appId=$appId&fileName=${encode(fileName)}&sha256=$sha256&contentLength=${file.length()}&chineseMainlandFlag=1",
-        )["urlInfo"] as Map<*, *>
+        val query = "appId=$appId&fileName=${encode(fileName)}&sha256=$sha256&contentLength=${file.length()}&chineseMainlandFlag=1"
+        val urlInfo = request("GET", "upload-url/for-obs?$query")["urlInfo"] as Map<*, *>
         val upload = HttpRequest.newBuilder(URI(urlInfo["url"] as String)).PUT(HttpRequest.BodyPublishers.ofFile(file.toPath()))
         (urlInfo["headers"] as Map<*, *>?).orEmpty()
             .mapKeys { it.key as String }
