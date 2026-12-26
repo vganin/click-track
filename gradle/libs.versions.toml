@@ -29,6 +29,7 @@ androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-fou
 androidx-wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wearCompose" }
 androidx-wear-compose-navigation = { module = "androidx.wear.compose:compose-navigation", version.ref = "wearCompose" }
 androidx-wear-ambient = "androidx.wear:wear:1.4.0"
+androidx-wear-input = "androidx.wear:wear-input:1.2.0"
 androidx-wear-ongoing = "androidx.wear:wear-ongoing:1.1.1"
 androidx-wear-toolingPreview = "androidx.wear:wear-tooling-preview:1.0.0"
 androidx-workManager = "androidx.work:work-runtime-ktx:2.12.0"

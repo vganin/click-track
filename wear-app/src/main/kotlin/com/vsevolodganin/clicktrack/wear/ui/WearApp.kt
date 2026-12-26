@@ -3,17 +3,33 @@ package com.vsevolodganin.clicktrack.wear.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavBackStackEntry
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.vsevolodganin.clicktrack.edit.CueLengthConverter
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.wear.ClickTrackEditor
+import com.vsevolodganin.clicktrack.wear.CueValue
+import com.vsevolodganin.clicktrack.wear.R
 import com.vsevolodganin.clicktrack.wear.WearMetronome
 import com.vsevolodganin.clicktrack.wear.WearMode
+import com.vsevolodganin.clicktrack.wear.changed
+import com.vsevolodganin.clicktrack.wear.withNextLengthUnit
+import com.vsevolodganin.clicktrack.wear.withNextNoteValue
+import kotlinx.coroutines.launch
 
 @Composable
-fun WearApp(metronome: WearMetronome, isAmbient: Boolean, onTogglePlay: (WearMode) -> Unit) {
+fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boolean, onTogglePlay: (WearMode) -> Unit) {
     val currentState = metronome.state.collectAsState(initial = null)
     val currentClickTracks = metronome.clickTracks.collectAsState(initial = null)
     val currentPolyrhythmState = metronome.polyrhythmState.collectAsState(initial = null)
@@ -25,6 +41,19 @@ fun WearApp(metronome: WearMetronome, isAmbient: Boolean, onTogglePlay: (WearMod
         }
         AppScaffold {
             val navController = rememberSwipeDismissableNavController()
+            val scope = rememberCoroutineScope()
+
+            @Composable
+            fun clickTrackOrLeave(id: ClickTrackId.Database): ClickTrack? {
+                val clickTrack = currentClickTracks.value?.firstOrNull { it.id == id }?.value
+                var wasShown by remember { mutableStateOf(false) }
+                LaunchedEffect(clickTrack == null) {
+                    if (clickTrack == null && wasShown) navController.popBackStack(CLICK_TRACKS, inclusive = false)
+                    if (clickTrack != null) wasShown = true
+                }
+                return clickTrack
+            }
+
             LaunchedEffect(navController) {
                 when (val mode = metronome.playing.value) {
                     null, WearMode.Metronome -> Unit
@@ -69,15 +98,78 @@ fun WearApp(metronome: WearMetronome, isAmbient: Boolean, onTogglePlay: (WearMod
                     ClickTracksScreen(
                         clickTracks = clickTracks,
                         onClick = { navController.navigate(clickTrackRoute(it)) },
+                        onNewClick = { scope.launch { navController.navigate(editRoute(editor.create())) } },
                     )
                 }
                 composable("$CLICK_TRACK/{$ID}") { entry ->
-                    val id = ClickTrackId.Database(entry.arguments?.getString(ID)?.toLongOrNull() ?: return@composable)
+                    val id = entry.clickTrackId ?: return@composable
                     val state = remember(id) { metronome.clickTrackState(id) }.collectAsState(initial = null).value ?: return@composable
                     ClickTrackScreen(
                         state = state,
                         onCueSelect = { metronome.startAtCue(id, it) },
                         onTogglePlay = { onTogglePlay(WearMode.ClickTrack(id)) },
+                        onEditClick = { navController.navigate(editRoute(id)) },
+                    )
+                }
+                composable("$EDIT/{$ID}") { entry ->
+                    val id = entry.clickTrackId ?: return@composable
+                    val clickTrack = clickTrackOrLeave(id) ?: return@composable
+                    EditClickTrackScreen(
+                        clickTrack = clickTrack,
+                        onNameClick = rememberTextInput(stringResource(R.string.wear_name)) { name ->
+                            if (name.isNotEmpty()) editor.edit(id) { it.copy(name = name) }
+                        },
+                        onLoopChange = { isLooped -> editor.edit(id) { it.copy(loop = isLooped) } },
+                        onCueClick = { navController.navigate("$EDIT_CUE/${id.value}/$it") },
+                        onCueAdd = { editor.addCue(id) },
+                        onDelete = {
+                            navController.popBackStack(CLICK_TRACKS, inclusive = false)
+                            editor.remove(id)
+                        },
+                    )
+                }
+                composable("$EDIT_CUE/{$ID}/{$CUE}") { entry ->
+                    val id = entry.clickTrackId ?: return@composable
+                    val index = entry.cueIndex
+                    val clickTrack = clickTrackOrLeave(id) ?: return@composable
+                    EditCueScreen(
+                        clickTrack = clickTrack,
+                        index = index,
+                        onNameClick = rememberTextInput(stringResource(R.string.wear_name)) { name ->
+                            editor.editCue(id, index) { it.copy(name = name.ifEmpty { null }) }
+                        },
+                        onValueClick = { navController.navigate("$EDIT_VALUE/${id.value}/$index/${it.name}") },
+                        onMove = { to ->
+                            editor.moveCue(id, index, to)
+                            navController.popBackStack()
+                        },
+                        onDuplicate = {
+                            editor.duplicateCue(id, index)
+                            navController.popBackStack()
+                        },
+                        onDelete = {
+                            editor.removeCue(id, index)
+                            navController.popBackStack()
+                        },
+                    )
+                }
+                composable("$EDIT_VALUE/{$ID}/{$CUE}/{$VALUE}") { entry ->
+                    val id = entry.clickTrackId ?: return@composable
+                    val index = entry.cueIndex
+                    val value = CueValue.valueOf(entry.arguments?.getString(VALUE) ?: return@composable)
+                    val cue = clickTrackOrLeave(id)?.cues?.getOrNull(index) ?: return@composable
+                    val lengthConverter = remember { CueLengthConverter() }
+                    EditValueScreen(
+                        cue = cue,
+                        value = value,
+                        onChange = { difference -> editor.editCue(id, index) { it.changed(value, difference) } },
+                        onModeClick = {
+                            when (value) {
+                                CueValue.TEMPO -> editor.tapTempo(id, index)
+                                CueValue.TIME_SIGNATURE -> editor.editCue(id, index, Cue::withNextNoteValue)
+                                CueValue.LENGTH -> editor.editCue(id, index) { it.withNextLengthUnit(lengthConverter) }
+                            }
+                        },
                     )
                 }
             }
@@ -90,6 +182,19 @@ private const val SETTINGS = "settings"
 private const val POLYRHYTHM = "polyrhythm"
 private const val CLICK_TRACKS = "clickTracks"
 private const val CLICK_TRACK = "clickTrack"
+private const val EDIT = "edit"
+private const val EDIT_CUE = "editCue"
+private const val EDIT_VALUE = "editValue"
 private const val ID = "id"
+private const val CUE = "cue"
+private const val VALUE = "value"
+
+private val NavBackStackEntry.clickTrackId: ClickTrackId.Database?
+    get() = arguments?.getString(ID)?.toLongOrNull()?.let(ClickTrackId::Database)
+
+private val NavBackStackEntry.cueIndex: Int
+    get() = arguments?.getString(CUE)?.toIntOrNull() ?: -1
 
 private fun clickTrackRoute(id: ClickTrackId.Database) = "$CLICK_TRACK/${id.value}"
+
+private fun editRoute(id: ClickTrackId.Database) = "$EDIT/${id.value}"

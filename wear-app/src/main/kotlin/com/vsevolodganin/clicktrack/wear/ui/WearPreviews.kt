@@ -22,10 +22,12 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.wear.CueValue
 import com.vsevolodganin.clicktrack.wear.WearClickTrackState
 import com.vsevolodganin.clicktrack.wear.WearMetronomeState
 import com.vsevolodganin.clicktrack.wear.WearPolyrhythmState
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -72,12 +74,13 @@ fun ClickTracksScreenPreview() = PreviewBox {
             previewClickTrack.copy(name = "A song with a name that takes more than one line", cues = previewClickTrack.cues.take(1)),
         ).mapIndexed { index, clickTrack -> ClickTrackWithDatabaseId(ClickTrackId.Database(index.toLong()), clickTrack) },
         onClick = {},
+        onNewClick = {},
     )
 }
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-fun EmptyClickTracksScreenPreview() = PreviewBox { ClickTracksScreen(clickTracks = emptyList(), onClick = {}) }
+fun EmptyClickTracksScreenPreview() = PreviewBox { ClickTracksScreen(clickTracks = emptyList(), onClick = {}, onNewClick = {}) }
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -107,6 +110,60 @@ private fun ClickTrackPreview(clickTrack: ClickTrack, position: Duration? = null
         ),
         onCueSelect = {},
         onTogglePlay = {},
+        onEditClick = {},
+    )
+}
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditClickTrackScreenPreview() = PreviewBox {
+    EditClickTrackScreen(
+        clickTrack = previewClickTrack,
+        onNameClick = {},
+        onLoopChange = {},
+        onCueClick = {},
+        onCueAdd = {},
+        onDelete = {},
+    )
+}
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditCueScreenPreview() = PreviewBox {
+    EditCueScreen(
+        clickTrack = previewClickTrack,
+        index = 1,
+        onNameClick = {},
+        onValueClick = {},
+        onMove = {},
+        onDuplicate = {},
+        onDelete = {},
+    )
+}
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditTempoScreenPreview() = EditValuePreview(CueValue.TEMPO)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditTimeSignatureScreenPreview() = EditValuePreview(CueValue.TIME_SIGNATURE)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditLengthScreenPreview() = EditValuePreview(CueValue.LENGTH)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun EditTimeScreenPreview() = EditValuePreview(CueValue.LENGTH, CueDuration.Time(10.hours))
+
+@Composable
+private fun EditValuePreview(value: CueValue, duration: CueDuration = CueDuration.Measures(128)) = PreviewBox {
+    EditValueScreen(
+        cue = previewClickTrack.cues[2].copy(duration = duration),
+        value = value,
+        onChange = {},
+        onModeClick = {},
     )
 }
 

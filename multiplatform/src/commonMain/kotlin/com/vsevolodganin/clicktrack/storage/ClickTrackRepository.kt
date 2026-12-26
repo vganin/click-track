@@ -90,10 +90,13 @@ class ClickTrackRepository(
         }.let(ClickTrackId::Database)
     }
 
-    fun update(id: ClickTrackId.Database, clickTrack: ClickTrack) {
+    fun update(id: ClickTrackId.Database, clickTrack: ClickTrack) = edit(id) { clickTrack }
+
+    fun edit(id: ClickTrackId.Database, transform: (ClickTrack) -> ClickTrack) {
         database.sqlClickTrackQueries.run {
             transaction {
                 val row = getById(id.value).executeAsOneOrNull() ?: return@transaction
+                val clickTrack = transform(row.serializedValue.deserializeToClickTrack())
                 val serializedValue = clickTrack.serializeToString()
                 if (row.serializedValue == serializedValue) return@transaction
                 update(
