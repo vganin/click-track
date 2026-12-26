@@ -1,9 +1,9 @@
 name: Lint
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'android-release/**', 'ios-release/**' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'android-release/**', 'ios-release/**' ]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}

@@ -160,54 +160,38 @@ tasks.register("checkIos") {
     )
 }
 
-tasks.register("incrementAndroidAppVersion") {
-    val newVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
+fun registerPrepareRelease(taskName: String, platform: ReleasePlatform) = tasks.register(taskName) {
+    val versionLine = providers.gradleProperty("versionLine")
+    val includeFeatures = providers.gradleProperty("includeFeatures").map(String::toBoolean)
+    val mainBranch = providers.environmentVariable("GITHUB_REF_NAME")
+    val repository = providers.environmentVariable("GITHUB_REPOSITORY")
+    val token = providers.environmentVariable("GITHUB_TOKEN")
+    val outputFile = providers.environmentVariable("GITHUB_OUTPUT").map(::File)
+    val gitDir = rootDir
+    val releaseDir = file("release")
     doLast {
-        val versionCodePropertyName = "clicktrack.android.versionCode"
-        val versionNamePropertyName = "clicktrack.android.versionName"
-        val gradlePropertiesFile = rootProject.file("gradle.properties")
-        val currentGradleProperties = gradlePropertiesFile.readText()
-        var updatedGradleProperties = currentGradleProperties.replace("$versionCodePropertyName=(\\d+)".toRegex()) { matchResult ->
-            val currentVersionCode = matchResult.groupValues[1].toInt()
-            val nextVersionCode = currentVersionCode + 1
-            "$versionCodePropertyName=$nextVersionCode"
-        }
-        if (newVersionName != null) {
-            if (!newVersionName.matches("\\S+".toRegex())) {
-                throw GradleException("Invalid Android app version name: '$newVersionName'")
-            }
-            updatedGradleProperties = updatedGradleProperties.replace("(?m)^$versionNamePropertyName=.*$".toRegex()) {
-                "$versionNamePropertyName=$newVersionName"
-            }
-        }
-        gradlePropertiesFile.writeText(updatedGradleProperties)
+        val release = ReleaseBranch(platform, mainBranch.get(), repository.get(), token.get(), gitDir, releaseDir)
+            .prepare(versionLine.get().trim(), includeFeatures.get())
+        println("Prepared ${platform.displayName} ${release.version} (${release.buildNumber}) on ${release.branch}")
+        outputFile.get().appendText(
+            """
+            branch=${release.branch}
+            version=${release.version}
+            build_number=${release.buildNumber}
+            commit=${release.commit}
+
+            """.trimIndent(),
+        )
     }
 }
 
-tasks.register("incrementIosAppVersion") {
-    val newVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
-    doLast {
-        val projectFile = rootProject.file("ios-app/ClickTrack.xcodeproj/project.pbxproj")
-        val buildNumberRegex = "CURRENT_PROJECT_VERSION = (\\d+);".toRegex()
-        val currentProject = projectFile.readText()
-        val currentBuildNumbers = buildNumberRegex.findAll(currentProject).map { it.groupValues[1].toInt() }.toSet()
-        val currentBuildNumber = currentBuildNumbers.singleOrNull()
-            ?: throw GradleException("Expected a single iOS app build number, found $currentBuildNumbers")
-        val nextBuildNumber = currentBuildNumber + 1
-        var updatedProject = currentProject.replace(buildNumberRegex, "CURRENT_PROJECT_VERSION = $nextBuildNumber;")
-        if (newVersionName != null) {
-            if (!newVersionName.matches("\\d+(\\.\\d+){0,2}".toRegex())) {
-                throw GradleException("Invalid iOS app marketing version: '$newVersionName'")
-            }
-            updatedProject = updatedProject.replace("MARKETING_VERSION = [^;]+;".toRegex(), "MARKETING_VERSION = $newVersionName;")
-        }
-        projectFile.writeText(updatedProject)
-    }
-}
+registerPrepareRelease("prepareAndroidRelease", ReleasePlatform.ANDROID)
+registerPrepareRelease("prepareIosRelease", ReleasePlatform.IOS)
 
 tasks.register("updateAndroidReleaseDraft") {
-    val versionCode = providers.gradleProperty("clicktrack.android.versionCode").map(String::toInt)
-    val versionName = providers.gradleProperty("clicktrack.android.versionName")
+    val version = providers.gradleProperty("releaseVersion")
+    val buildNumber = providers.gradleProperty("releaseBuildNumber").map(String::toInt)
+    val commit = providers.gradleProperty("releaseCommit")
     val apkFile = layout.buildDirectory.file("release/click-track.apk")
     val serviceAccountJson = providers.environmentVariable("PLAY_SERVICE_ACCOUNT_JSON")
     val repository = providers.environmentVariable("GITHUB_REPOSITORY")
@@ -215,21 +199,19 @@ tasks.register("updateAndroidReleaseDraft") {
     val gitDir = rootDir
     doLast {
         val apk = apkFile.get().asFile
-        PlayGeneratedApks.downloadUniversalApk(serviceAccountJson.get(), ReleaseDraft.ANDROID_PACKAGE_NAME, versionCode.get(), apk)
-        ReleaseDraft.update(ReleasePlatform.ANDROID, versionName.get(), apk, repository.get(), token.get(), gitDir)
+        PlayGeneratedApks.downloadUniversalApk(serviceAccountJson.get(), ReleaseDraft.ANDROID_PACKAGE_NAME, buildNumber.get(), apk)
+        ReleaseDraft.update(ReleasePlatform.ANDROID, version.get(), commit.get(), apk, repository.get(), token.get(), gitDir)
     }
 }
 
 tasks.register("updateIosReleaseDraft") {
+    val version = providers.gradleProperty("releaseVersion")
+    val commit = providers.gradleProperty("releaseCommit")
     val ipaFile = providers.gradleProperty("releaseAsset").map(::file)
-    val projectFile = file("ios-app/ClickTrack.xcodeproj/project.pbxproj")
     val repository = providers.environmentVariable("GITHUB_REPOSITORY")
     val token = providers.environmentVariable("GITHUB_TOKEN")
     val gitDir = rootDir
     doLast {
-        val marketingVersions = "MARKETING_VERSION = ([^;]+);".toRegex().findAll(projectFile.readText()).map { it.groupValues[1] }.toSet()
-        val marketingVersion = marketingVersions.singleOrNull()
-            ?: throw GradleException("Expected a single iOS app marketing version, found $marketingVersions")
-        ReleaseDraft.update(ReleasePlatform.IOS, marketingVersion, ipaFile.get(), repository.get(), token.get(), gitDir)
+        ReleaseDraft.update(ReleasePlatform.IOS, version.get(), commit.get(), ipaFile.get(), repository.get(), token.get(), gitDir)
     }
 }

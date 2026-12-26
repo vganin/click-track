@@ -2,10 +2,15 @@ name: iOS Deploy
 on:
   workflow_dispatch:
     inputs:
-      version_name:
-        description: "Marketing version, e.g. 1.5.0. Leave empty to keep MARKETING_VERSION from ios-app/ClickTrack.xcodeproj."
-        required: false
+      version:
+        description: "Version to deploy, two numbers, e.g. 2.0. The third number is set automatically."
+        required: true
         type: string
+      include_features:
+        description: "Include new features from main"
+        required: false
+        default: false
+        type: boolean
 concurrency:
   group: "deploy"
   cancel-in-progress: false
@@ -15,13 +20,19 @@ jobs:
     runs-on: xcode-27
     permissions:
       contents: write
+      pull-requests: read
     steps:
+      - name: Check that the deploy runs from the default branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          echo "::error::Run the deploy from ${{ github.event.repository.default_branch }}. It picks the release branch by the version."
+          exit 1
       - name: Check that the deploy key is set
         env:
           VERSION_UPDATER_DEPLOY_KEY: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
         run: |
           if [ -z "$VERSION_UPDATER_DEPLOY_KEY" ]; then
-            echo "::error::The VERSION_UPDATER_DEPLOY_KEY secret is not set, so the version bump could not be pushed"
+            echo "::error::The VERSION_UPDATER_DEPLOY_KEY secret is not set, so the release branch could not be pushed"
             exit 1
           fi
       - name: Checkout
@@ -30,7 +41,7 @@ jobs:
           fetch-depth: 0
           ssh-key: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
       - name: Check that the deploy key has write access
-        run: git push --dry-run origin HEAD
+        run: git push --dry-run origin HEAD:refs/heads/deploy-key-check
       - name: Setup JDK 21
         uses: actions/setup-java@v6
         with:
@@ -53,17 +64,16 @@ jobs:
           path: ~/Library/Caches/org.swift.swiftpm
           key: swiftpm-${{ runner.os }}-${{ hashFiles('.swiftpm-locks/default/swiftImport/Package.resolved', 'ios-app/ClickTrack.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: swiftpm-${{ runner.os }}-
-      - name: Bump iOS app build number and set marketing version
+      - name: Prepare release branch
+        id: release
         env:
-          VERSION_NAME: ${{ inputs.version_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          INCLUDE_FEATURES: ${{ inputs.include_features }}
         run: |
-          ./gradlew :incrementIosAppVersion -PversionName="$VERSION_NAME"
-          build_number=$(grep -m 1 -oE "CURRENT_PROJECT_VERSION = [0-9]+" ios-app/ClickTrack.xcodeproj/project.pbxproj | grep -oE "[0-9]+$")
-          marketing_version=$(grep -m 1 -oE "MARKETING_VERSION = [^;]+" ios-app/ClickTrack.xcodeproj/project.pbxproj | cut -d' ' -f3)
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add ios-app/ClickTrack.xcodeproj/project.pbxproj
-          git commit -m "Bump iOS app version to $marketing_version ($build_number)"
+          ./gradlew :prepareIosRelease -PversionLine="$VERSION" -PincludeFeatures="$INCLUDE_FEATURES"
       - name: Install signing certificate and provisioning profiles
         env:
           CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
@@ -101,6 +111,7 @@ jobs:
           install_profile app_store "$PROVISIONING_PROFILE_BASE64" PROVISIONING_PROFILE_UUID
           install_profile playback_activity "$PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_BASE64" PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID
       - name: Archive iOS app
+        working-directory: release
         run: >
           xcodebuild
           -project ios-app/ClickTrack.xcodeproj
@@ -124,7 +135,7 @@ jobs:
           export_options_path="$RUNNER_TEMP/ExportOptions.plist"
 
           printf '%s' "$API_KEY_P8" > "$api_key_path"
-          cp ios-app/ExportOptions.plist "$export_options_path"
+          cp release/ios-app/ExportOptions.plist "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack string $PROVISIONING_PROFILE_UUID" "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack.liveactivity string $PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID" "$export_options_path"
@@ -149,15 +160,25 @@ jobs:
           codesign --remove-signature "$app_copy"
           find "$app_copy" -type d -name _CodeSignature -prune -exec rm -rf {} +
           (cd "$ipa_dir" && zip -qry ClickTrack.ipa Payload)
-      - name: Push iOS app version bump
+      - name: Push release branch
+        env:
+          BRANCH: ${{ steps.release.outputs.branch }}
         run: |
-          git reset --hard HEAD
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin HEAD
+          git -C release reset --hard HEAD
+          if git fetch origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"; then
+            git -C release merge --no-edit "refs/remotes/origin/$BRANCH"
+          fi
+          git push origin "refs/heads/$BRANCH"
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./gradlew :updateIosReleaseDraft -PreleaseAsset="$RUNNER_TEMP/ipa/ClickTrack.ipa"
+          VERSION: ${{ steps.release.outputs.version }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: >
+          ./gradlew :updateIosReleaseDraft
+          -PreleaseVersion="$VERSION"
+          -PreleaseCommit="$COMMIT"
+          -PreleaseAsset="$RUNNER_TEMP/ipa/ClickTrack.ipa"
       - name: Clean up signing
         if: always()
         run: |
