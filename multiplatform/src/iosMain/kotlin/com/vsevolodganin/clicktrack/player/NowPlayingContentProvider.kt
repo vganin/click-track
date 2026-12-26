@@ -10,10 +10,12 @@ import clicktrack.multiplatform.generated.resources.player_service_notification_
 import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.model.fitted
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.utils.MultiplatformRes
@@ -36,7 +38,12 @@ class NowPlayingContentProvider(
     private val playableContentProvider: PlayableContentProvider,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun content(id: PlayableId, isPaused: Boolean, progress: Flow<PlayProgress?>): Flow<NowPlayingContent?> = when (id) {
+    fun content(
+        id: PlayableId,
+        isPaused: Boolean,
+        progress: Flow<PlayProgress?>,
+        section: CueSection? = null,
+    ): Flow<NowPlayingContent?> = when (id) {
         is ClickTrackId.Builtin.ClickSoundsTest -> flowOf(null)
         ClickTrackId.Builtin.Metronome ->
             playableContentProvider.clickTrackFlow(ClickTrackId.Builtin.Metronome)
@@ -47,7 +54,14 @@ class NowPlayingContentProvider(
                 .filterNotNull()
                 .flatMapLatest { clickTrack ->
                     combine(progress, clickTrack.currentCueIndex(progress)) { currentProgress, cueIndex ->
-                        clickTrackContent(id, clickTrack, cueIndex, currentProgress?.realPosition ?: Duration.ZERO, isPaused)
+                        clickTrackContent(
+                            id = id,
+                            clickTrack = clickTrack,
+                            cueIndex = cueIndex,
+                            position = currentProgress?.realPosition ?: Duration.ZERO,
+                            isPaused = isPaused,
+                            section = clickTrack.fitted(section),
+                        )
                     }
                 }
         TwoLayerPolyrhythmId ->
@@ -61,9 +75,10 @@ class NowPlayingContentProvider(
         cueIndex: Int,
         position: Duration,
         isPaused: Boolean,
+        section: CueSection?,
     ): NowPlayingContent? {
         val cue = clickTrack.cues.getOrNull(cueIndex) ?: return null
-        val nextCueIndex = clickTrack.nextCueIndex(cueIndex)
+        val nextCueIndex = clickTrack.nextCueIndex(cueIndex, section)
         val cueDuration = cue.durationAsTimeWithBpmOffset(clickTrack.tempoOffset)
         return NowPlayingContent(
             id = id,

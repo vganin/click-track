@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.common.ClickTrackRemover
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
@@ -49,8 +50,8 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
 
-    private fun playing(isPaused: Boolean = false, position: Duration = 1.seconds, seekCount: Int = 0) {
-        player.playbackState.value = PlaybackState(id, PlayProgress(position, isPaused = isPaused), seekCount)
+    private fun playing(isPaused: Boolean = false, position: Duration = 1.seconds, seekCount: Int = 0, section: CueSection? = null) {
+        player.playbackState.value = PlaybackState(id, PlayProgress(position, isPaused = isPaused), seekCount, section = section)
     }
 
     private suspend fun playingViewModel() = viewModel().also { it.state.awaitValue { state -> state?.isSounding == true } }
@@ -300,5 +301,104 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         val recreated = viewModel(componentContext.recreate())
 
         assertEquals(clickTrack, recreated.state.value?.clickTrack?.value)
+    }
+
+    @Test
+    fun `given stopped click track when choosing section then playback starts with it`() = runTest {
+        val viewModel = readyViewModel()
+        viewModel.onSectionChange(CueSection(1, 2))
+        viewModel.state.awaitValue { it?.section == CueSection(1, 2) }
+
+        viewModel.onTogglePlay()
+
+        assertEquals(listOf<Call>(Call.Start(id, null, null, CueSection(1, 2))), player.calls)
+    }
+
+    @Test
+    fun `given playing click track when choosing section then player is told and the choice is shown at once`() = runTest {
+        playing()
+        val viewModel = playingViewModel()
+
+        viewModel.onSectionChange(CueSection(1, 1))
+
+        viewModel.state.awaitValue { it?.section == CueSection(1, 1) }
+        assertEquals(listOf<Call>(Call.ChangeSection(CueSection(1, 1))), player.calls)
+    }
+
+    @Test
+    fun `given section change when player reports the old one then the choice stays`() = runTest {
+        playing()
+        val viewModel = playingViewModel()
+        viewModel.onSectionChange(CueSection(1, 1))
+
+        playing(position = 2.seconds)
+
+        viewModel.state.awaitValue { (it?.playProgress?.realPosition ?: Duration.ZERO) >= 2.seconds }
+        assertEquals(CueSection(1, 1), viewModel.state.value?.section)
+    }
+
+    @Test
+    fun `given player repeating a section when creating view model then it is shown`() = runTest {
+        playing(section = CueSection(0, 1))
+
+        val viewModel = viewModel()
+
+        viewModel.state.awaitValue { it?.section == CueSection(0, 1) }
+    }
+
+    @Test
+    fun `given section when playback stops then section stays`() = runTest {
+        playing(section = CueSection(0, 1))
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it?.section == CueSection(0, 1) }
+
+        player.playbackState.value = null
+
+        viewModel.state.awaitValue { it != null && it.playProgress == null }
+        assertEquals(CueSection(0, 1), viewModel.state.value?.section)
+    }
+
+    @Test
+    fun `given section when seeking outside it then position stays inside`() = runTest {
+        val viewModel = readyViewModel()
+        viewModel.onSectionChange(CueSection(1, 1))
+        viewModel.state.awaitValue { it?.section != null }
+
+        viewModel.onSeek(5.seconds)
+
+        viewModel.state.awaitValue { it?.playProgress?.realPosition == 10.seconds }
+    }
+
+    @Test
+    fun `given sought position outside the section when choosing it then the position is dropped`() = runTest {
+        val viewModel = readyViewModel()
+        viewModel.onSeek(5.seconds)
+        viewModel.state.awaitValue { it?.playProgress != null }
+
+        viewModel.onSectionChange(CueSection(1, 1))
+
+        val state = viewModel.state.awaitValue { it?.section != null && it.playProgress == null }!!
+        assertEquals(10.seconds, state.idlePosition)
+    }
+
+    @Test
+    fun `given last cue of the section when going to next cue then the section starts over`() = runTest {
+        playing(isPaused = true, position = 24.seconds, section = CueSection(1, 2))
+        val viewModel = pausedViewModel()
+
+        viewModel.onNextCue()
+
+        viewModel.state.awaitValue { it?.playProgress?.realPosition == 10.seconds }
+    }
+
+    @Test
+    fun `given section when recreating view model then it is restored`() = runTest {
+        val viewModel = readyViewModel()
+        viewModel.onSectionChange(CueSection(1, 1))
+        viewModel.state.awaitValue { it?.section != null }
+
+        val recreated = viewModel(componentContext.recreate())
+
+        assertEquals(CueSection(1, 1), recreated.state.value?.section)
     }
 }

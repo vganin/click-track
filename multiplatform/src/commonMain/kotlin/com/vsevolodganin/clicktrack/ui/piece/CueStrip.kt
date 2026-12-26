@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
@@ -36,6 +37,7 @@ fun CueStrip(
     selectedCueIndex: Int? = null,
     isPlayheadVisible: Boolean = false,
     filledFraction: Float? = null,
+    section: CueSection? = null,
 ) {
     val segments = remember(clickTrack) { clickTrack.cueStripSegments() }
     val position = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition) }
@@ -68,9 +70,11 @@ fun CueStrip(
             val shape = Path().apply { addRoundRect(RoundRect(left, 0f, left + width, size.height, radius)) }
 
             clipPath(shape) {
-                drawRect(color = trackColor, topLeft = Offset(left, 0f), size = Size(width, size.height))
+                val alpha = if (section == null || index in section.indices) 1f else OUTSIDE_SECTION_ALPHA
+                drawRect(color = trackColor, topLeft = Offset(left, 0f), size = Size(width, size.height), alpha = alpha)
                 drawRect(
                     color = if (index == selectedCueIndex) activeFillColor else idleFillColor,
+                    alpha = alpha,
                     topLeft = Offset(left, fillTop),
                     size = fillSize,
                 )
@@ -135,6 +139,7 @@ internal fun tempoFillLevel(tempo: Int, slowest: Int, fastest: Int): Float {
 }
 
 private const val MIN_TEMPO_SPAN = 30
+private const val OUTSIDE_SECTION_ALPHA = 0.3f
 private const val MIDDLE_FILL_LEVEL = 0.7f
 private const val FILL_LEVEL_SPAN = 0.6f
 private val SEGMENT_GAP = 2.dp

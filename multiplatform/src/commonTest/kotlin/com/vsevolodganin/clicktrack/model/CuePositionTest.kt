@@ -73,4 +73,23 @@ class CuePositionTest {
 
         assertEquals(listOf(null, 0), next)
     }
+
+    @Test
+    fun `given section when going to next cue then it stays inside the section`() {
+        val clickTrack = clickTrack(4, 4, 4)
+        val section = CueSection(0, 1)
+
+        val next = listOf(0, 1).map { clickTrack.nextCueIndex(it, section) }
+
+        assertEquals(listOf<Int?>(1, 0), next)
+    }
+
+    @Test
+    fun `given start of section when going to previous cue then it stays there`() {
+        val position = CuePosition(index = 1, start = 10.seconds, elapsed = 0.seconds, duration = 10.seconds)
+
+        val previous = position.previousCueIndex(CueSection(1, 2))
+
+        assertEquals(1, previous)
+    }
 }

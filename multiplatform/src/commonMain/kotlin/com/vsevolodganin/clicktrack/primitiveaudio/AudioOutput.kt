@@ -7,7 +7,7 @@ import kotlin.time.Duration.Companion.nanoseconds
 
 internal class AudioOutput(private val sink: AudioSink, private val logger: Logger) {
     private var stream: PlaybackStream? = null
-    private var iterationDuration = Duration.ZERO
+    private var iteration = Duration.ZERO..<Duration.ZERO
     private var unwrittenSamples = FloatArray(0)
     private var framesWritten = 0
     private var endFrame: Int? = null
@@ -24,9 +24,9 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
 
     val isEnded: Boolean get() = endFrame?.let { framesUntil(it) <= -sink.outputLatencyFrames } == true
 
-    fun load(stream: PlaybackStream, iterationDuration: Duration) {
+    fun load(stream: PlaybackStream, iteration: OpenEndRange<Duration>) {
         this.stream = stream
-        this.iterationDuration = iterationDuration
+        this.iteration = iteration
         fill(maxFrames = sink.firstFillFrames)
     }
 
@@ -63,8 +63,10 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
         positionReadFrame = sink.headFrame + swapDelayFrames
         val framesAhead = (endFrame ?: (framesWritten + unwrittenSamples.size)) - positionReadFrame
         val heard = position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
-        val remainder = (heard.inWholeNanoseconds % iterationDuration.inWholeNanoseconds)
-        return if (heard.isNegative()) iterationDuration + remainder.nanoseconds else heard
+        if (heard >= iteration.start) return heard
+        val iterationDuration = iteration.endExclusive - iteration.start
+        val remainder = (heard - iteration.start).inWholeNanoseconds % iterationDuration.inWholeNanoseconds
+        return iteration.endExclusive + remainder.nanoseconds
     }
 
     fun clickAtSwap(delayFrames: Int): SharedClick? {
@@ -103,7 +105,7 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
             val framesLeft = framesUntil(iterationStarts.firstOrNull() ?: return)
             if (framesLeft > 0) return
             iterationStarts.removeFirst()
-            reportProgress(convertFramesNumberToDuration(-framesLeft, SAMPLE_RATE))
+            reportProgress(iteration.start + convertFramesNumberToDuration(-framesLeft, SAMPLE_RATE))
         }
     }
 

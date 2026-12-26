@@ -26,8 +26,12 @@ class PlayThroughRestartsTest {
     private val plays = mutableListOf<Play>()
     private val beats = List(10) { PlayerEvent(1.seconds, ClickSoundType.WEAK) }
 
-    private fun TestScope.launchPlayback(startingAt: Duration = Duration.ZERO, isEndless: Boolean = true) = backgroundScope.launch {
-        playThroughRestarts(startingAt, 10.seconds, beats.asSequence(), restarts, testTimeSource) { position, events ->
+    private fun TestScope.launchPlayback(
+        startingAt: Duration = Duration.ZERO,
+        isEndless: Boolean = true,
+        iteration: OpenEndRange<Duration> = Duration.ZERO..<10.seconds,
+    ) = backgroundScope.launch {
+        playThroughRestarts(startingAt, iteration, beats.asSequence(), restarts, testTimeSource) { position, events ->
             plays += Play(position, events.filter { it.duration > Duration.ZERO }.toList())
             if (isEndless) awaitCancellation()
         }
@@ -78,5 +82,16 @@ class PlayThroughRestartsTest {
         assertTrue(playback.isCompleted)
         assertFalse(playback.isCancelled)
         assertEquals(1, plays.size)
+    }
+
+    @Test
+    fun `given section near its end when the engine stops in the next iteration then the place wraps to its start`() = runTest {
+        launchPlayback(startingAt = 19.seconds, iteration = 10.seconds..<20.seconds)
+        advanceTimeBy(3.seconds)
+
+        restarts.send(Unit)
+        runCurrent()
+
+        assertEquals(12.seconds, plays.last().startingAt)
     }
 }

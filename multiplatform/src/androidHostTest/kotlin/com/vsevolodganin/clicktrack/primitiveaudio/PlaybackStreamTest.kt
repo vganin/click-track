@@ -92,11 +92,22 @@ class PlaybackStreamTest {
         assertEquals(listOf(12..15), block.clicks)
     }
 
+    @Test
+    fun `given looped section when rendering past its end then position returns to its start`() {
+        val stream = stream(beats.loop(true), startingAt = 10.seconds, iteration = 10.seconds..<12.seconds)
+
+        val block = stream.render(23)!!
+
+        assertEquals(listOf(20), block.iterationStarts)
+        assertEquals(10300.milliseconds, stream.position)
+    }
+
     private fun stream(
         events: Sequence<PlayerEvent>,
         startingAt: Duration = Duration.ZERO,
         skippedClickStart: IntRange = IntRange.EMPTY,
-    ) = PlaybackStream(events, sounds, renderer, SAMPLE_RATE, startingAt, 2.seconds, skippedClickStart)
+        iteration: OpenEndRange<Duration> = Duration.ZERO..<2.seconds,
+    ) = PlaybackStream(events, sounds, renderer, SAMPLE_RATE, startingAt, iteration, skippedClickStart)
 
     private companion object {
         const val SAMPLE_RATE = 10

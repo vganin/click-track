@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.play
 
 import com.vsevolodganin.clicktrack.export.InAppExport
+import com.vsevolodganin.clicktrack.model.CueSection
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
 
@@ -21,6 +22,8 @@ interface PlayClickTrackViewModel {
     fun onNextCue()
 
     fun onToggleLoop()
+
+    fun onSectionChange(section: CueSection?)
 
     fun onEditClick()
 

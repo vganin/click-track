@@ -31,11 +31,11 @@ actual class PrimitiveAudioPlayer(
 
     actual suspend fun play(
         startingAt: Duration,
-        singleIterationDuration: Duration,
+        iteration: OpenEndRange<Duration>,
         playerEvents: Sequence<PlayerEvent>,
         reportProgress: (Duration) -> Unit,
         soundSourceProvider: SoundSourceProvider,
-    ) = switcher.play(startingAt, singleIterationDuration, playerEvents, reportProgress, soundSourceProvider)
+    ) = switcher.play(startingAt, iteration, playerEvents, reportProgress, soundSourceProvider)
 
     actual fun playingPosition(): Duration? = switcher.playingPosition()
 

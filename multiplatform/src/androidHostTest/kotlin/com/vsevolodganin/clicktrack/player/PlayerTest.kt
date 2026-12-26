@@ -8,10 +8,12 @@ import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
@@ -53,7 +55,7 @@ import org.junit.Test
 class PlayerTest : PlatformTest() {
     private class PlayCall(
         val startingAt: Duration,
-        val singleIterationDuration: Duration,
+        val iteration: OpenEndRange<Duration>,
         val events: Sequence<PlayerEvent>,
         val soundSourceProvider: SoundSourceProvider,
     )
@@ -67,9 +69,10 @@ class PlayerTest : PlatformTest() {
     private val endedCallCount = MutableStateFlow(0)
     private var suspendPlayback = false
     private var reportsStart = true
+    private var lastReportProgress: (Duration) -> Unit = {}
     private val input = MutableStateFlow<Player.Input?>(null)
     private val startingAtSlot = slot<Duration>()
-    private val iterationSlot = slot<Duration>()
+    private val iterationSlot = slot<OpenEndRange<Duration>>()
     private val audioPlayer = mockk<PrimitiveAudioPlayer> {
         registerInstanceFactory<(Duration) -> Unit> { {} }
         every { playingPosition() } answers { playingPosition.value }
@@ -77,10 +80,11 @@ class PlayerTest : PlatformTest() {
         every { stop() } just Runs
         coEvery { play(capture(startingAtSlot), capture(iterationSlot), any(), any(), any()) } coAnswers {
             val reportProgress = arg<(Duration) -> Unit>(3)
+            lastReportProgress = reportProgress
             if (reportsStart) reportProgress(startingAtSlot.captured)
             calls.value += PlayCall(
                 startingAt = startingAtSlot.captured,
-                singleIterationDuration = iterationSlot.captured,
+                iteration = iterationSlot.captured,
                 events = arg(2),
                 soundSourceProvider = arg(4),
             )
@@ -111,6 +115,7 @@ class PlayerTest : PlatformTest() {
         cues = listOf(Cue(bpm = 60.bpm, timeSignature = TimeSignature(4, 4), duration = CueDuration.Measures(1))),
         loop = false,
     )
+    private val threeCues = clickTrack.copy(cues = List(3) { clickTrack.cues.single() })
 
     @Test
     fun `given stored click track when playing without progress then it plays from start`() = runTest {
@@ -120,7 +125,7 @@ class PlayerTest : PlatformTest() {
 
         val call = calls.value.single()
         assertEquals(Duration.ZERO, call.startingAt)
-        assertEquals(4.seconds, call.singleIterationDuration)
+        assertEquals(4.seconds, call.iteration.endExclusive)
         assertEquals(5, call.events.count())
     }
 
@@ -199,7 +204,7 @@ class PlayerTest : PlatformTest() {
 
         val call = calls.value.single()
         assertEquals(Duration.ZERO, call.startingAt)
-        assertEquals(3.seconds, call.singleIterationDuration)
+        assertEquals(3.seconds, call.iteration.endExclusive)
     }
 
     @Test
@@ -478,6 +483,100 @@ class PlayerTest : PlatformTest() {
 
         assertEquals(false, state.progress.isPaused)
         assertEquals(2.seconds, state.progress.realPosition)
+    }
+
+    @Test
+    fun `given section when playing then only its cues repeat`() = runTest {
+        val id = clickTrackRepository.insert(threeCues)
+
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 2)))
+
+        val call = calls.value.single()
+        assertEquals(4.seconds, call.startingAt)
+        assertEquals(4.seconds..<12.seconds, call.iteration)
+        assertEquals(100, call.events.take(100).count())
+    }
+
+    @Test
+    fun `given section when playing from the middle of it then it starts there`() = runTest {
+        val id = clickTrackRepository.insert(threeCues)
+
+        playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null, section = CueSection(1, 1)))
+
+        val call = calls.value.single()
+        assertEquals(6.seconds, call.startingAt)
+        assertEquals(listOf(Duration.ZERO, 1.seconds, 1.seconds, 1.seconds), call.events.take(4).map { it.duration }.toList())
+    }
+
+    @Test
+    fun `given playing click track when choosing section around the position then playback continues from it`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(threeCues)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = 6.5.seconds
+
+        input.update { it?.copy(startAtProgress = null, section = CueSection(1, 1)) }
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(6500, calls.value[1].startingAt.inWholeMilliseconds)
+        player.playbackState().awaitValue { it?.section == CueSection(1, 1) }
+    }
+
+    @Test
+    fun `given playing click track when choosing section elsewhere then playback jumps to its start`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(threeCues)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = 6.5.seconds
+
+        input.update { it?.copy(startAtProgress = null, section = CueSection(2, 2)) }
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(8.seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given paused click track when choosing section elsewhere then it is paused at its start`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(threeCues)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        pause()
+        endedCallCount.awaitValue { it == 1 }
+
+        input.update { it?.copy(startAtProgress = null, section = CueSection(2, 2)) }
+
+        val state = player.playbackState().awaitValue { it?.section == CueSection(2, 2) }!!
+        assertTrue(state.progress.isPaused)
+        assertEquals(8.seconds, state.progress.realPosition)
+        assertEquals(1, calls.value.size)
+    }
+
+    @Test
+    fun `given repeating section when its end is overdue then position does not leave it`() = runTest {
+        suspendPlayback = true
+        val id = clickTrackRepository.insert(threeCues)
+        backgroundScope.launch(Dispatchers.Default) {
+            playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 1)))
+        }
+        calls.awaitValue { it.size == 1 }
+
+        lastReportProgress(7.9.seconds)
+
+        val state = player.playbackState().awaitValue { (it?.progress?.realPosition ?: Duration.ZERO) >= 7.9.seconds }!!
+        waitInRealTime(300.milliseconds)
+        assertEquals(1, threeCues.cueAt(state.progress.realPosition)?.index)
+    }
+
+    @Test
+    fun `given section beyond the click track when playing then the whole click track is played`() = runTest {
+        val id = clickTrackRepository.insert(threeCues)
+
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(5, 6)))
+
+        assertEquals(Duration.ZERO..<12.seconds, calls.value.single().iteration)
     }
 
     private suspend fun playInput(value: Player.Input) {

@@ -13,7 +13,7 @@ import kotlinx.coroutines.selects.select
 
 internal suspend fun playThroughRestarts(
     startingAt: Duration,
-    singleIterationDuration: Duration,
+    iteration: OpenEndRange<Duration>,
     playerEvents: Sequence<PlayerEvent>,
     restarts: ReceiveChannel<Unit>,
     timeSource: TimeSource,
@@ -25,7 +25,7 @@ internal suspend fun playThroughRestarts(
         val isFinished = coroutineScope {
             val playback = async {
                 play(
-                    (startingAt + elapsed) % singleIterationDuration,
+                    iteration.wrapped(startingAt + elapsed),
                     if (elapsed == Duration.ZERO) playerEvents else playerEvents.startingAt(elapsed),
                 )
             }
@@ -41,3 +41,6 @@ internal suspend fun playThroughRestarts(
         if (isFinished) return
     }
 }
+
+private fun OpenEndRange<Duration>.wrapped(position: Duration): Duration =
+    if (position < endExclusive) position else start + (position - start) % (endExclusive - start)

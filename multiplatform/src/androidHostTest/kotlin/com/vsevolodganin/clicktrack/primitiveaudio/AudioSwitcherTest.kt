@@ -105,7 +105,7 @@ class AudioSwitcherTest {
 
     private suspend fun AudioSwitcher.playFrom(position: Duration, bpm: Int) = play(
         startingAt = position,
-        singleIterationDuration = barDuration(bpm),
+        iteration = Duration.ZERO..<barDuration(bpm),
         playerEvents = List(4) { PlayerEvent(1.minutes / bpm, ClickSoundType.STRONG) }.asSequence().loop(true).startingAt(position),
         reportProgress = {},
         soundSourceProvider = sounds,

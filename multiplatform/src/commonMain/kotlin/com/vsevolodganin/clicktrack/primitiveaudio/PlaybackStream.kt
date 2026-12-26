@@ -11,7 +11,7 @@ class PlaybackStream(
     private val renderer: PrimitiveAudioMonoRenderer,
     private val sampleRate: Int,
     startingAt: Duration,
-    private val iterationDuration: Duration,
+    private val iteration: OpenEndRange<Duration>,
     private val skippedClickStart: IntRange = IntRange.EMPTY,
 ) {
     class Block(val samples: FloatArray, val iterationStarts: List<Int>, val clicks: List<IntRange>)
@@ -63,9 +63,9 @@ class PlaybackStream(
     private fun startNextEvent(): Boolean {
         val event = events.next()
         eventStart += eventDuration
-        val isIterationStart = eventStart + ITERATION_END_TOLERANCE >= iterationDuration
+        val isIterationStart = eventStart + ITERATION_END_TOLERANCE >= iteration.endExclusive
         if (isIterationStart) {
-            eventStart = Duration.ZERO
+            eventStart = iteration.start
         }
         eventDuration = event.duration
         eventFrames = convertDurationToFramesNumber(event.duration, sampleRate)

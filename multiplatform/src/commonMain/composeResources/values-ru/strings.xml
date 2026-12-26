@@ -202,6 +202,11 @@
     </plurals>
     <string name="play_click_track_position">Место в клик-треке</string>
     <string name="play_click_track_previous_cue">Предыдущая часть</string>
+    <string name="play_click_track_section">Повторять выбранные части</string>
+    <string name="play_click_track_section_description">Чтобы отрепетировать фрагмент</string>
+    <string name="play_click_track_section_hint">Нажмите на первую часть, затем на последнюю.</string>
+    <string name="play_click_track_section_repeat">Повторять</string>
+    <string name="play_click_track_section_stop">Играть весь трек</string>
     <string name="player_service_notification_cue">%1$s, %2$d уд/мин, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Быстрее на %1$d</string>
     <string name="player_service_notification_next_cue">Затем %1$s</string>
