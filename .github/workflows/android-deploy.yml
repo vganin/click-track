@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      release_commit: ${{ steps.push_version_bump.outputs.release_commit }}
     steps:
       - name: Check that the deploy key is set
         env:
@@ -64,6 +66,7 @@ jobs:
           track: internal
           status: completed
       - name: Commit and push Android app version bump
+        id: push_version_bump
         run: |
           version_code=$(grep -oE "^clicktrack.android.versionCode=[0-9]+" gradle.properties | cut -d= -f2)
           version_name=$(grep -E "^clicktrack.android.versionName=" gradle.properties | cut -d= -f2-)
@@ -73,8 +76,39 @@ jobs:
           git commit -m "Bump Android app version to $version_name ($version_code)"
           git pull --rebase --autostash origin "$GITHUB_REF_NAME"
           git push origin HEAD
+          echo "release_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
         run: ./gradlew :updateAndroidReleaseDraft
+  appgallery:
+    name: Huawei AppGallery
+    needs: google-play
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HUAWEI_CLIENT_ID: ${{ secrets.HUAWEI_CLIENT_ID }}
+      HUAWEI_CLIENT_SECRET: ${{ secrets.HUAWEI_CLIENT_SECRET }}
+    steps:
+      - name: Report missing AppGallery credentials
+        if: env.HUAWEI_CLIENT_ID == '' || env.HUAWEI_CLIENT_SECRET == ''
+        run: echo "::warning::Skipped AppGallery, because the HUAWEI_CLIENT_ID and HUAWEI_CLIENT_SECRET secrets are not both set"
+      - name: Checkout
+        if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.google-play.outputs.release_commit }}
+      - name: Setup JDK 21
+        if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: 21
+          cache: 'gradle'
+      - name: Upload the Google Play APK to the AppGallery draft
+        if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
+        run: ./gradlew :uploadAppGalleryDraft
