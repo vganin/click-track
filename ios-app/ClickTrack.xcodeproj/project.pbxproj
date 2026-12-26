@@ -8,22 +8,44 @@
 
 /* Begin PBXBuildFile section */
 		1258B85D42EF675663B9FCBA /* PlaybackActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */; };
+		126D930AAC3A459C1C221638 /* BeatSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69498C2848CFECDDB6C0E3E4 /* BeatSchedule.swift */; };
 		1E45717ED97592BB7CBDB0AB /* PlaybackActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */; };
 		290AD8928E2D2025F3431F2E /* PlaybackActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		35A6973380591A6D60BEFFEA /* PlaybackActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */; };
+		40117496ACB94EA87002E94C /* MetronomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC831F48A6A1695BC732A81 /* MetronomeView.swift */; };
+		404440385537CAB35D74F366 /* beep_strong.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1C765E4C0DA674B3728600BD /* beep_strong.wav */; };
+		42B2F1272CAA00C606611B74 /* RuntimeSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFB7D0C63BECF291FE593E3A /* RuntimeSession.swift */; };
+		4687F54C0D2C279D1B5B322C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6305FAE67EE14F96C26F9620 /* SettingsView.swift */; };
 		4A225DE529350F5281F4148B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */; };
 		4F3ABD9D293187EA00DB6023 /* ClickTrackApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3ABD9C293187EA00DB6023 /* ClickTrackApp.swift */; };
 		4F3ABD9F293187EA00DB6023 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3ABD9E293187EA00DB6023 /* ContentView.swift */; };
 		4F3ABDA1293187EA00DB6023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F3ABDA0293187EA00DB6023 /* Assets.xcassets */; };
 		4F3ABDA4293187EA00DB6023 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F3ABDA3293187EA00DB6023 /* Preview Assets.xcassets */; };
 		4F5ED37F2F1421700038A196 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4F5ED37E2F1421700038A196 /* AppIcon.icon */; };
-		7D1C0A5E2F9B4E6100A1B202 /* AppIconDebug.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */; };
+		60D74FA62585DCEBE987687E /* TapTempoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C536702D6948233DD7E05672 /* TapTempoTests.swift */; };
+		62998053440B1E21974591B3 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3A8004F57A00F6048CF78DE /* Palette.swift */; };
 		65EFB216EC47C7282190BFA4 /* PlaybackActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE7380883D0763026040A88 /* PlaybackActivityController.swift */; };
+		67D2D4A70521DDAA85506F1B /* ClickSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4101B5238D190C3FF423ED1 /* ClickSound.swift */; };
+		7D1C0A5E2F9B4E6100A1B202 /* AppIconDebug.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */; };
+		7DE98D33E49A228350BF035F /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0594665C1AF690119E435B63 /* WatchApp.swift */; };
+		7FFF017BCF973461D31936D3 /* Tempo.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1537B33D8141A9410AED3AD /* Tempo.swift */; };
+		8022732526559091D2BB148D /* BeatCells.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6AB65ADFC70419AECAD4560 /* BeatCells.swift */; };
+		8E4442EBC97E450B57E9261D /* ClickTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 726407964095561D02D437F3 /* ClickTrackWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		96CC1B52C9E49988B200F5E4 /* PlaybackActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */; };
+		A199DE6DC6591B6426AF896D /* beep_weak.wav in Resources */ = {isa = PBXBuildFile; fileRef = 16418E5237803FA04005AEB4 /* beep_weak.wav */; };
 		ABB85E5913F2E147E00EE663 /* PlaybackActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */; };
+		B05F7AF97DD699E9C7EB867D /* BeatScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F5ADFE5419F3442FB65251 /* BeatScheduleTests.swift */; };
+		B1547F44653D55A4C82C310B /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4F5ED37E2F1421700038A196 /* AppIcon.icon */; };
+		B9B1F691684379A5136B90EB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C4A88C9231B7456256181C4D /* PrivacyInfo.xcprivacy */; };
+		BEC1307A59C232BE150630D7 /* AppIconDebug.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */; };
 		BFF46A42074BC83747395930 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 934DB72C81A155DBD19436FD /* KotlinMultiplatformLinkedPackage */; };
+		C5324AB3CC06140D95DE0C50 /* StrictTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 065148F5E674FF00B971A2D8 /* StrictTimer.swift */; };
 		D2FD36C539D5A120B4E2423A /* ContinuedExportTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */; };
 		D35730F82542767341F5A4A0 /* PlaybackActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */; };
+		D82FF0C13D9C2DC148E11C15 /* TapTempo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81D9A736043365983DA5EF99 /* TapTempo.swift */; };
+		E91514C36F469DF30F320E2F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 7DC670DC92FECC89919C2DE6 /* Localizable.xcstrings */; };
+		E958CC4667CD9D5375007646 /* Metronome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3499F899CC3F6A9C8BD0C6 /* Metronome.swift */; };
+		EE5C64161C35BC222FA94C51 /* BeatPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C148B0E308744694FC417EDC /* BeatPlayer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,6 +55,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 0A1E37A7972E1077485F3107;
 			remoteInfo = PlaybackActivity;
+		};
+		BE192B4AF583D0792EB8EEF0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4F3ABD91293187EA00DB6023 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 14735048670563BB3A78BCF4;
+			remoteInfo = ClickTrackWatch;
+		};
+		D363FCF5AF5C5D57BB0088DF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4F3ABD91293187EA00DB6023 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 14735048670563BB3A78BCF4;
+			remoteInfo = ClickTrackWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -48,10 +84,27 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8B364F0D47DFC0E5DB172ACF /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				8E4442EBC97E450B57E9261D /* ClickTrackWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		015AD73ED7BEDA9E6B9198DA /* ClickTrackWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClickTrackWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityAttributes.swift; sourceTree = "<group>"; };
+		0594665C1AF690119E435B63 /* WatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
+		065148F5E674FF00B971A2D8 /* StrictTimer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StrictTimer.swift; sourceTree = "<group>"; };
+		16418E5237803FA04005AEB4 /* beep_weak.wav */ = {isa = PBXFileReference; includeInIndex = 1; name = beep_weak.wav; path = ../../multiplatform/src/commonMain/composeResources/files/beep_weak.wav; sourceTree = "<group>"; };
+		1C765E4C0DA674B3728600BD /* beep_strong.wav */ = {isa = PBXFileReference; includeInIndex = 1; name = beep_strong.wav; path = ../../multiplatform/src/commonMain/composeResources/files/beep_strong.wav; sourceTree = "<group>"; };
+		2A3499F899CC3F6A9C8BD0C6 /* Metronome.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Metronome.swift; sourceTree = "<group>"; };
 		48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityWidget.swift; sourceTree = "<group>"; };
 		4F3ABD99293187EA00DB6023 /* ClickTrack.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClickTrack.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F3ABD9C293187EA00DB6023 /* ClickTrackApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickTrackApp.swift; sourceTree = "<group>"; };
@@ -59,17 +112,33 @@
 		4F3ABDA0293187EA00DB6023 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4F3ABDA3293187EA00DB6023 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		4F5ED37E2F1421700038A196 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
-		7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIconDebug.icon; sourceTree = "<group>"; };
-		7D1C0A5E2F9B4E6100A1B203 /* Firebase */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Firebase; sourceTree = "<group>"; };
 		4FC0878F29F2074600ECE7A7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		5167D5241C7E16174992C65D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityBundle.swift; sourceTree = "<group>"; };
 		5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlaybackActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6305FAE67EE14F96C26F9620 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		69498C2848CFECDDB6C0E3E4 /* BeatSchedule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BeatSchedule.swift; sourceTree = "<group>"; };
+		726407964095561D02D437F3 /* ClickTrackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClickTrackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D1C0A5E2F9B4E6100A1B201 /* AppIconDebug.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIconDebug.icon; sourceTree = "<group>"; };
+		7D1C0A5E2F9B4E6100A1B203 /* Firebase */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Firebase; sourceTree = "<group>"; };
+		7DC670DC92FECC89919C2DE6 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		81D9A736043365983DA5EF99 /* TapTempo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TapTempo.swift; sourceTree = "<group>"; };
 		890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8C034F1351AD8B0F82C255B7 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A4101B5238D190C3FF423ED1 /* ClickSound.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClickSound.swift; sourceTree = "<group>"; };
 		B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActionIntent.swift; sourceTree = "<group>"; };
+		B6AB65ADFC70419AECAD4560 /* BeatCells.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BeatCells.swift; sourceTree = "<group>"; };
+		C148B0E308744694FC417EDC /* BeatPlayer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BeatPlayer.swift; sourceTree = "<group>"; };
+		C1537B33D8141A9410AED3AD /* Tempo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Tempo.swift; sourceTree = "<group>"; };
+		C4A88C9231B7456256181C4D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C536702D6948233DD7E05672 /* TapTempoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TapTempoTests.swift; sourceTree = "<group>"; };
+		C6F5ADFE5419F3442FB65251 /* BeatScheduleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BeatScheduleTests.swift; sourceTree = "<group>"; };
 		CDE7380883D0763026040A88 /* PlaybackActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityController.swift; sourceTree = "<group>"; };
 		E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContinuedExportTasks.swift; sourceTree = "<group>"; };
+		E3A8004F57A00F6048CF78DE /* Palette.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		E4D50742D76C0C76CE4D6C3A /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		EFB7D0C63BECF291FE593E3A /* RuntimeSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RuntimeSession.swift; sourceTree = "<group>"; };
+		FAC831F48A6A1695BC732A81 /* MetronomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MetronomeView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,7 +150,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		617E1892D9F4C149FADBB12C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		88235889D3D1F56692BB77B9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A59D652137A6FAEE3D45CBEC /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -97,6 +180,32 @@
 				5167D5241C7E16174992C65D /* Foundation.framework */,
 			);
 			name = iOS;
+			sourceTree = "<group>";
+		};
+		1E59DC04EDC22F29C113757B /* WatchApp */ = {
+			isa = PBXGroup;
+			children = (
+				B6AB65ADFC70419AECAD4560 /* BeatCells.swift */,
+				C148B0E308744694FC417EDC /* BeatPlayer.swift */,
+				69498C2848CFECDDB6C0E3E4 /* BeatSchedule.swift */,
+				A4101B5238D190C3FF423ED1 /* ClickSound.swift */,
+				2A3499F899CC3F6A9C8BD0C6 /* Metronome.swift */,
+				FAC831F48A6A1695BC732A81 /* MetronomeView.swift */,
+				E3A8004F57A00F6048CF78DE /* Palette.swift */,
+				EFB7D0C63BECF291FE593E3A /* RuntimeSession.swift */,
+				6305FAE67EE14F96C26F9620 /* SettingsView.swift */,
+				065148F5E674FF00B971A2D8 /* StrictTimer.swift */,
+				81D9A736043365983DA5EF99 /* TapTempo.swift */,
+				C1537B33D8141A9410AED3AD /* Tempo.swift */,
+				0594665C1AF690119E435B63 /* WatchApp.swift */,
+				E4D50742D76C0C76CE4D6C3A /* Info.plist */,
+				7DC670DC92FECC89919C2DE6 /* Localizable.xcstrings */,
+				C4A88C9231B7456256181C4D /* PrivacyInfo.xcprivacy */,
+				1C765E4C0DA674B3728600BD /* beep_strong.wav */,
+				16418E5237803FA04005AEB4 /* beep_weak.wav */,
+			);
+			name = WatchApp;
+			path = WatchApp;
 			sourceTree = "<group>";
 		};
 		22B7B3450448CD6A4B17F763 /* Shared */ = {
@@ -125,6 +234,8 @@
 				22B7B3450448CD6A4B17F763 /* Shared */,
 				BF152D9AC9B91A22579F82BD /* PlaybackActivity */,
 				3B83667556D2F46CA290E69E /* Frameworks */,
+				1E59DC04EDC22F29C113757B /* WatchApp */,
+				B001DA8804D0E20FD208D5E0 /* WatchAppTests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -133,6 +244,8 @@
 			children = (
 				4F3ABD99293187EA00DB6023 /* ClickTrack.app */,
 				5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */,
+				726407964095561D02D437F3 /* ClickTrackWatch.app */,
+				015AD73ED7BEDA9E6B9198DA /* ClickTrackWatchTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -161,6 +274,16 @@
 				4F3ABDA3293187EA00DB6023 /* Preview Assets.xcassets */,
 			);
 			path = "Preview Content";
+			sourceTree = "<group>";
+		};
+		B001DA8804D0E20FD208D5E0 /* WatchAppTests */ = {
+			isa = PBXGroup;
+			children = (
+				C6F5ADFE5419F3442FB65251 /* BeatScheduleTests.swift */,
+				C536702D6948233DD7E05672 /* TapTempoTests.swift */,
+			);
+			name = WatchAppTests;
+			path = WatchAppTests;
 			sourceTree = "<group>";
 		};
 		BF152D9AC9B91A22579F82BD /* PlaybackActivity */ = {
@@ -194,6 +317,23 @@
 			productReference = 5885FAC1C578AA6F2DE51C13 /* PlaybackActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		14735048670563BB3A78BCF4 /* ClickTrackWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5C172E4C7E84B631CA302360 /* Build configuration list for PBXNativeTarget "ClickTrackWatch" */;
+			buildPhases = (
+				6219957FB448E9EC6D95A7BB /* Sources */,
+				617E1892D9F4C149FADBB12C /* Frameworks */,
+				FD9AB13B7AA7540F3D187750 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ClickTrackWatch;
+			productName = ClickTrackWatch;
+			productReference = 726407964095561D02D437F3 /* ClickTrackWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 		4F3ABD98293187EA00DB6023 /* ClickTrack */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4F3ABDA7293187EA00DB6023 /* Build configuration list for PBXNativeTarget "ClickTrack" */;
@@ -203,6 +343,7 @@
 				4F3ABD97293187EA00DB6023 /* Resources */,
 				7D1C0A5E2F9B4E6100A1B204 /* Copy Firebase Config */,
 				0444A912D05438301350F401 /* Frameworks */,
+				8B364F0D47DFC0E5DB172ACF /* Embed Watch Content */,
 				7B2F307B6133C0C4314AEA7C /* Embed Foundation Extensions */,
 				4FDAC2322F0B19C200888848 /* Upload Symbols To Crashlytics */,
 			);
@@ -210,6 +351,7 @@
 			);
 			dependencies = (
 				F2F529891E8A2778C7F7B5EE /* PBXTargetDependency */,
+				68FA884A2FE3D445381812C2 /* PBXTargetDependency */,
 			);
 			name = ClickTrack;
 			packageProductDependencies = (
@@ -218,6 +360,24 @@
 			productName = ClickTrack;
 			productReference = 4F3ABD99293187EA00DB6023 /* ClickTrack.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A8C3695E4DDF6D44D3AE4022 /* ClickTrackWatchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B868EAD19EB9FD199B653A7 /* Build configuration list for PBXNativeTarget "ClickTrackWatchTests" */;
+			buildPhases = (
+				98A53F1433408174CF85ACD9 /* Sources */,
+				A59D652137A6FAEE3D45CBEC /* Frameworks */,
+				5FF89900A5058347119E74F7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1F3C401C8EFDC293FBBBA1F9 /* PBXTargetDependency */,
+			);
+			name = ClickTrackWatchTests;
+			productName = ClickTrackWatchTests;
+			productReference = 015AD73ED7BEDA9E6B9198DA /* ClickTrackWatchTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -241,6 +401,7 @@
 			knownRegions = (
 				en,
 				Base,
+				ru,
 			);
 			mainGroup = 4F3ABD90293187EA00DB6023;
 			packageReferences = (
@@ -252,6 +413,8 @@
 			targets = (
 				4F3ABD98293187EA00DB6023 /* ClickTrack */,
 				0A1E37A7972E1077485F3107 /* PlaybackActivity */,
+				14735048670563BB3A78BCF4 /* ClickTrackWatch */,
+				A8C3695E4DDF6D44D3AE4022 /* ClickTrackWatchTests */,
 			);
 		};
 /* End PBXProject section */
@@ -269,10 +432,30 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5FF89900A5058347119E74F7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9F00689FF3603EF95A99DA74 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FD9AB13B7AA7540F3D187750 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E91514C36F469DF30F320E2F /* Localizable.xcstrings in Resources */,
+				B9B1F691684379A5136B90EB /* PrivacyInfo.xcprivacy in Resources */,
+				404440385537CAB35D74F366 /* beep_strong.wav in Resources */,
+				A199DE6DC6591B6426AF896D /* beep_weak.wav in Resources */,
+				B1547F44653D55A4C82C310B /* AppIcon.icon in Resources */,
+				BEC1307A59C232BE150630D7 /* AppIconDebug.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -369,9 +552,51 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6219957FB448E9EC6D95A7BB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8022732526559091D2BB148D /* BeatCells.swift in Sources */,
+				EE5C64161C35BC222FA94C51 /* BeatPlayer.swift in Sources */,
+				126D930AAC3A459C1C221638 /* BeatSchedule.swift in Sources */,
+				67D2D4A70521DDAA85506F1B /* ClickSound.swift in Sources */,
+				E958CC4667CD9D5375007646 /* Metronome.swift in Sources */,
+				40117496ACB94EA87002E94C /* MetronomeView.swift in Sources */,
+				62998053440B1E21974591B3 /* Palette.swift in Sources */,
+				42B2F1272CAA00C606611B74 /* RuntimeSession.swift in Sources */,
+				4687F54C0D2C279D1B5B322C /* SettingsView.swift in Sources */,
+				C5324AB3CC06140D95DE0C50 /* StrictTimer.swift in Sources */,
+				D82FF0C13D9C2DC148E11C15 /* TapTempo.swift in Sources */,
+				7FFF017BCF973461D31936D3 /* Tempo.swift in Sources */,
+				7DE98D33E49A228350BF035F /* WatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		98A53F1433408174CF85ACD9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B05F7AF97DD699E9C7EB867D /* BeatScheduleTests.swift in Sources */,
+				60D74FA62585DCEBE987687E /* TapTempoTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1F3C401C8EFDC293FBBBA1F9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ClickTrackWatch;
+			target = 14735048670563BB3A78BCF4 /* ClickTrackWatch */;
+			targetProxy = D363FCF5AF5C5D57BB0088DF /* PBXContainerItemProxy */;
+		};
+		68FA884A2FE3D445381812C2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ClickTrackWatch;
+			platformFilter = ios;
+			target = 14735048670563BB3A78BCF4 /* ClickTrackWatch */;
+			targetProxy = BE192B4AF583D0792EB8EEF0 /* PBXContainerItemProxy */;
+		};
 		F2F529891E8A2778C7F7B5EE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = PlaybackActivity;
@@ -381,6 +606,52 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		284A1356A805ACCE5E8CEB23 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 655VV3W7RL;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.watchtests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClickTrackWatch.app/ClickTrackWatch";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		3A11836CDF84F9DDA14A6320 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDebug;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 655VV3W7RL;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WatchApp/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Click Track";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.vsevolodganin.clicktrack.debug;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.debug.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 		485014A08FEB2CC633990B6E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -602,6 +873,23 @@
 			};
 			name = Release;
 		};
+		696EA0207E63B4D7688CB0E5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 655VV3W7RL;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.watchtests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClickTrackWatch.app/ClickTrackWatch";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		B1F7818CE00813A88FDB4E8E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -628,9 +916,49 @@
 			};
 			name = Release;
 		};
+		EED98C452D68D71BB87BC4B7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "$(CLICKTRACK_CODE_SIGN_IDENTITY:default=Apple Development)";
+				CODE_SIGN_STYLE = "$(CLICKTRACK_CODE_SIGN_STYLE:default=Automatic)";
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 655VV3W7RL;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WatchApp/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Click Track";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.vsevolodganin.clicktrack;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vsevolodganin.clicktrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "$(CLICKTRACK_WATCH_PROVISIONING_PROFILE_SPECIFIER)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		4B868EAD19EB9FD199B653A7 /* Build configuration list for PBXNativeTarget "ClickTrackWatchTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				696EA0207E63B4D7688CB0E5 /* Release */,
+				284A1356A805ACCE5E8CEB23 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		4F3ABD94293187EA00DB6023 /* Build configuration list for PBXProject "ClickTrack" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -645,6 +973,15 @@
 			buildConfigurations = (
 				4F3ABDA8293187EA00DB6023 /* Debug */,
 				4F3ABDA9293187EA00DB6023 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5C172E4C7E84B631CA302360 /* Build configuration list for PBXNativeTarget "ClickTrackWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EED98C452D68D71BB87BC4B7 /* Release */,
+				3A11836CDF84F9DDA14A6320 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

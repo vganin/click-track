@@ -70,7 +70,13 @@ jobs:
           CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
           PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
           PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PLAYBACK_ACTIVITY_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
+          WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_APP_STORE_PROVISIONING_PROFILE_BASE64 }}
         run: |
+          if [ -z "$WATCH_PROVISIONING_PROFILE_BASE64" ]; then
+            echo "::error::The IOS_WATCH_APP_STORE_PROVISIONING_PROFILE_BASE64 secret is not set, so the Apple Watch app could not be signed"
+            exit 1
+          fi
+
           certificate_path="$RUNNER_TEMP/distribution.p12"
           keychain_path="$RUNNER_TEMP/signing.keychain-db"
           keychain_password="$(openssl rand -base64 32)"
@@ -100,6 +106,7 @@ jobs:
           echo "SIGNING_KEYCHAIN_PATH=$keychain_path" >> "$GITHUB_ENV"
           install_profile app_store "$PROVISIONING_PROFILE_BASE64" PROVISIONING_PROFILE_UUID
           install_profile playback_activity "$PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_BASE64" PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID
+          install_profile watch "$WATCH_PROVISIONING_PROFILE_BASE64" WATCH_PROVISIONING_PROFILE_UUID
       - name: Archive iOS app
         run: >
           xcodebuild
@@ -113,6 +120,7 @@ jobs:
           CLICKTRACK_CODE_SIGN_IDENTITY="Apple Distribution"
           CLICKTRACK_PROVISIONING_PROFILE_SPECIFIER="$PROVISIONING_PROFILE_UUID"
           CLICKTRACK_PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_SPECIFIER="$PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID"
+          CLICKTRACK_WATCH_PROVISIONING_PROFILE_SPECIFIER="$WATCH_PROVISIONING_PROFILE_UUID"
           archive
       - name: Upload iOS app to App Store Connect
         env:
@@ -128,6 +136,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack string $PROVISIONING_PROFILE_UUID" "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack.liveactivity string $PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID" "$export_options_path"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack.watchkitapp string $WATCH_PROVISIONING_PROFILE_UUID" "$export_options_path"
 
           xcodebuild \
             -exportArchive \
@@ -144,6 +153,7 @@ jobs:
           mkdir -p "$ipa_dir/Payload"
           cp -R "$app_path" "$ipa_dir/Payload/"
           app_copy="$ipa_dir/Payload/$(basename "$app_path")"
+          rm -rf "$app_copy/Watch"
           find "$app_copy" -name embedded.mobileprovision -delete
           find "$app_copy" -depth \( -name '*.framework' -o -name '*.appex' -o -name '*.dylib' \) -exec codesign --remove-signature {} \;
           codesign --remove-signature "$app_copy"

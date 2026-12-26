@@ -48,8 +48,21 @@ jobs:
           -scheme ClickTrack
           -onlyUsePackageVersionsFromResolvedFile
           -configuration Debug
-          -sdk iphonesimulator
-          -arch arm64
+          -destination 'generic/platform=iOS Simulator'
+          ARCHS=arm64
+      - name: Test Apple Watch app
+        run: |
+          watch_id=$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries[] | select(.key | contains("watchOS")) | .value[]] | last | .udid // empty')
+          if [ -z "$watch_id" ]; then
+            echo "::error::No Apple Watch simulator is available"
+            exit 1
+          fi
+          xcodebuild \
+            -project ios-app/ClickTrack.xcodeproj \
+            -scheme ClickTrackWatch \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -destination "platform=watchOS Simulator,id=$watch_id" \
+            test
       - name: Save Kotlin/Native cache
         if: github.ref_name == github.event.repository.default_branch && steps.konan-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
