@@ -131,6 +131,13 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 - On iOS it goes through `ExportPresenter.showInFiles`, like the export sheet.
 - Messages from the menu and from exports are shown in `RootView`, above the screens. A screen's bottom bar uses `keepBelowAppMessages`, so that they don't cover it.
 
+**Sharing click tracks as files.**
+- `ClickTrackFileFormat` defines the `.json` file that people share. It has its own classes, apart from the ones the database stores, because old files must stay readable and the stored format keeps legacy names. Optional fields with defaults can be added within a version, because unknown fields are ignored. Raise `VERSION` for a change that an older app would play wrong: it then asks the user to update. The names in `NotePattern` and `BeatAccent` are part of both formats.
+- A file can come from anyone, so `decode` checks every value and limits the sizes. Android can't read a database row over 2 MB, and one such click track would break the list. `encode` raises values that only old versions could store, such as a length of zero, to what `decode` accepts.
+- `ClickTrackImporter` is the only way in. It adds the click tracks that aren't stored yet, opens the only one or shows the list, and reports the result in a snackbar in `RootView`. A click track that is already there is opened instead of added again.
+- `SharedFiles` is the platform part: the share sheet and the file picker. Android shares through a `FileProvider` from `cacheDir/shared`, one folder per file, because the receiving app may read the file later. Folders older than a day are deleted at the next share. Click Track itself is left out of the share sheet.
+- Sounds aren't in the file, because each user has their own.
+
 **Fitting the screen.**
 - The screens used while playing (Play, Metronome, Polyrhythms) must fit without scrolling, in portrait and landscape and with larger system text. A control that has scrolled away is a problem mid-performance. They scroll only as a last resort, when every part is at its minimum size. Lists scroll, and so do forms and texts (Training, Settings, About).
 - Choose sizes by measuring the content, not by screen height thresholds, which don't know the text size: measure the texts first, then shrink the flexible parts by what is lacking, like `PortraitLayout` does on Play and Metronome.

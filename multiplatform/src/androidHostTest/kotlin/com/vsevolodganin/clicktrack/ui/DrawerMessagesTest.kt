@@ -27,6 +27,7 @@ import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -82,6 +83,6 @@ class DrawerMessagesTest {
                 ChildStack(Child.Created(ScreenConfiguration.ClickTrackList, ScreenViewModel.ClickTrackList(listViewModel))),
             )
         }
-        composeRule.setContent { RootView(rootViewModel, FakeInAppExport()) }
+        composeRule.setContent { RootView(rootViewModel, FakeInAppExport(), importMessages = emptyFlow()) }
     }
 }
