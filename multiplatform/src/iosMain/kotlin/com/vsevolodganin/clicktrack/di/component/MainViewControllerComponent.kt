@@ -5,10 +5,7 @@ import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.Provides
 import platform.UIKit.UIViewController
 
-@GraphExtension(
-    scope = MainControllerScope::class,
-    additionalScopes = [PlayerServiceScope::class],
-)
+@GraphExtension(MainControllerScope::class)
 interface MainViewControllerComponent {
 
     val mainViewController: UIViewController

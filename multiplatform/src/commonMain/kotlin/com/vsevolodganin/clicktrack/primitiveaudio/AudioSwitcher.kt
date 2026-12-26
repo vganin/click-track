@@ -13,6 +13,7 @@ internal class AudioSwitcher(
     sinks: List<Lazy<AudioSink>>,
     private val renderer: PrimitiveAudioMonoRenderer,
     logger: Logger,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     private val outputs = sinks.map { sink -> lazy { AudioOutput(sink.value, logger) } }
     private var current: AudioOutput? = null
@@ -82,7 +83,7 @@ internal class AudioSwitcher(
         ringing -= finished
     }
 
-    fun playingPosition(): Duration? = current?.positionAtSwap()?.also { swapPositionReadAt = TimeSource.Monotonic.markNow() }
+    fun playingPosition(): Duration? = current?.positionAtSwap()?.also { swapPositionReadAt = timeSource.markNow() }
 
     fun stop() {
         current?.stop()

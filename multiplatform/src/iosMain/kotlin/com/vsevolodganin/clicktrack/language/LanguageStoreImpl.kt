@@ -1,6 +1,6 @@
 package com.vsevolodganin.clicktrack.language
 
-import com.vsevolodganin.clicktrack.di.component.MainControllerScope
+import com.vsevolodganin.clicktrack.di.component.ApplicationScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -14,8 +14,8 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSUserDefaults
 
 @OptIn(DelicateCoroutinesApi::class)
-@SingleIn(MainControllerScope::class)
-@ContributesBinding(MainControllerScope::class)
+@SingleIn(ApplicationScope::class)
+@ContributesBinding(ApplicationScope::class)
 @Inject
 class LanguageStoreImpl : LanguageStore {
     private val userDefaults = NSUserDefaults.standardUserDefaults

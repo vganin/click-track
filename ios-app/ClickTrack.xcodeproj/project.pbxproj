@@ -24,6 +24,13 @@
 		BFF46A42074BC83747395930 /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 934DB72C81A155DBD19436FD /* KotlinMultiplatformLinkedPackage */; };
 		D2FD36C539D5A120B4E2423A /* ContinuedExportTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */; };
 		D35730F82542767341F5A4A0 /* PlaybackActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */; };
+		A7F0C1D22F9B4E6100A1C201 /* PlaybackWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F0C1D22F9B4E6100A1C101 /* PlaybackWidgetState.swift */; };
+		A7F0C1D22F9B4E6100A1C202 /* PlaybackWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F0C1D22F9B4E6100A1C101 /* PlaybackWidgetState.swift */; };
+		A7F0C1D22F9B4E6100A1C203 /* PlaybackWidgetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F0C1D22F9B4E6100A1C102 /* PlaybackWidgetIntent.swift */; };
+		A7F0C1D22F9B4E6100A1C204 /* PlaybackWidgetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F0C1D22F9B4E6100A1C102 /* PlaybackWidgetIntent.swift */; };
+		A7F0C1D22F9B4E6100A1C205 /* PlaybackHomeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F0C1D22F9B4E6100A1C104 /* PlaybackHomeWidget.swift */; };
+		A7F0C1D22F9B4E6100A1C206 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A7F0C1D22F9B4E6100A1C105 /* Localizable.xcstrings */; };
+		A7F0C1D22F9B4E6100A1C207 /* PlaybackWidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F0C1D22F9B4E6100A1C106 /* PlaybackWidgetStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +77,12 @@
 		B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActionIntent.swift; sourceTree = "<group>"; };
 		CDE7380883D0763026040A88 /* PlaybackActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackActivityController.swift; sourceTree = "<group>"; };
 		E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContinuedExportTasks.swift; sourceTree = "<group>"; };
+		A7F0C1D22F9B4E6100A1C101 /* PlaybackWidgetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackWidgetState.swift; sourceTree = "<group>"; };
+		A7F0C1D22F9B4E6100A1C102 /* PlaybackWidgetIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackWidgetIntent.swift; sourceTree = "<group>"; };
+		A7F0C1D22F9B4E6100A1C103 /* AppGroup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AppGroup.entitlements; sourceTree = "<group>"; };
+		A7F0C1D22F9B4E6100A1C104 /* PlaybackHomeWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackHomeWidget.swift; sourceTree = "<group>"; };
+		A7F0C1D22F9B4E6100A1C105 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A7F0C1D22F9B4E6100A1C106 /* PlaybackWidgetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackWidgetStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,6 +117,9 @@
 			children = (
 				02871C2CD5DF695E255DEC9F /* PlaybackActivityAttributes.swift */,
 				B56255BA1AE18F4A7753B4AD /* PlaybackActionIntent.swift */,
+				A7F0C1D22F9B4E6100A1C101 /* PlaybackWidgetState.swift */,
+				A7F0C1D22F9B4E6100A1C102 /* PlaybackWidgetIntent.swift */,
+				A7F0C1D22F9B4E6100A1C103 /* AppGroup.entitlements */,
 			);
 			name = Shared;
 			path = Shared;
@@ -150,6 +166,7 @@
 				4F3ABDA2293187EA00DB6023 /* Preview Content */,
 				890E8F0ABB9E67D911969301 /* PrivacyInfo.xcprivacy */,
 				CDE7380883D0763026040A88 /* PlaybackActivityController.swift */,
+				A7F0C1D22F9B4E6100A1C106 /* PlaybackWidgetStore.swift */,
 				E384FD2DCA1CC2E2885AE8CC /* ContinuedExportTasks.swift */,
 			);
 			path = ClickTrack;
@@ -168,6 +185,8 @@
 			children = (
 				52CA6B860895DFE0D2312F15 /* PlaybackActivityBundle.swift */,
 				48A83C88CFAA6F80935D71C0 /* PlaybackActivityWidget.swift */,
+				A7F0C1D22F9B4E6100A1C104 /* PlaybackHomeWidget.swift */,
+				A7F0C1D22F9B4E6100A1C105 /* Localizable.xcstrings */,
 				8C034F1351AD8B0F82C255B7 /* Info.plist */,
 			);
 			name = PlaybackActivity;
@@ -240,6 +259,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				ru,
 				Base,
 			);
 			mainGroup = 4F3ABD90293187EA00DB6023;
@@ -273,6 +293,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A7F0C1D22F9B4E6100A1C206 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -353,6 +374,9 @@
 				ABB85E5913F2E147E00EE663 /* PlaybackActionIntent.swift in Sources */,
 				1E45717ED97592BB7CBDB0AB /* PlaybackActivityBundle.swift in Sources */,
 				D35730F82542767341F5A4A0 /* PlaybackActivityWidget.swift in Sources */,
+				A7F0C1D22F9B4E6100A1C202 /* PlaybackWidgetState.swift in Sources */,
+				A7F0C1D22F9B4E6100A1C204 /* PlaybackWidgetIntent.swift in Sources */,
+				A7F0C1D22F9B4E6100A1C205 /* PlaybackHomeWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -366,6 +390,9 @@
 				35A6973380591A6D60BEFFEA /* PlaybackActionIntent.swift in Sources */,
 				65EFB216EC47C7282190BFA4 /* PlaybackActivityController.swift in Sources */,
 				D2FD36C539D5A120B4E2423A /* ContinuedExportTasks.swift in Sources */,
+				A7F0C1D22F9B4E6100A1C201 /* PlaybackWidgetState.swift in Sources */,
+				A7F0C1D22F9B4E6100A1C203 /* PlaybackWidgetIntent.swift in Sources */,
+				A7F0C1D22F9B4E6100A1C207 /* PlaybackWidgetStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -384,6 +411,8 @@
 		485014A08FEB2CC633990B6E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.vsevolodganin.clicktrack.debug;
+				CODE_SIGN_ENTITLEMENTS = Shared/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 655VV3W7RL;
@@ -526,8 +555,10 @@
 		4F3ABDA8293187EA00DB6023 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.vsevolodganin.clicktrack.debug;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDebug;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Shared/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
@@ -565,8 +596,10 @@
 		4F3ABDA9293187EA00DB6023 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.vsevolodganin.clicktrack;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Shared/AppGroup.entitlements;
 				CODE_SIGN_IDENTITY = "$(CLICKTRACK_CODE_SIGN_IDENTITY:default=Apple Development)";
 				CODE_SIGN_STYLE = "$(CLICKTRACK_CODE_SIGN_STYLE:default=Automatic)";
 				CURRENT_PROJECT_VERSION = 12;
@@ -605,6 +638,8 @@
 		B1F7818CE00813A88FDB4E8E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.vsevolodganin.clicktrack;
+				CODE_SIGN_ENTITLEMENTS = Shared/AppGroup.entitlements;
 				CODE_SIGN_IDENTITY = "$(CLICKTRACK_CODE_SIGN_IDENTITY:default=Apple Development)";
 				CODE_SIGN_STYLE = "$(CLICKTRACK_CODE_SIGN_STYLE:default=Automatic)";
 				CURRENT_PROJECT_VERSION = 12;

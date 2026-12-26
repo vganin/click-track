@@ -189,11 +189,11 @@ class PlayerServiceAccessImpl(
         }
     }
 
-    private fun seekToPreviousCue() = seekInClickTrack { clickTrack, position ->
+    fun seekToPreviousCue() = seekInClickTrack { clickTrack, position ->
         clickTrack.cueAt(position)?.previousCueIndex()?.let(clickTrack::startOfCue)
     }
 
-    private fun seekToNextCue() = seekInClickTrack { clickTrack, position ->
+    fun seekToNextCue() = seekInClickTrack { clickTrack, position ->
         clickTrack.cueAt(position)?.let { clickTrack.nextCueIndex(it.index) }?.let(clickTrack::startOfCue)
     }
 

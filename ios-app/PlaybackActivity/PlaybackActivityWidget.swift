@@ -206,31 +206,47 @@ private struct PlaybackButton: View {
     }
 }
 
-private struct CueStripView: View {
-    let track: PlaybackActivityAttributes.ContentState.Track
+struct CueStripView: View {
+    let strip: [Int]
+    let cueIndex: Int
+    let trackColor: Color
+    let currentColor: Color
+    let otherColor: Color
 
     var body: some View {
         Canvas { context, size in
-            let count = track.strip.count / 3
+            let count = strip.count / 3
             let gap = min(2, size.width / CGFloat(max(count, 1)) / 4)
             for index in 0..<count {
-                let start = CGFloat(track.strip[index * 3]) / 1000
-                let end = CGFloat(track.strip[index * 3 + 1]) / 1000
-                let fill = CGFloat(track.strip[index * 3 + 2]) / 1000
+                let start = CGFloat(strip[index * 3]) / 1000
+                let end = CGFloat(strip[index * 3 + 1]) / 1000
+                let fill = CGFloat(strip[index * 3 + 2]) / 1000
                 let width = (end - start) * size.width - (index == count - 1 ? 0 : gap)
                 guard width > 0 else { continue }
 
                 let frame = CGRect(x: start * size.width, y: 0, width: width, height: size.height)
                 var segment = context
                 segment.clip(to: Path(roundedRect: frame, cornerRadius: min(4, width / 3)))
-                segment.fill(Path(frame), with: .color(.playbackText.opacity(0.12)))
+                segment.fill(Path(frame), with: .color(trackColor))
                 segment.fill(
                     Path(CGRect(x: frame.minX, y: size.height * (1 - fill), width: width, height: size.height * fill)),
-                    with: .color(.playbackCurrentCue.opacity(index == track.cueIndex ? 1 : 0.38))
+                    with: .color(index == cueIndex ? currentColor : otherColor)
                 )
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+private extension CueStripView {
+    init(track: PlaybackActivityAttributes.ContentState.Track) {
+        self.init(
+            strip: track.strip,
+            cueIndex: track.cueIndex,
+            trackColor: .playbackText.opacity(0.12),
+            currentColor: .playbackCurrentCue,
+            otherColor: .playbackCurrentCue.opacity(0.38)
+        )
     }
 }
 
