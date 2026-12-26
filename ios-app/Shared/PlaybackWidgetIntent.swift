@@ -12,7 +12,7 @@ enum WidgetAction: String, Codable {
 }
 
 @available(iOS 17.0, *)
-struct PlaybackWidgetIntent: AudioPlaybackIntent {
+struct PlaybackWidgetIntent: AudioPlaybackIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Control playback from the widget"
     static let isDiscoverable = false
 

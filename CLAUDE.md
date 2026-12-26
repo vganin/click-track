@@ -124,6 +124,8 @@ Both take an optional `version_name` input, which they pass to `:incrementAndroi
 **Home screen widget on iOS.**
 - `HomeScreenWidgetController` turns the shared `PlaybackWidgetContent` into a state for Swift. `PlaybackWidgetStore` saves it as a JSON file in the App Group and reloads the widget, because the extension is a separate process and can't call the app. Debug and release have their own App Groups (`APP_GROUP_IDENTIFIER`).
 - Texts come from Kotlin already localized. Only the widget picker's texts and the state before the app's first start (`PlaybackWidgetState.initial`) are in the extension's `Localizable.xcstrings`.
+- When the user swipes the app away during playback, the controller shows the idle metronome before the process ends, because nothing else would correct the widget. A crash still leaves it stale until the app runs again.
+- iOS lets a background app start a Live Activity only from a `LiveActivityIntent`, so `PlaybackWidgetIntent` is one too.
 - `PlaybackWidgetIntent` is an `AudioPlaybackIntent`, so iOS runs it in the app's process and launches the app in the background if needed. Such a launch has no scene. So `PlayerServiceComponent` lives as long as the app, and `MainViewControllerComponent` is its child. Nothing that the player needs may depend on the UI.
 - `perform` returns only after the widget got its new state or 2 seconds have passed, because iOS can suspend the app right after it.
 
