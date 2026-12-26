@@ -20,14 +20,14 @@ data class TrainingValidState(
 
         @Serializable
         @SerialName("com.vsevolodganin.clicktrack.state.redux.TrainingPersistableState.Ending.ByTempo") // For backward compatibility
-        class ByTempo(val endingTempo: BeatsPerMinute) : Ending {
+        data class ByTempo(val endingTempo: BeatsPerMinute) : Ending {
             override val kind: TrainingEndingKind
                 get() = TrainingEndingKind.BY_TEMPO
         }
 
         @Serializable
         @SerialName("com.vsevolodganin.clicktrack.state.redux.TrainingPersistableState.Ending.ByTime") // For backward compatibility
-        class ByTime(
+        data class ByTime(
             @Suppress("DEPRECATION") // Kept legacy serializer for backward compatibility
             @Serializable(with = com.vsevolodganin.clicktrack.utils.time.LegacyDurationSerializer::class)
             val duration: Duration,

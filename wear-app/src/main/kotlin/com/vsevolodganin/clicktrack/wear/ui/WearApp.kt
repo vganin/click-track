@@ -21,18 +21,27 @@ import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.wear.ClickTrackEditor
 import com.vsevolodganin.clicktrack.wear.CueValue
 import com.vsevolodganin.clicktrack.wear.R
+import com.vsevolodganin.clicktrack.wear.TrainingValue
 import com.vsevolodganin.clicktrack.wear.WearMetronome
 import com.vsevolodganin.clicktrack.wear.WearMode
+import com.vsevolodganin.clicktrack.wear.WearTraining
 import com.vsevolodganin.clicktrack.wear.changed
 import com.vsevolodganin.clicktrack.wear.withNextLengthUnit
 import com.vsevolodganin.clicktrack.wear.withNextNoteValue
 import kotlinx.coroutines.launch
 
 @Composable
-fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boolean, onTogglePlay: (WearMode) -> Unit) {
+fun WearApp(
+    metronome: WearMetronome,
+    editor: ClickTrackEditor,
+    training: WearTraining,
+    isAmbient: Boolean,
+    onTogglePlay: (WearMode) -> Unit,
+) {
     val currentState = metronome.state.collectAsState(initial = null)
     val currentClickTracks = metronome.clickTracks.collectAsState(initial = null)
     val currentPolyrhythmState = metronome.polyrhythmState.collectAsState(initial = null)
+    val currentTrainingState = training.state.collectAsState(initial = null)
 
     WearTheme {
         val navController = rememberSwipeDismissableNavController()
@@ -81,6 +90,7 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
                         state = state,
                         onClickTracksClick = { navController.navigate(CLICK_TRACKS) },
                         onPolyrhythmClick = { navController.navigate(POLYRHYTHM) },
+                        onTrainingClick = { navController.navigate(TRAINING) },
                         onBeatCountChange = metronome::setBeatCount,
                         onSubdivisionClick = { navController.navigate(SUBDIVISION) },
                         onSoundsClick = { navController.navigate(SOUNDS) },
@@ -118,6 +128,29 @@ fun WearApp(metronome: WearMetronome, editor: ClickTrackEditor, isAmbient: Boole
                         onLayer1Change = metronome::changeLayer1,
                         onLayer2Change = metronome::changeLayer2,
                         onTogglePlay = { onTogglePlay(WearMode.Polyrhythm) },
+                    )
+                }
+                composable(TRAINING) {
+                    val state = currentTrainingState.value ?: return@composable
+                    TrainingScreen(
+                        state = state,
+                        onValueClick = { navController.navigate("$TRAINING_VALUE/${it.name}") },
+                        onCreate = {
+                            scope.launch {
+                                val id = training.createClickTrack()
+                                navController.navigate(clickTrackRoute(id)) { popUpTo(TRAINING) { inclusive = true } }
+                            }
+                        },
+                    )
+                }
+                composable("$TRAINING_VALUE/{$VALUE}") { entry ->
+                    val state = currentTrainingState.value ?: return@composable
+                    val value = TrainingValue.valueOf(entry.arguments?.getString(VALUE) ?: return@composable)
+                    TrainingValueScreen(
+                        settings = state.settings,
+                        value = value,
+                        onChange = { training.change(value, it) },
+                        onModeClick = { training.switchMode(value) },
                     )
                 }
                 composable(CLICK_TRACKS) {
@@ -223,6 +256,8 @@ private const val SETTINGS = "settings"
 private const val SUBDIVISION = "subdivision"
 private const val SOUNDS = "sounds"
 private const val POLYRHYTHM = "polyrhythm"
+private const val TRAINING = "training"
+private const val TRAINING_VALUE = "trainingValue"
 private const val CLICK_TRACKS = "clickTracks"
 private const val CLICK_TRACK = "clickTrack"
 private const val EDIT = "edit"

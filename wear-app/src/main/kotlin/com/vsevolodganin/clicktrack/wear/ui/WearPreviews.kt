@@ -26,11 +26,18 @@ import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.training.TrainingClickTrackGenerator
+import com.vsevolodganin.clicktrack.training.TrainingEndingKind
+import com.vsevolodganin.clicktrack.training.TrainingMode
+import com.vsevolodganin.clicktrack.training.TrainingSettings
+import com.vsevolodganin.clicktrack.training.toValidState
 import com.vsevolodganin.clicktrack.wear.ClickTrackStart
 import com.vsevolodganin.clicktrack.wear.CueValue
+import com.vsevolodganin.clicktrack.wear.TrainingValue
 import com.vsevolodganin.clicktrack.wear.WearClickTrackState
 import com.vsevolodganin.clicktrack.wear.WearMetronomeState
 import com.vsevolodganin.clicktrack.wear.WearPolyrhythmState
+import com.vsevolodganin.clicktrack.wear.WearTrainingState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
@@ -56,11 +63,11 @@ fun SettingsScreenPreview() = SettingsPreview(hasAudioOutput = true)
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-fun NoOutputSettingsScreenPreview() = SettingsPreview(hasAudioOutput = false, firstItem = 6)
+fun NoOutputSettingsScreenPreview() = SettingsPreview(hasAudioOutput = false, firstItem = 7)
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
-fun ScrolledSettingsScreenPreview() = SettingsPreview(hasAudioOutput = true, firstItem = 4)
+fun ScrolledSettingsScreenPreview() = SettingsPreview(hasAudioOutput = true, firstItem = 5)
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -74,6 +81,51 @@ fun ScrolledSubdivisionScreenPreview() = SubdivisionPreview(NotePattern.SEPTUPLE
 private fun SubdivisionPreview(pattern: NotePattern) = PreviewBox {
     SubdivisionScreen(pattern = pattern, timeSignature = TimeSignature(4, 4), onSelect = {})
 }
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun TrainingScreenPreview() = TrainingPreview(firstItem = 0)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledTrainingScreenPreview() = TrainingPreview(firstItem = 4)
+
+@Composable
+private fun TrainingPreview(firstItem: Int) = PreviewBox {
+    TrainingScreen(
+        state = WearTrainingState(
+            settings = previewTrainingSettings,
+            clickTrack = TrainingClickTrackGenerator().generate(previewTrainingSettings.toValidState(), name = ""),
+        ),
+        onValueClick = {},
+        onCreate = {},
+        listState = rememberTransformingLazyColumnState(initialAnchorItemIndex = firstItem),
+    )
+}
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun TrainingEndingScreenPreview() = TrainingValuePreview(previewTrainingSettings, TrainingValue.ENDING)
+
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun TrainingTempoChangeScreenPreview() = TrainingValuePreview(
+    settings = previewTrainingSettings.withEndingKind(TrainingEndingKind.BY_TIME).withMode(TrainingMode.DECREASE_TEMPO),
+    value = TrainingValue.TEMPO_CHANGE,
+)
+
+@Composable
+private fun TrainingValuePreview(settings: TrainingSettings, value: TrainingValue) = PreviewBox {
+    TrainingValueScreen(settings = settings, value = value, onChange = {}, onModeClick = {})
+}
+
+private val previewTrainingSettings = TrainingSettings(
+    startingTempo = 120.bpm,
+    mode = TrainingMode.INCREASE_TEMPO,
+    tempoChange = 5.bpm,
+    segmentLength = CueDuration.Measures(4),
+    endingKind = TrainingEndingKind.BY_TEMPO,
+)
 
 @Preview(device = WearDevices.SMALL_ROUND)
 @Composable
@@ -270,6 +322,7 @@ private fun SettingsPreview(hasAudioOutput: Boolean, firstItem: Int = 0) = Previ
         state = previewState(hasAudioOutput = hasAudioOutput),
         onClickTracksClick = {},
         onPolyrhythmClick = {},
+        onTrainingClick = {},
         onBeatCountChange = {},
         onSubdivisionClick = {},
         onSoundsClick = {},

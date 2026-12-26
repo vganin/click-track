@@ -116,16 +116,45 @@ fun EditCueScreen(
 }
 
 @Composable
-fun EditValueScreen(cue: Cue, value: CueValue, onChange: (difference: Int) -> Unit, onModeClick: () -> Unit) {
+fun EditValueScreen(cue: Cue, value: CueValue, onChange: (difference: Int) -> Unit, onModeClick: () -> Unit) = ValueScreen(
+    title = stringResource(value.title),
+    number = when (value) {
+        CueValue.TEMPO -> cue.bpm.value.toString()
+        CueValue.TIME_SIGNATURE -> cue.timeSignature.noteCount.toString()
+        CueValue.LENGTH -> cue.duration.number()
+    },
+    mode = when (value) {
+        CueValue.TEMPO -> tapMode()
+        CueValue.TIME_SIGNATURE -> ValueMode(
+            label = "/ ${cue.timeSignature.noteValue}",
+            description = stringResource(R.string.wear_note_value, cue.timeSignature.noteValue),
+        )
+        CueValue.LENGTH -> cue.duration.unitMode()
+    },
+    onChange = onChange,
+    onModeClick = onModeClick,
+)
+
+internal class ValueMode(val label: String, val description: String = label)
+
+@Composable
+internal fun tapMode() = ValueMode(stringResource(R.string.wear_tap), stringResource(R.string.wear_tap_description))
+
+@Composable
+internal fun CueDuration.unitMode() = ValueMode(unit(), stringResource(R.string.wear_length_unit, unit()))
+
+@Composable
+internal fun ValueScreen(
+    title: String,
+    number: String,
+    mode: ValueMode?,
+    onChange: (difference: Int) -> Unit,
+    onModeClick: () -> Unit,
+) {
     ScreenScaffold(timeText = {}) {
         DialBox(modifier = Modifier.valueRotary(areTicksOn = true, onChange = onChange)) { unit ->
-            val number = when (value) {
-                CueValue.TEMPO -> cue.bpm.value.toString()
-                CueValue.TIME_SIGNATURE -> cue.timeSignature.noteCount.toString()
-                CueValue.LENGTH -> cue.duration.number()
-            }
             Text(
-                text = stringResource(value.title),
+                text = title,
                 modifier = Modifier.offset(y = unit * -56),
                 fontSize = unit.text(14),
                 maxLines = 1,
@@ -151,28 +180,21 @@ fun EditValueScreen(cue: Cue, value: CueValue, onChange: (difference: Int) -> Un
                 onClick = { onChange(1) },
                 modifier = Modifier.offset(x = unit * 64, y = unit * -6),
             )
-            val description = when (value) {
-                CueValue.TEMPO -> stringResource(R.string.wear_tap_description)
-                CueValue.TIME_SIGNATURE -> stringResource(R.string.wear_note_value, cue.timeSignature.noteValue)
-                CueValue.LENGTH -> stringResource(R.string.wear_length_unit, cue.duration.unit())
-            }
-            TextButton(
-                onClick = onModeClick,
-                modifier = Modifier
-                    .offset(y = unit * 48)
-                    .size(DpSize(unit * 84, unit * 40))
-                    .semantics { contentDescription = description },
-                colors = TextButtonDefaults.filledTonalTextButtonColors(),
-            ) {
-                Text(
-                    text = when (value) {
-                        CueValue.TEMPO -> stringResource(R.string.wear_tap)
-                        CueValue.TIME_SIGNATURE -> "/ ${cue.timeSignature.noteValue}"
-                        CueValue.LENGTH -> cue.duration.unit()
-                    },
-                    fontSize = unit.text(14),
-                    maxLines = 1,
-                )
+            if (mode != null) {
+                TextButton(
+                    onClick = onModeClick,
+                    modifier = Modifier
+                        .offset(y = unit * 48)
+                        .size(DpSize(unit * 88, unit * 40))
+                        .semantics { contentDescription = mode.description },
+                    colors = TextButtonDefaults.filledTonalTextButtonColors(),
+                ) {
+                    Text(
+                        text = mode.label,
+                        fontSize = unit.text(if (mode.label.length > 10) 12 else 14),
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -237,7 +259,7 @@ private fun Cue.tempoText(): String = stringResource(R.string.wear_tempo, bpm.va
 
 private fun Cue.timeSignatureText(): String = "${timeSignature.noteCount}/${timeSignature.noteValue}"
 
-private fun CueDuration.number(): String = when (this) {
+internal fun CueDuration.number(): String = when (this) {
     is CueDuration.Beats -> value.toString()
     is CueDuration.Measures -> value.toString()
     is CueDuration.Time -> value.clockText()
@@ -253,13 +275,13 @@ private fun CueDuration.unit(): String = stringResource(
 )
 
 @Composable
-private fun CueDuration.text(): String = when (this) {
+internal fun CueDuration.text(): String = when (this) {
     is CueDuration.Beats -> pluralStringResource(R.plurals.wear_beat_count, value, value)
     is CueDuration.Measures -> pluralStringResource(R.plurals.wear_bar_count, value, value)
     is CueDuration.Time -> number()
 }
 
-private fun Duration.clockText(): String = toComponents { hours, minutes, seconds, _ ->
+internal fun Duration.clockText(): String = toComponents { hours, minutes, seconds, _ ->
     val secondsText = seconds.toString().padStart(2, '0')
     if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$secondsText" else "$minutes:$secondsText"
 }

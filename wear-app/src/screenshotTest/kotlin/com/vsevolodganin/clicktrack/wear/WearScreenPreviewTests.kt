@@ -25,9 +25,13 @@ import com.vsevolodganin.clicktrack.wear.ui.PolyrhythmScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ScrolledEditCueScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ScrolledSettingsScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.ScrolledSubdivisionScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.ScrolledTrainingScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.SoundsScreenPreview
 import com.vsevolodganin.clicktrack.wear.ui.SubdivisionScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.TrainingEndingScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.TrainingScreenPreview
+import com.vsevolodganin.clicktrack.wear.ui.TrainingTempoChangeScreenPreview
 
 @PreviewTest
 @Preview(device = WearDevices.SMALL_ROUND)
@@ -323,6 +327,66 @@ fun LargeScrolledEditCueScreen() = ScrolledEditCueScreenPreview()
 @Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
 @Composable
 fun RussianScrolledEditCueScreen() = ScrolledEditCueScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun TrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeTrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianTrainingScreen() = TrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun ScrolledTrainingScreen() = ScrolledTrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeScrolledTrainingScreen() = ScrolledTrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianScrolledTrainingScreen() = ScrolledTrainingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun TrainingEndingScreen() = TrainingEndingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeTrainingEndingScreen() = TrainingEndingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianTrainingEndingScreen() = TrainingEndingScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND)
+@Composable
+fun TrainingTempoChangeScreen() = TrainingTempoChangeScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.LARGE_ROUND)
+@Composable
+fun LargeTrainingTempoChangeScreen() = TrainingTempoChangeScreenPreview()
+
+@PreviewTest
+@Preview(device = WearDevices.SMALL_ROUND, locale = "ru", fontScale = 1.24f)
+@Composable
+fun RussianTrainingTempoChangeScreen() = TrainingTempoChangeScreenPreview()
 
 @PreviewTest
 @Preview(device = WearDevices.SMALL_ROUND)
