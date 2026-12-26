@@ -13,6 +13,7 @@ internal class AudioSwitcher(
     sinks: List<Lazy<AudioSink>>,
     private val renderer: PrimitiveAudioMonoRenderer,
     logger: Logger,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     private val outputs = sinks.map { sink -> lazy { AudioOutput(sink.value, logger) } }
     private var current: AudioOutput? = null
@@ -21,9 +22,9 @@ internal class AudioSwitcher(
 
     suspend fun play(
         startingAt: Duration,
-        iteration: OpenEndRange<Duration>,
+        segments: Sequence<PlaybackSegment>,
         playerEvents: Sequence<PlayerEvent>,
-        reportProgress: (Duration) -> Unit,
+        reportProgress: (PlayedPosition) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     ) {
         val output = outputs.first { it.value !== current && it.value !in ringing }.value
@@ -39,24 +40,24 @@ internal class AudioSwitcher(
             renderer = renderer,
             sampleRate = SAMPLE_RATE,
             startingAt = startingAt,
-            iteration = iteration,
+            segments = segments,
             skippedClickStart = sharedClick?.expectedStart ?: IntRange.EMPTY,
         )
-        output.load(stream, iteration)
+        output.load(stream)
         replaceCurrentWith(output, swapDelay(), sharedClick.takeIf { stream.skippedClickFrame != null })
         var isStartReported = output.isStarted
-        if (isStartReported) reportProgress(startingAt)
+        if (isStartReported) reportProgress(PlayedPosition(startingAt, segments.first()))
         if (!output.fill()) return
 
         while (!output.isEnded) {
-            val checks = ringing.map { it.timeUntilSilenced() } + output.timeUntilNextIteration() + REFILL_INTERVAL
+            val checks = ringing.map { it.timeUntilSilenced() } + output.timeUntilNextJump() + REFILL_INTERVAL
             delay(if (isStartReported) checks.min() else minOf(checks.min(), output.timeUntilStarted()))
             silenceFinishedClicks()
             if (!isStartReported && output.isStarted) {
                 isStartReported = true
-                reportProgress(startingAt)
+                reportProgress(PlayedPosition(startingAt, segments.first()))
             }
-            output.reportIterations(reportProgress)
+            output.reportJumps(reportProgress)
             if (!output.fill()) return
         }
     }
@@ -82,7 +83,7 @@ internal class AudioSwitcher(
         ringing -= finished
     }
 
-    fun playingPosition(): Duration? = current?.positionAtSwap()?.also { swapPositionReadAt = TimeSource.Monotonic.markNow() }
+    fun playingPosition(): Duration? = current?.positionAtSwap()?.also { swapPositionReadAt = timeSource.markNow() }
 
     fun stop() {
         current?.stop()

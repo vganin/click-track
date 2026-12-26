@@ -14,6 +14,8 @@ class FakePlayerServiceAccess : PlayerServiceAccess {
 
         data class ChangeSection(val section: CueSection?) : Call
 
+        data object ContinuePastVamp : Call
+
         data object Pause : Call
 
         data object Resume : Call
@@ -30,6 +32,10 @@ class FakePlayerServiceAccess : PlayerServiceAccess {
 
     override fun changeSection(section: CueSection?) {
         calls += Call.ChangeSection(section)
+    }
+
+    override fun continuePastVamp() {
+        calls += Call.ContinuePastVamp
     }
 
     override fun pause() {

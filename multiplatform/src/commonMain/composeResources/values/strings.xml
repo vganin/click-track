@@ -56,6 +56,7 @@
     <string name="cue_subdivision_septuplets">septuplets</string>
     <string name="cue_subdivision_straight">%1$d per beat</string>
     <string name="cue_subdivision_triplets">triplets</string>
+    <string name="cue_vamp">vamp</string>
     <plurals name="cues_removed">
         <item quantity="one">%1$d cue deleted</item>
         <item quantity="other">%1$d cues deleted</item>
@@ -102,6 +103,8 @@
     <string name="edit_click_track_screen_title">Edit</string>
     <string name="edit_click_track_title_hint">Name your click track</string>
     <string name="edit_click_track_undo">Undo last change</string>
+    <string name="edit_click_track_vamp">Vamp</string>
+    <string name="edit_click_track_vamp_description">Repeats until you tap Continue. Plays once in exports.</string>
     <string name="export_again">Export again</string>
     <string name="export_close">Close</string>
     <string name="export_failed">Couldn’t export “%1$s”</string>
@@ -164,6 +167,7 @@
     <string name="now_playing_polyrhythm">%1$d against %2$d</string>
     <string name="play_click_track_bar">Bar in the cue</string>
     <string name="play_click_track_bar_position">Bar %1$d of %2$d</string>
+    <string name="play_click_track_continue">Continue</string>
     <string name="play_click_track_cue_position">Cue %1$d of %2$d</string>
     <string name="play_click_track_delete">Delete click track</string>
     <string name="play_click_track_delete_description">You can undo this right after</string>

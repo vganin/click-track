@@ -3,18 +3,16 @@ package com.vsevolodganin.clicktrack.primitiveaudio
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.nanoseconds
 
 internal class AudioOutput(private val sink: AudioSink, private val logger: Logger) {
     private var stream: PlaybackStream? = null
-    private var iteration = Duration.ZERO..<Duration.ZERO
     private var unwrittenSamples = FloatArray(0)
     private var framesWritten = 0
     private var endFrame: Int? = null
     private var silenceFrame = 0
     private var positionReadFrame = 0
     private val clicks = ArrayDeque<IntRange>()
-    private val iterationStarts = ArrayDeque<Int>()
+    private val jumps = ArrayDeque<PlaybackStream.Jump>()
 
     val startsWithClick: Boolean get() = clicks.firstOrNull()?.let { it.first < CLICK_START_TOLERANCE_FRAMES } == true
 
@@ -24,9 +22,8 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
 
     val isEnded: Boolean get() = endFrame?.let { framesUntil(it) <= -sink.outputLatencyFrames } == true
 
-    fun load(stream: PlaybackStream, iteration: OpenEndRange<Duration>) {
+    fun load(stream: PlaybackStream) {
         this.stream = stream
-        this.iteration = iteration
         fill(maxFrames = sink.firstFillFrames)
     }
 
@@ -39,7 +36,7 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
         framesWritten = 0
         endFrame = null
         clicks.clear()
-        iterationStarts.clear()
+        jumps.clear()
     }
 
     fun fill(maxFrames: Int? = null): Boolean {
@@ -61,12 +58,12 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
     fun positionAtSwap(): Duration? {
         val position = stream?.position ?: return null
         positionReadFrame = sink.headFrame + swapDelayFrames
+        val jump = jumps.firstOrNull { it.frame > positionReadFrame }
+        if (jump != null) {
+            return jump.from.range.endExclusive - convertFramesNumberToDuration(jump.frame - positionReadFrame, SAMPLE_RATE)
+        }
         val framesAhead = (endFrame ?: (framesWritten + unwrittenSamples.size)) - positionReadFrame
-        val heard = position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
-        if (heard >= iteration.start) return heard
-        val iterationDuration = iteration.endExclusive - iteration.start
-        val remainder = (heard - iteration.start).inWholeNanoseconds % iterationDuration.inWholeNanoseconds
-        return iteration.endExclusive + remainder.nanoseconds
+        return position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
     }
 
     fun clickAtSwap(delayFrames: Int): SharedClick? {
@@ -97,15 +94,21 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
 
     fun timeUntilStarted(): Duration = timeUntil(0).coerceAtLeast(MIN_CHECK_INTERVAL)
 
-    fun timeUntilNextIteration(): Duration =
-        iterationStarts.firstOrNull()?.let { timeUntil(it).coerceAtLeast(MIN_CHECK_INTERVAL) } ?: Duration.INFINITE
+    fun timeUntilNextJump(): Duration =
+        jumps.firstOrNull()?.let { timeUntil(it.frame).coerceAtLeast(MIN_CHECK_INTERVAL) } ?: Duration.INFINITE
 
-    fun reportIterations(reportProgress: (Duration) -> Unit) {
+    fun reportJumps(reportProgress: (PlayedPosition) -> Unit) {
         while (true) {
-            val framesLeft = framesUntil(iterationStarts.firstOrNull() ?: return)
+            val jump = jumps.firstOrNull() ?: return
+            val framesLeft = framesUntil(jump.frame)
             if (framesLeft > 0) return
-            iterationStarts.removeFirst()
-            reportProgress(iteration.start + convertFramesNumberToDuration(-framesLeft, SAMPLE_RATE))
+            jumps.removeFirst()
+            reportProgress(
+                PlayedPosition(
+                    position = jump.to.range.start + convertFramesNumberToDuration(-framesLeft, SAMPLE_RATE),
+                    segment = jump.to,
+                ),
+            )
         }
     }
 
@@ -117,7 +120,7 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
         }
         while (clicks.isNotEmpty() && framesUntil(clicks.first().last) < 0) clicks.removeFirst()
         block.clicks.forEach { clicks += framesWritten + it.first..framesWritten + it.last }
-        block.iterationStarts.forEach { iterationStarts += framesWritten + it }
+        block.jumps.forEach { jumps += PlaybackStream.Jump(framesWritten + it.frame, it.from, it.to) }
         return block.samples
     }
 

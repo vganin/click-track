@@ -63,21 +63,28 @@ class PlayClickTrackViewModelImpl(
 
     private class PendingSeek(val position: Duration, val seekCount: Int)
 
+    private data class Choices(
+        val seekPosition: Duration?,
+        val pendingSeek: PendingSeek?,
+        val section: CueSection?,
+        val pendingContinueCount: Int,
+    )
+
     private val seekPosition = MutableStateFlow<Duration?>(null)
     private val pendingSeek = MutableStateFlow<PendingSeek?>(null)
     private val heardSeekCount = MutableStateFlow(0)
     private val savedState: PlayClickTrackState? = consumeSavedState()
     private val section = MutableStateFlow(savedState?.section)
+    private val pendingContinueCount = MutableStateFlow(0)
+    private var heardContinueCount = 0
     private var isSectionChangePending = false
     private var isPlayedByPlayer = false
 
     override val state: StateFlow<PlayClickTrackState?> = combine(
         clickTrackRepository.getById(config.id).filterNotNull(),
         playerServiceAccess.playbackState(),
-        seekPosition,
-        pendingSeek,
-        section,
-    ) { clickTrack, playbackState, seekPosition, pendingSeek, section ->
+        combine(seekPosition, pendingSeek, section, pendingContinueCount, ::Choices),
+    ) { clickTrack, playbackState, (seekPosition, pendingSeek, section, pendingContinueCount) ->
         val progress = grabIf(playbackState?.id == clickTrack.id) { playbackState?.progress }
         PlayClickTrackState(
             clickTrack = clickTrack,
@@ -90,6 +97,8 @@ class PlayClickTrackViewModelImpl(
                 ?.takeIf { progress != null && playbackState != null && playbackState.seekCount < it.seekCount }
                 ?.position,
             section = clickTrack.value.fitted(section),
+            heldCueIndex = playbackState?.heldCueIndex
+                ?.takeIf { progress?.isPaused == false && playbackState.continueCount >= pendingContinueCount },
         )
     }.stateIn(scope, SharingStarted.Eagerly, savedState)
 
@@ -100,7 +109,11 @@ class PlayClickTrackViewModelImpl(
             playerServiceAccess.playbackState().collect { playbackState ->
                 isPlayedByPlayer = playbackState?.id == config.id
                 heardSeekCount.value = playbackState?.seekCount ?: 0
-                if (playbackState?.id != config.id) pendingSeek.value = null
+                heardContinueCount = playbackState?.continueCount ?: 0
+                if (playbackState?.id != config.id) {
+                    pendingSeek.value = null
+                    pendingContinueCount.value = 0
+                }
                 if (playbackState?.id == config.id && !playbackState.progress.isPaused) seekPosition.value = null
                 followSection(playbackState)
             }
@@ -178,6 +191,12 @@ class PlayClickTrackViewModelImpl(
             isSectionChangePending = true
             playerServiceAccess.changeSection(section)
         }
+    }
+
+    override fun onContinue() {
+        if (state.value?.heldCueIndex == null) return
+        pendingContinueCount.value = heardContinueCount + 1
+        playerServiceAccess.continuePastVamp()
     }
 
     private fun startAt(position: Duration) {

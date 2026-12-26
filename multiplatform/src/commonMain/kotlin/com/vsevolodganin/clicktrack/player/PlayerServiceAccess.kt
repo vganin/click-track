@@ -10,6 +10,8 @@ interface PlayerServiceAccess {
 
     fun changeSection(section: CueSection?)
 
+    fun continuePastVamp()
+
     fun pause()
 
     fun resume()

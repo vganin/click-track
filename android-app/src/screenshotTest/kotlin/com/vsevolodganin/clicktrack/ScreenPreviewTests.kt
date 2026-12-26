@@ -26,6 +26,7 @@ import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackOptionsPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackSectionScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackVampScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
@@ -560,6 +561,26 @@ fun LandscapePlayClickTrackOptions() = PlayClickTrackOptionsPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapePlayClickTrackOptions() = PlayClickTrackOptionsPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
 
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"

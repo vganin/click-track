@@ -60,7 +60,7 @@ class PlaybackStreamTest {
 
         val block = stream.render(8)!!
 
-        assertEquals(listOf(5), block.iterationStarts)
+        assertEquals(listOf(5), block.jumps.map { it.frame })
         assertEquals(300.milliseconds, stream.position)
     }
 
@@ -94,20 +94,32 @@ class PlaybackStreamTest {
 
     @Test
     fun `given looped section when rendering past its end then position returns to its start`() {
-        val stream = stream(beats.loop(true), startingAt = 10.seconds, iteration = 10.seconds..<12.seconds)
+        val stream = stream(beats.loop(true), startingAt = 10.seconds, segments = PlaybackSegment(10.seconds..<12.seconds).repeated())
 
         val block = stream.render(23)!!
 
-        assertEquals(listOf(20), block.iterationStarts)
+        assertEquals(listOf(20), block.jumps.map { it.frame })
         assertEquals(10300.milliseconds, stream.position)
+    }
+
+    @Test
+    fun `given segments of different places when rendering then position follows them`() {
+        val first = PlaybackSegment(Duration.ZERO..<1.seconds)
+        val second = PlaybackSegment(5.seconds..<6.seconds, heldCueIndex = 3)
+        val stream = stream(beats, segments = sequenceOf(first, second))
+
+        val block = stream.render(14)!!
+
+        assertEquals(listOf(second), block.jumps.map { it.to })
+        assertEquals(5400.milliseconds, stream.position)
     }
 
     private fun stream(
         events: Sequence<PlayerEvent>,
         startingAt: Duration = Duration.ZERO,
         skippedClickStart: IntRange = IntRange.EMPTY,
-        iteration: OpenEndRange<Duration> = Duration.ZERO..<2.seconds,
-    ) = PlaybackStream(events, sounds, renderer, SAMPLE_RATE, startingAt, iteration, skippedClickStart)
+        segments: Sequence<PlaybackSegment> = PlaybackSegment(Duration.ZERO..<2.seconds).repeated(),
+    ) = PlaybackStream(events, sounds, renderer, SAMPLE_RATE, startingAt, segments, skippedClickStart)
 
     private companion object {
         const val SAMPLE_RATE = 10

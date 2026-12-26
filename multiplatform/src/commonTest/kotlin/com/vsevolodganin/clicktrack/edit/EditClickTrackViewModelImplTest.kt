@@ -131,6 +131,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onCueTimeSignatureChange(cueId, TimeSignature(5, 8))
         viewModel.onCueDurationChange(cueId, CueDuration.Measures(8))
         viewModel.onCuePatternChange(cueId, NotePattern.STRAIGHT_X4)
+        viewModel.onCueVampChange(cueId, true)
 
         val expected = DefaultCue.copy(
             name = "Intro",
@@ -138,6 +139,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
             timeSignature = TimeSignature(5, 8),
             duration = CueDuration.Measures(8),
             pattern = NotePattern.STRAIGHT_X4,
+            isVamp = true,
         )
         assertEquals(listOf(clickTrack.cues[0], expected), viewModel.clickTrack.cues)
     }
@@ -493,5 +495,15 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         assertEquals(setOf(ids[0], ids[2]), viewModel.selectionIds.value)
         viewModel.onUndoClick()
         assertEquals(ids, viewModel.state.value!!.cues.map { it.id })
+    }
+
+    @Test
+    fun `given vamp at the end when adding cue then the new one is not a vamp`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onCueVampChange(viewModel.cueId(1), true)
+
+        viewModel.onAddCueClick()
+
+        assertEquals(listOf(false, true, false), viewModel.clickTrack.cues.map { it.isVamp })
     }
 }

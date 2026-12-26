@@ -401,4 +401,37 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(CueSection(1, 1), recreated.state.value?.section)
     }
+
+    @Test
+    fun `given held vamp when continuing then player is told and the vamp is not shown as held anymore`() = runTest {
+        player.playbackState.value = PlaybackState(id, PlayProgress(1.seconds), heldCueIndex = 0)
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it?.heldCueIndex == 0 }
+
+        viewModel.onContinue()
+
+        viewModel.state.awaitValue { it != null && it.heldCueIndex == null }
+        assertEquals(listOf<Call>(Call.ContinuePastVamp), player.calls)
+    }
+
+    @Test
+    fun `given continued vamp when the next one is held then it is shown`() = runTest {
+        player.playbackState.value = PlaybackState(id, PlayProgress(1.seconds), heldCueIndex = 0)
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it?.heldCueIndex == 0 }
+        viewModel.onContinue()
+
+        player.playbackState.value = PlaybackState(id, PlayProgress(1.seconds), heldCueIndex = 1, continueCount = 1)
+
+        viewModel.state.awaitValue { it?.heldCueIndex == 1 }
+    }
+
+    @Test
+    fun `given paused vamp when creating view model then there is nothing to continue`() = runTest {
+        player.playbackState.value = PlaybackState(id, PlayProgress(1.seconds, isPaused = true), heldCueIndex = 0)
+
+        val viewModel = pausedViewModel()
+
+        assertNull(viewModel.state.value?.heldCueIndex)
+    }
 }
