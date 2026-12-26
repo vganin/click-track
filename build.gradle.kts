@@ -219,14 +219,17 @@ tasks.register("updateAndroidReleaseDraft") {
 }
 
 tasks.register("uploadAppGalleryDraft") {
-    val apkFile = providers.gradleProperty("releaseAsset").map(::file)
-    val versionCode = providers.gradleProperty("clicktrack.android.versionCode")
+    val versionCode = providers.gradleProperty("clicktrack.android.versionCode").map(String::toInt)
     val versionName = providers.gradleProperty("clicktrack.android.versionName")
+    val apkFile = layout.buildDirectory.file("appgallery/click-track.apk")
+    val serviceAccountJson = providers.environmentVariable("PLAY_SERVICE_ACCOUNT_JSON")
     val clientId = providers.environmentVariable("HUAWEI_CLIENT_ID")
     val clientSecret = providers.environmentVariable("HUAWEI_CLIENT_SECRET")
     doLast {
-        AppGallery(clientId.get(), clientSecret.get())
-            .uploadToDraft(ReleaseDraft.ANDROID_PACKAGE_NAME, apkFile.get(), "click-track-v${versionName.get()}.apk")
+        val apk = apkFile.get().asFile
+        val appGallery = AppGallery(clientId.get(), clientSecret.get())
+        PlayGeneratedApks.downloadUniversalApk(serviceAccountJson.get(), ReleaseDraft.ANDROID_PACKAGE_NAME, versionCode.get(), apk)
+        appGallery.uploadToDraft(ReleaseDraft.ANDROID_PACKAGE_NAME, apk, "click-track-v${versionName.get()}.apk")
         println("Uploaded version ${versionName.get()} (${versionCode.get()}) to the AppGallery draft")
     }
 }
