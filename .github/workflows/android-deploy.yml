@@ -2,15 +2,10 @@ name: Android Deploy
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Full version to deploy, e.g. 2.0.1. Leave empty to keep the current version."
+      version_name:
+        description: "Version to deploy, e.g. 2.0.1. Leave empty to keep the version stored on the branch."
         required: false
         type: string
-      include_features:
-        description: "Include new features from main, not only hotfixes"
-        required: false
-        default: false
-        type: boolean
 concurrency:
   group: "deploy"
   cancel-in-progress: false
@@ -20,13 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: read
     steps:
-      - name: Check that the deploy runs from the default branch
-        if: github.ref_name != github.event.repository.default_branch
-        run: |
-          echo "::error::Run the deploy from ${{ github.event.repository.default_branch }}."
-          exit 1
       - name: Check that the deploy key is set
         env:
           VERSION_UPDATER_DEPLOY_KEY: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
@@ -39,6 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.ref_name }}
           ssh-key: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
       - name: Setup JDK 21
         uses: actions/setup-java@v6
@@ -46,22 +36,16 @@ jobs:
           distribution: 'zulu'
           java-version: 21
           cache: 'gradle'
-      - name: Prepare release branch
-        id: release
+      - name: Bump app version
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-          INCLUDE_FEATURES: ${{ inputs.include_features }}
+          VERSION_NAME: ${{ inputs.version_name }}
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          ./gradlew :prepareAndroidRelease -PreleaseVersion="$VERSION" -PincludeFeatures="$INCLUDE_FEATURES"
-      - name: Push main and release branch
-        env:
-          BRANCH: ${{ steps.release.outputs.branch }}
-        run: git push --atomic origin "refs/heads/$GITHUB_REF_NAME" "refs/heads/$BRANCH"
+          ./gradlew :bumpAndroidAppVersion -PversionName="$VERSION_NAME"
+          git push origin HEAD
       - name: Build Android app
-        working-directory: release
         run: >
           ./gradlew -s
           :android-app:bundleRelease
@@ -69,7 +53,7 @@ jobs:
         uses: r0adkll/sign-android-release@v1
         id: sign_app
         with:
-          releaseDirectory: release/android-app/build/outputs/bundle/release
+          releaseDirectory: android-app/build/outputs/bundle/release
           signingKeyBase64: ${{ secrets.GPC_KEYSTORE }}
           alias: ${{ secrets.GPC_KEY_ALIAS }}
           keyStorePassword: ${{ secrets.GPC_KEYSTORE_PASSWORD }}
@@ -85,12 +69,5 @@ jobs:
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release.outputs.version }}
-          BUILD_NUMBER: ${{ steps.release.outputs.build_number }}
-          COMMIT: ${{ steps.release.outputs.commit }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
-        run: >
-          ./gradlew :updateAndroidReleaseDraft
-          -PreleaseVersion="$VERSION"
-          -PreleaseBuildNumber="$BUILD_NUMBER"
-          -PreleaseCommit="$COMMIT"
+        run: ./gradlew :updateAndroidReleaseDraft

@@ -2,15 +2,10 @@ name: iOS Deploy
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Full version to deploy, e.g. 2.0.1. Leave empty to keep the current version."
+      version_name:
+        description: "Version to deploy, e.g. 2.0.1. Leave empty to keep the version stored on the branch."
         required: false
         type: string
-      include_features:
-        description: "Include new features from main, not only hotfixes"
-        required: false
-        default: false
-        type: boolean
 concurrency:
   group: "deploy"
   cancel-in-progress: false
@@ -20,13 +15,7 @@ jobs:
     runs-on: xcode-27
     permissions:
       contents: write
-      pull-requests: read
     steps:
-      - name: Check that the deploy runs from the default branch
-        if: github.ref_name != github.event.repository.default_branch
-        run: |
-          echo "::error::Run the deploy from ${{ github.event.repository.default_branch }}."
-          exit 1
       - name: Check that the deploy key is set
         env:
           VERSION_UPDATER_DEPLOY_KEY: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
@@ -39,6 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.ref_name }}
           ssh-key: ${{ secrets.VERSION_UPDATER_DEPLOY_KEY }}
       - name: Setup JDK 21
         uses: actions/setup-java@v6
@@ -62,20 +52,15 @@ jobs:
           path: ~/Library/Caches/org.swift.swiftpm
           key: swiftpm-${{ runner.os }}-${{ hashFiles('.swiftpm-locks/default/swiftImport/Package.resolved', 'ios-app/ClickTrack.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: swiftpm-${{ runner.os }}-
-      - name: Prepare release branch
-        id: release
+      - name: Bump app version
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-          INCLUDE_FEATURES: ${{ inputs.include_features }}
+          VERSION_NAME: ${{ inputs.version_name }}
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          ./gradlew :prepareIosRelease -PreleaseVersion="$VERSION" -PincludeFeatures="$INCLUDE_FEATURES"
-      - name: Push main and release branch
-        env:
-          BRANCH: ${{ steps.release.outputs.branch }}
-        run: git push --atomic origin "refs/heads/$GITHUB_REF_NAME" "refs/heads/$BRANCH"
+          ./gradlew :bumpIosAppVersion -PversionName="$VERSION_NAME"
+          git push origin HEAD
       - name: Install signing certificate and provisioning profiles
         env:
           CERTIFICATE_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12_BASE64 }}
@@ -113,7 +98,6 @@ jobs:
           install_profile app_store "$PROVISIONING_PROFILE_BASE64" PROVISIONING_PROFILE_UUID
           install_profile playback_activity "$PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_BASE64" PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID
       - name: Archive iOS app
-        working-directory: release
         run: >
           xcodebuild
           -project ios-app/ClickTrack.xcodeproj
@@ -137,7 +121,7 @@ jobs:
           export_options_path="$RUNNER_TEMP/ExportOptions.plist"
 
           printf '%s' "$API_KEY_P8" > "$api_key_path"
-          cp release/ios-app/ExportOptions.plist "$export_options_path"
+          cp ios-app/ExportOptions.plist "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack string $PROVISIONING_PROFILE_UUID" "$export_options_path"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.vsevolodganin.clicktrack.liveactivity string $PLAYBACK_ACTIVITY_PROVISIONING_PROFILE_UUID" "$export_options_path"
@@ -165,13 +149,7 @@ jobs:
       - name: Create or update GitHub release draft
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release.outputs.version }}
-          COMMIT: ${{ steps.release.outputs.commit }}
-        run: >
-          ./gradlew :updateIosReleaseDraft
-          -PreleaseVersion="$VERSION"
-          -PreleaseCommit="$COMMIT"
-          -PreleaseAsset="$RUNNER_TEMP/ipa/ClickTrack.ipa"
+        run: ./gradlew :updateIosReleaseDraft -PreleaseAsset="$RUNNER_TEMP/ipa/ClickTrack.ipa"
       - name: Clean up signing
         if: always()
         run: |
