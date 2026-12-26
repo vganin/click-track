@@ -1,11 +1,7 @@
 package com.vsevolodganin.clicktrack.player
 
 import clicktrack.multiplatform.generated.resources.bpm_value
-import clicktrack.multiplatform.generated.resources.cue_default_name
 import clicktrack.multiplatform.generated.resources.now_playing_metronome
-import clicktrack.multiplatform.generated.resources.player_service_notification_cue
-import clicktrack.multiplatform.generated.resources.player_service_notification_next_cue
-import clicktrack.multiplatform.generated.resources.player_service_notification_next_end
 import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
 import com.vsevolodganin.clicktrack.di.component.PlayerServiceScope
 import com.vsevolodganin.clicktrack.model.ClickTrack
@@ -63,7 +59,6 @@ class NowPlayingContentProvider(
         isPaused: Boolean,
     ): NowPlayingContent? {
         val cue = clickTrack.cues.getOrNull(cueIndex) ?: return null
-        val nextCueIndex = clickTrack.nextCueIndex(cueIndex)
         val cueDuration = cue.durationAsTimeWithBpmOffset(clickTrack.tempoOffset)
         return NowPlayingContent(
             id = id,
@@ -75,31 +70,12 @@ class NowPlayingContentProvider(
                 duration = clickTrack.durationInTime,
                 position = position.coerceIn(Duration.ZERO, clickTrack.durationInTime),
                 cueIndex = cueIndex,
-                hasNextCue = nextCueIndex != null,
+                hasNextCue = clickTrack.nextCueIndex(cueIndex) != null,
                 cueName = clickTrack.cueName(cueIndex),
-                nextLabel = if (nextCueIndex != null) {
-                    getString(MultiplatformRes.string.player_service_notification_next_cue, clickTrack.cueDescription(nextCueIndex))
-                } else {
-                    getString(MultiplatformRes.string.player_service_notification_next_end)
-                },
+                nextLabel = clickTrack.nextCueDescription(cueIndex),
                 cueDuration = cueDuration,
                 cueRemaining = (clickTrack.startOfCue(cueIndex) + cueDuration - position).coerceIn(Duration.ZERO, cueDuration),
             ),
-        )
-    }
-
-    private suspend fun ClickTrack.cueName(index: Int): String {
-        return cues[index].name?.takeIf(String::isNotBlank) ?: getString(MultiplatformRes.string.cue_default_name, index + 1)
-    }
-
-    private suspend fun ClickTrack.cueDescription(index: Int): String {
-        val cue = cues[index]
-        return getString(
-            MultiplatformRes.string.player_service_notification_cue,
-            cueName(index),
-            (cue.bpm + tempoOffset).value,
-            cue.timeSignature.noteCount,
-            cue.timeSignature.noteValue,
         )
     }
 
