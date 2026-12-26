@@ -35,6 +35,7 @@ class MainApplication : Application() {
         }
 
         themeManager.start()
+        component.playbackWidget.start()
     }
 
     private fun strictMode() {

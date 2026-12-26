@@ -13,4 +13,9 @@
     <string name="notification_channel_export">Export</string>
     <string name="notification_channel_playing_now">Playing Now</string>
     <string name="shortcuts_metronome">Metronome</string>
+    <string name="widget_description">See the tempo, start and stop the metronome, and change its tempo.</string>
+    <string name="widget_name">Playback</string>
+    <string name="widget_preview_tempo" translatable="false">120</string>
+    <string name="widget_preview_time_signature" translatable="false">4/4</string>
+    <string name="widget_tempo_unit">BPM</string>
 </resources>
