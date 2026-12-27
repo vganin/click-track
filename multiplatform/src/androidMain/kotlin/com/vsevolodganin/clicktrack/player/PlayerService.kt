@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -69,6 +70,8 @@ class PlayerService : Service() {
             }
             context.startService(intent)
         }
+
+        fun startMetronomeIntent(context: Context): Intent = serviceIntent(context).setAction(ACTION_START_METRONOME)
 
         fun pause(context: Context) {
             context.startService(
@@ -104,6 +107,7 @@ class PlayerService : Service() {
 
         private const val EXTRA_START_ARGUMENTS = "start_arguments"
         private const val ACTION_START = "start"
+        private const val ACTION_START_METRONOME = "start_metronome"
         private const val ACTION_STOP = "stop"
         private const val ACTION_PAUSE = "pause"
         private const val ACTION_RESUME = "resume"
@@ -197,6 +201,9 @@ class PlayerService : Service() {
     private lateinit var latencyTracker: LatencyTracker
 
     @Inject
+    private lateinit var playingNow: PlayingNow
+
+    @Inject
     private lateinit var logger: Logger
 
     override fun onCreate() {
@@ -215,6 +222,7 @@ class PlayerService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         notificationManager.cancel(R.id.notification_player)
+        playingNow.set(null)
         releaseMediaSession()
         mediaSessionPlayer.release()
         disposePlayer()
@@ -226,9 +234,11 @@ class PlayerService : Service() {
             ACTION_START -> {
                 val arguments = intent.getStringExtra(EXTRA_START_ARGUMENTS)?.let { Json.decodeFromString<State>(it) }
                     ?: throw RuntimeException("No start arguments were supplied")
-                state.update { previous ->
-                    arguments.copy(seekCount = if (arguments.startAtProgress == null) previous?.seekCount ?: seekCount else ++seekCount)
-                }
+                start(arguments)
+            }
+            ACTION_START_METRONOME -> {
+                enterForeground()
+                start(State(ClickTrackId.Builtin.Metronome, startAtProgress = null, soundsId = null, isPaused = false))
             }
             ACTION_STOP -> state.value = null
             ACTION_PAUSE -> state.update { it?.copy(isPaused = true) }
@@ -248,12 +258,28 @@ class PlayerService : Service() {
 
     override fun onBind(intent: Intent?): IBinder = PlayerServiceBinder(player.playbackState())
 
+    private fun start(arguments: State) {
+        state.update { previous ->
+            arguments.copy(seekCount = if (arguments.startAtProgress == null) previous?.seekCount ?: seekCount else ++seekCount)
+        }
+    }
+
+    private fun enterForeground() {
+        if (foregroundNotificationId != null) return
+        val controls = userPreferences.playbackControls.value.orAvailable()
+        showForegroundNotification(
+            id = if (controls.showsNotification) R.id.notification_playing_now else R.id.notification_player,
+            notification = startingNotification(this, notificationChannels.playingNow),
+        )
+    }
+
     private fun initializePlayer() {
         scope.apply {
             launch { audioFocusComponent() }
             launch { foregroundComponent() }
             launch { mediaSessionProgressComponent() }
             launch { playbackComponent() }
+            launch { playingNowComponent() }
             launch { player.keepSelectedSoundsReady() }
         }
     }
@@ -295,6 +321,7 @@ class PlayerService : Service() {
             userPreferences.playsWithOtherAudioFlow,
             audioFocusManager.hasFocus(),
         ) { playsWithOtherAudio, hasFocus -> playsWithOtherAudio || hasFocus }
+            .dropWhile { isAllowedToPlay -> !isAllowedToPlay }
             .collect { isAllowedToPlay ->
                 if (!isAllowedToPlay) {
                     state.emit(null)
@@ -312,7 +339,7 @@ class PlayerService : Service() {
                 TwoLayerPolyrhythmId -> intentFactory.navigatePolyrhythms()
             }
             if (id == null || tapIntent == null) {
-                stopForeground()
+                if (state.value == null) stopForeground()
             } else {
                 notificationContent(id, args.isPaused)
                     .distinctUntilChanged()
@@ -363,7 +390,14 @@ class PlayerService : Service() {
 
                 audioFocusManager.releaseAudioFocus()
                 state.emit(null)
+                if (foregroundNotificationId != null) stopForeground()
             }
+        }
+    }
+
+    private suspend fun playingNowComponent() {
+        state.collect { state ->
+            playingNow.set(state?.let { PlayingNow.Item(it.id, it.isPaused) })
         }
     }
 

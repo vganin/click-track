@@ -13,4 +13,7 @@
     <string name="notification_channel_export">Экспорт</string>
     <string name="notification_channel_playing_now">Сейчас играет</string>
     <string name="shortcuts_metronome">Метроном</string>
+    <string name="widget_description">Показывает темп, запускает и останавливает метроном и меняет его темп.</string>
+    <string name="widget_name">Воспроизведение</string>
+    <string name="widget_tempo_unit">уд/мин</string>
 </resources>

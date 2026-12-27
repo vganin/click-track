@@ -2,4 +2,11 @@
 <resources>
     <color name="blood_red">#FFA53030</color>
     <color name="ash_black">#FF1B1A1A</color>
+    <color name="widget_background">#FFEFEEEE</color>
+    <color name="widget_text">#FF1B1A1A</color>
+    <color name="widget_text_secondary">#FF5B5A5A</color>
+    <color name="widget_control">#171B1A1A</color>
+    <color name="widget_play">#FFA53030</color>
+    <color name="widget_on_play">#FFEFEEEE</color>
+    <color name="widget_ripple">#331B1A1A</color>
 </resources>
