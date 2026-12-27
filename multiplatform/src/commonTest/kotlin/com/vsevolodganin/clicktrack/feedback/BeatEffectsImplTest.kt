@@ -10,6 +10,7 @@ import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.player.PlayableContentProvider
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.settings.ScreenOnMode
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
@@ -148,7 +149,6 @@ class BeatEffectsImplTest {
         delay(300.milliseconds)
 
         assertEquals(emptyList(), vibrations.value)
-        assertEquals(false, effects.isActive.value)
     }
 
     @Test
@@ -159,7 +159,6 @@ class BeatEffectsImplTest {
 
         delay(300.milliseconds)
         assertEquals(emptyList(), vibrations.value)
-        assertEquals(false, effects.isActive.value)
     }
 
     @Test
@@ -174,11 +173,13 @@ class BeatEffectsImplTest {
     }
 
     @Test
-    fun `given effects on when metronome plays then they are active`() = runBlocking {
-        preferences.flashOnBeat.value = true
+    fun `given screen is not kept on when metronome plays then nothing vibrates`() = runBlocking {
+        preferences.vibrateOnBeat.value = true
+        preferences.screenOnMode.value = ScreenOnMode.OFF
 
-        playMetronome(Duration.ZERO)
+        playMetronome(1900.milliseconds)
 
-        assertEquals(true, effects.isActive.awaitValue { it })
+        delay(300.milliseconds)
+        assertEquals(emptyList(), vibrations.value)
     }
 }

@@ -32,7 +32,6 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenViewModel
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModel
 import com.vsevolodganin.clicktrack.export.InAppExport
-import com.vsevolodganin.clicktrack.feedback.BeatEffects
 import com.vsevolodganin.clicktrack.ui.piece.BeatFlashOverlay
 import com.vsevolodganin.clicktrack.ui.piece.BottomBarHeight
 import com.vsevolodganin.clicktrack.ui.piece.DrawerMessages
@@ -56,6 +55,8 @@ fun RootView(viewModel: RootViewModel, inAppExport: InAppExport) {
     ClickTrackTheme {
         ForcedHapticFeedback {
             Box {
+                val isScreenKeptOn by viewModel.isScreenKeptOn.collectAsState()
+                if (isScreenKeptOn) KeepScreenOn()
                 ModalNavigationDrawer(
                     drawerState = drawerState(viewModel.drawer),
                     drawerContent = { DrawerView(viewModel.drawer) },
@@ -80,17 +81,10 @@ fun RootView(viewModel: RootViewModel, inAppExport: InAppExport) {
                         }
                     }
                 }
-                BeatEffectsView(viewModel.beatEffects)
+                BeatFlashOverlay(viewModel.beatEffects.flashes, Modifier.fillMaxSize())
             }
         }
     }
-}
-
-@Composable
-private fun BeatEffectsView(beatEffects: BeatEffects) {
-    val isActive by beatEffects.isActive.collectAsState()
-    if (isActive) KeepScreenOn()
-    BeatFlashOverlay(beatEffects.flashes, Modifier.fillMaxSize())
 }
 
 @Composable

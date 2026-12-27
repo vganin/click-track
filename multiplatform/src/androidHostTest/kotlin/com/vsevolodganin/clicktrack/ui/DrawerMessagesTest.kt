@@ -80,6 +80,7 @@ class DrawerMessagesTest {
         val rootViewModel = object : RootViewModel {
             override val drawer = drawerViewModel
             override val beatEffects = FakeBeatEffects()
+            override val isScreenKeptOn = MutableStateFlow(false)
             override val screens: ScreenStackState = MutableValue(
                 ChildStack(Child.Created(ScreenConfiguration.ClickTrackList, ScreenViewModel.ClickTrackList(listViewModel))),
             )

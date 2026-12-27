@@ -204,10 +204,11 @@
     <string name="selection_delete">Delete selected</string>
     <string name="selection_none">Select none</string>
     <string name="selection_start">Select</string>
-    <string name="settings_flash_on_beat">Flash screen on beat</string>
+    <string name="settings_beat_effects_unavailable">Not available with Off selected in Keep screen on.</string>
     <string name="settings_count_in">Count-in</string>
     <string name="settings_count_in_description">Bars played before a saved click track starts from the beginning. They aren’t added to exported audio.</string>
     <string name="settings_count_in_off">Off</string>
+    <string name="settings_flash_on_beat">Flash screen on beat</string>
     <string name="settings_flash_on_beat_description">Strong beats flash stronger. At most three flashes a second, so fast tempos skip some beats.</string>
     <string name="settings_ignore_audio_focus">Play with other audio</string>
     <string name="settings_ignore_audio_focus_description">Turn off to automatically stop click track playback when other audio starts.</string>
@@ -230,6 +231,13 @@
     <string name="settings_playback_controls_notification_description">Click Track’s own notification, with the current cue, the track’s shape and what’s next.</string>
     <string name="settings_playback_controls_system_player">System player</string>
     <string name="settings_playback_controls_system_player_description">The standard Android media player, with the tempo, the track’s shape and progress. It doesn’t show what’s next.</string>
+    <string name="settings_screen_on">Keep screen on</string>
+    <string name="settings_screen_on_app_open">When the app is open</string>
+    <string name="settings_screen_on_app_open_description">The screen stays on even when nothing plays.</string>
+    <string name="settings_screen_on_off">Off</string>
+    <string name="settings_screen_on_off_description">The screen turns off after your phone’s usual timeout.</string>
+    <string name="settings_screen_on_playing">When playing</string>
+    <string name="settings_screen_on_playing_description">The screen stays on while something plays in the app.</string>
     <string name="settings_screen_title">Settings</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_auto">Auto</string>

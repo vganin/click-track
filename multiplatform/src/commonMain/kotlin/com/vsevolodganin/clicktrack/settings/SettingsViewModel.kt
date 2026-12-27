@@ -16,6 +16,8 @@ interface SettingsViewModel {
 
     fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean)
 
+    fun onScreenOnModeChange(screenOnMode: ScreenOnMode)
+
     fun onFlashOnBeatChange(flashOnBeat: Boolean)
 
     fun onVibrateOnBeatChange(vibrateOnBeat: Boolean)

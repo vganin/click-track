@@ -28,6 +28,7 @@ import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingSoundLibraryScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenOffPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenEndingAfterTimePreview
@@ -198,6 +199,36 @@ fun LargeTextMediumPolyrhythmsScreen() = WithLinearTextScale(1.3f) { Polyrhythms
 @Preview(device = DEVICE)
 @Composable
 fun SettingsScreen() = SettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = FULL_SETTINGS_DEVICE)
+@Composable
+fun FullSettingsScreen() = SettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = FULL_SETTINGS_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkFullSettingsScreen() = SettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = FULL_SETTINGS_DEVICE)
+@Composable
+fun ScreenOffSettingsScreen() = SettingsScreenOffPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_FULL_SETTINGS_DEVICE)
+@Composable
+fun LandscapeScreenOffSettingsScreen() = SettingsScreenOffPreview()
+
+@PreviewTest
+@Preview(device = FULL_SETTINGS_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkScreenOffSettingsScreen() = SettingsScreenOffPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_FULL_SETTINGS_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeScreenOffSettingsScreen() = SettingsScreenOffPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)
@@ -539,6 +570,8 @@ fun LandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 @Composable
 fun DarkLandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 
+private const val FULL_SETTINGS_DEVICE = "spec:width=400dp,height=1500dp,dpi=320"
+private const val LANDSCAPE_FULL_SETTINGS_DEVICE = "spec:width=1100dp,height=1000dp,dpi=320"
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"
 private const val SHORT_DEVICE = "spec:width=375dp,height=647dp,dpi=320"
 private const val SMALL_DEVICE = "spec:width=360dp,height=592dp,dpi=320"

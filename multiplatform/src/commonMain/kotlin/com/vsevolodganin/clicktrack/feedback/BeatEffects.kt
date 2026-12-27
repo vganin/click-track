@@ -28,8 +28,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -38,13 +36,11 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class BeatFlash(val isStrong: Boolean)
 
 interface BeatEffects {
-    val isActive: StateFlow<Boolean>
     val flashes: SharedFlow<BeatFlash>
 }
 
@@ -58,21 +54,12 @@ class BeatEffectsImpl(
     private val userPreferences: UserPreferencesRepository,
     private val vibrator: BeatVibrator,
 ) : BeatEffects {
-    private data class Settings(val flash: Boolean, val vibrate: Boolean) {
-        val isAnyOn: Boolean get() = flash || vibrate
-    }
-
     private class HeardBeats(val timeline: BeatTimeline, val progress: PlayProgress)
 
     private class PlayedBeat(val beat: Beat, val timeline: BeatTimeline, val playedAt: TimeMark)
 
     private val scope = componentContext.coroutineScope()
-    private val settings = combine(userPreferences.flashOnBeat.flow, userPreferences.vibrateOnBeat.flow, ::Settings).distinctUntilChanged()
     private var job: Job? = null
-
-    override val isActive: StateFlow<Boolean> = combine(settings, playerServiceAccess.playbackState()) { settings, playbackState ->
-        settings.isAnyOn && playbackState != null && !playbackState.progress.isPaused && playbackState.id.hasBeatEffects
-    }.stateIn(scope, SharingStarted.Eagerly, initialValue = false)
 
     override val flashes = MutableSharedFlow<BeatFlash>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -80,13 +67,13 @@ class BeatEffectsImpl(
         componentContext.lifecycle.doOnStart {
             job?.cancel()
             job = scope.launch {
-                settings.collectLatest { if (it.isAnyOn) playEffects(it) }
+                userPreferences.beatEffectsFlow.collectLatest { if (it.isAnyOn) playEffects(it) }
             }
         }
         componentContext.lifecycle.doOnStop { job?.cancel() }
     }
 
-    private suspend fun playEffects(settings: Settings) {
+    private suspend fun playEffects(settings: BeatEffectsSettings) {
         val flashLimiter = FlashLimiter()
         var lastBeat: PlayedBeat? = null
         heardBeats().collectLatest { heard ->
@@ -133,8 +120,6 @@ class BeatEffectsImpl(
         is ClickTrackId -> playableContentProvider.clickTrackFlow(id).distinctUntilChanged().map { it?.beatTimeline() }
         TwoLayerPolyrhythmId -> playableContentProvider.twoLayerPolyrhythmFlow().map { it.beatTimeline() }
     }
-
-    private val PlayableId.hasBeatEffects: Boolean get() = this !is ClickTrackId.Builtin.ClickSoundsTest
 
     private companion object {
         val MAX_LATENESS: Duration = 25.milliseconds
