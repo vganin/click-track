@@ -14,13 +14,15 @@ data class Cue(
     val accents: List<BeatAccent>? = null,
     val endBpm: BeatsPerMinute? = null,
 ) {
+    val finalBpm: BeatsPerMinute get() = endBpm ?: bpm
+
     fun durationAsTimeWithBpmOffset(offset: BeatsPerMinuteOffset): Duration {
-        return duration.asTimeGiven(averageBeatInterval(bpm + offset, (endBpm ?: bpm) + offset), timeSignature)
+        return duration.asTimeGiven(averageBeatInterval(bpm + offset, finalBpm + offset), timeSignature)
     }
 
     fun tempoCurve(offset: BeatsPerMinuteOffset) = TempoCurve(
         start = bpm + offset,
-        end = (endBpm ?: bpm) + offset,
+        end = finalBpm + offset,
         duration = durationAsTimeWithBpmOffset(offset),
     )
 }

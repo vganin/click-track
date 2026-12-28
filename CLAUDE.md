@@ -188,7 +188,7 @@ Normal releases are deployed from main. When main already has features that a ho
 - `Cue.endBpm` is the optional end tempo. `null` means a constant tempo, so older saved click tracks need no migration. The click track's tempo offset applies to both tempos.
 - The tempo changes evenly over time, not over beats, so a cue lasts as long as its beats take at the average of the two tempos.
 - `Cue.tempoCurve(offset)` returns a `TempoCurve`, which converts between beats and time in both directions. Use it for anything inside a cue: a multiple of `bpm.interval` is wrong while the tempo changes. It continues at the end tempo after the cue's end.
-- `toPlayerEvents` takes each event's length from the curve, so subdivisions follow the tempo too. A constant tempo keeps its own branch there, which adds up exact intervals, so existing click tracks sound the same.
+- `toPlayerEvents` takes each event's length from the curve, so subdivisions follow the tempo too. A constant tempo goes through the same calculation.
 
 **Metronome accents.**
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
