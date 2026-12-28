@@ -10,6 +10,8 @@ Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compos
 
 Don't write code comments. Put knowledge worth keeping for future work in this file instead.
 
+Keep the code simple. Don't add a lot of code, or hacky code, to cover an edge case. Describe the edge case to the user and ask first whether they want it handled.
+
 ## Pull requests
 
 If a pull request adds or changes UI, cover it with screenshot tests, so the images show up in the diff. If the tests can't cover it, say so in the description and list what to look at.
