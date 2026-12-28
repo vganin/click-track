@@ -24,7 +24,7 @@ class ClickTrackFileFormatTest {
     private val clickTrack = ClickTrack(
         name = "Песня \"1\"",
         cues = listOf(
-            Cue("Intro", 90.bpm, TimeSignature(7, 8), CueDuration.Measures(4), NotePattern.TRIPLET_X2),
+            Cue("Intro", 90.bpm, TimeSignature(7, 8), CueDuration.Measures(4), NotePattern.TRIPLET_X2, endBpm = 140.bpm),
             Cue(null, 120.bpm, TimeSignature(4, 4), CueDuration.Beats(3), accents = listOf(BeatAccent.WEAK, BeatAccent.MUTED)),
             Cue("End", 999.bpm, TimeSignature(3, 4), CueDuration.Time(12345.milliseconds)),
         ),
@@ -165,6 +165,16 @@ class ClickTrackFileFormatTest {
         val decoded = format.decode(format.encode(listOf(shortest)))
 
         assertEquals(ClickTrackFileContent.ClickTracks(listOf(shortest)), decoded)
+    }
+
+    @Test
+    fun `given gradual tempo change when decoding then the length follows the changing tempo`() {
+        val cue = DefaultCue.copy(bpm = 1.bpm, endBpm = 999.bpm, duration = CueDuration.Beats(8000))
+        val clickTrack = ClickTrack("Song", listOf(cue), loop = false)
+
+        val decoded = format.decode(format.encode(listOf(clickTrack)))
+
+        assertEquals(ClickTrackFileContent.ClickTracks(listOf(clickTrack)), decoded)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.feedback
 
 import com.vsevolodganin.clicktrack.model.BeatAccent
+import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
@@ -71,6 +72,26 @@ class BeatTimelineTest {
         val beats = timeline.beatsFrom(3.seconds).toList()
 
         assertEquals(emptyList(), beats)
+    }
+
+    @Test
+    fun `given gradual tempo change when reading beats then every beat is at its place on the curve`() {
+        val cue = cue(beats = 6, pattern = NotePattern.STRAIGHT_X2).copy(endBpm = 120.bpm)
+        val timeline = track(cue).beatTimeline()
+
+        val beats = timeline.beatsFrom(Duration.ZERO).toList()
+
+        val curve = cue.tempoCurve(BeatsPerMinuteOffset(0))
+        assertEquals(List(6) { beat -> curve.timeAt(beat.toDouble()).inWholeMilliseconds to (beat == 0) }, beats.rounded())
+    }
+
+    @Test
+    fun `given gradual tempo change when reading beats of the count in then they keep the start tempo`() {
+        val timeline = track(cue(beats = 2).copy(endBpm = 120.bpm)).beatTimeline(countInBars = 1)
+
+        val beats = timeline.beatsFrom((-2).seconds).take(3).toList()
+
+        assertEquals(listOf(-2000L to true, -1000L to false, 0L to true), beats.rounded())
     }
 
     @Test
