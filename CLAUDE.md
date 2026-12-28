@@ -184,6 +184,14 @@ Normal releases are deployed from main. When main already has features that a ho
 - `FitsScreenTest` checks this at several phone sizes and text scales. It only looks at the scroll range, so a part that shrinks to nothing passes. Check the screenshots too.
 - iOS scales all text linearly, while Android 14 and later scale large text less. The `LargeText` screenshots and `FitsScreenTest` use a linear scale, which is the harder case.
 
+**Gradual tempo change.**
+- `Cue.endBpm` is the optional end tempo. `null` means a constant tempo, so older saved click tracks need no migration. The click track's tempo offset applies to both tempos.
+- The tempo changes evenly over time, not over beats, so a cue lasts as long as its beats take at the average of the two tempos.
+- `Cue.tempoCurve(offset)` returns a `TempoCurve`, which converts between beats and time in both directions. Use it for anything inside a cue: a multiple of `bpm.interval` is wrong while the tempo changes. It continues at the end tempo after the cue's end.
+- `toPlayerEvents` takes each event's length from the curve, so subdivisions follow the tempo too. A constant tempo goes through the same calculation.
+- While a cue's tempo changes, the Play screen shows the tempo of the moment and both tempos below it. Everything that changes only with the cue (lists, notifications, the next cue) shows both, from `Cue.tempoText`. The next cue row leaves out the unit next to two tempos, so that the cue's name fits on narrow phones. In the app, `TempoText` draws its arrow as an icon, because the arrow of the system font sits below the middle of the digits. Notifications and the Live Activity keep the character. The strip and the tempo cells in Edit are sloped (`CueStripSegment.endFillLevel`), which is exact because the tempo is even over time. The small pictures (thumbnail and Live Activity) draw the average height and show the start tempo.
+- In Edit, a new cue after one with an end tempo starts at that end tempo.
+
 **Metronome accents.**
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.
 - With accents, a strong beat is strong only on the beat itself; its subdivisions stay weak. A muted beat silences its subdivisions too.
@@ -310,7 +318,7 @@ Normal releases are deployed from main. When main already has features that a ho
 
 **Shared helpers** live in `commonTest/.../testutil`, with platform `actual`s in `androidHostTest` and `iosTest`.
 - `PlatformTest` runs a common test under Robolectric on Android and does nothing on iOS. Extend it only when a test resolves compose resources, for example by reading `BuiltinClickSounds.sounds`. Prefer the plain JVM: Robolectric tests are much slower.
-- `MainDispatcherTest` replaces `Dispatchers.Main` with an unconfined test dispatcher, without Robolectric. Use it for code that switches to `Main`. If a subclass also needs Robolectric, annotate it with `@RunWith(RobolectricTestRunner::class)`: under Robolectric `Main` is the paused main looper, and `runTest` blocking it deadlocks.
+- `MainDispatcherTest` replaces `Dispatchers.Main` with an unconfined test dispatcher, without Robolectric. Use it for code that switches to `Main`. It does so in its constructor, because a test's fields can already take `Main`, for example with `MainScope()`. If a subclass also needs Robolectric, annotate it with `@RunWith(RobolectricTestRunner::class)`: under Robolectric `Main` is the paused main looper, and `runTest` blocking it deadlocks. Unlike the app's main thread, the unconfined dispatcher runs `Main` code on several threads at once. When a test depends on `Main` code running in order, set `Dispatchers.Default.limitedParallelism(1)` as `Main` in that test and call the code from there.
 - `TestStringResolver` stands in for `StringResolver` and returns the resource key, so code that resolves strings through it runs without Robolectric.
 - `createTestApplicationBuildConfig()` builds `ApplicationBuildConfig` over a MockK `Application` on Android, so it needs no Robolectric.
 - `createTestDatabase()` gives an in-memory database: JDBC on Android, the native driver on iOS.

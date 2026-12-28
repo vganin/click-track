@@ -114,6 +114,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_share
 import clicktrack.multiplatform.generated.resources.play_click_track_share_description
 import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.CueBars
@@ -124,6 +125,8 @@ import com.vsevolodganin.clicktrack.model.cueStartNear
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.startOfBar
 import com.vsevolodganin.clicktrack.model.startOfCue
+import com.vsevolodganin.clicktrack.model.tempoAt
+import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.play.PlayClickTrackState
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModel
 import com.vsevolodganin.clicktrack.play.isSounding
@@ -135,9 +138,11 @@ import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetContent
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
+import com.vsevolodganin.clicktrack.ui.piece.TempoText
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
+import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_GRADUAL_TEMPO_CLICK_TRACK
 import com.vsevolodganin.clicktrack.ui.preview.PreviewInAppExport
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
@@ -322,7 +327,7 @@ private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
     val cue = clickTrack.cues[cueIndex]
 
     BeatIndicator(
-        bpm = cue.bpm + clickTrack.tempoOffset,
+        tempoCurve = remember(cue, clickTrack.tempoOffset) { cue.tempoCurve(clickTrack.tempoOffset) },
         timeSignature = cue.timeSignature,
         pattern = cue.pattern,
         accents = cue.accents.orEmpty(),
@@ -336,7 +341,10 @@ private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
 private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifier = Modifier) {
     val clickTrack = playback.clickTrack
     val cueIndex = playback.cueIndex.value
-    val bpm = clickTrack.cues[cueIndex].bpm + clickTrack.tempoOffset
+    val cue = clickTrack.cues[cueIndex]
+    val bpm = playback.tempo.value
+    val isTempoConstant = cue.tempoCurve(clickTrack.tempoOffset).isConstant
+    val tempoDescription = if (isTempoConstant) bpm.tempoMarking.displayName else cue.tempoText(clickTrack.tempoOffset)
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -358,8 +366,8 @@ private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifi
                 fontFeatureSettings = "tnum",
             ),
         )
-        Text(
-            text = "${stringResource(Res.string.metronome_bpm_label)} · ${bpm.tempoMarking.displayName}",
+        TempoText(
+            text = "${stringResource(Res.string.metronome_bpm_label)} · $tempoDescription",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -432,15 +440,17 @@ private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int
     val cue = clickTrack.cues[cueIndex]
     val next = clickTrack.cues[nextIndex]
     val isPatternChanged = next.pattern != cue.pattern
-    val bpm = next.bpm + clickTrack.tempoOffset
+    val isTempoChanged = next.bpm != cue.finalBpm || next.endBpm != null
     val timeSignature = next.timeSignature
+    val tempoText = next.tempoText(clickTrack.tempoOffset)
+    val tempo = if (next.finalBpm == next.bpm) stringResource(Res.string.bpm_value, tempoText) else tempoText
 
     val changes = listOfNotNull(
-        stringResource(Res.string.bpm_value, bpm.value).takeIf { !isPatternChanged || next.bpm != cue.bpm },
+        tempo.takeIf { !isPatternChanged || isTempoChanged },
         "${timeSignature.noteCount}/${timeSignature.noteValue}".takeIf { !isPatternChanged || timeSignature != cue.timeSignature },
     )
     if (changes.isNotEmpty()) {
-        Text(text = changes.joinToString(), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        TempoText(text = changes.joinToString(), style = MaterialTheme.typography.bodyLarge)
     }
 
     val icon = if (isPatternChanged) subdivisionIcon(next.pattern, timeSignature) else null
@@ -868,6 +878,7 @@ private class Playback(
 
     val playedCueIndex: State<Int> = derivedStateOf { checkNotNull(clickTrack.cueAt(playedPosition.value)).index }
     val cueIndex: State<Int> = derivedStateOf { cue.value.index }
+    val tempo: State<BeatsPerMinute> = derivedStateOf { clickTrack.tempoAt(cue.value) }
     val bars: State<CueBars> = derivedStateOf { clickTrack.barsAt(cue.value) }
     val currentBar: State<Int> = derivedStateOf { bars.value.current }
     val barCount: State<Int> = derivedStateOf { bars.value.count }
@@ -916,12 +927,15 @@ private val SEEK_TIMEOUT = 500.milliseconds
 
 @Preview
 @Composable
-fun PlayClickTrackScreenPreview(position: Duration = 1200.milliseconds) = ClickTrackTheme {
+fun PlayClickTrackScreenPreview(
+    position: Duration = 1200.milliseconds,
+    clickTrack: ClickTrackWithDatabaseId = PREVIEW_CLICK_TRACK_1,
+) = ClickTrackTheme {
     PlayClickTrackScreenView(
         viewModel = object : PlayClickTrackViewModel {
             override val state: StateFlow<PlayClickTrackState?> = MutableStateFlow(
                 PlayClickTrackState(
-                    clickTrack = PREVIEW_CLICK_TRACK_1,
+                    clickTrack = clickTrack,
                     playProgress = PlayProgress(position = position, isPaused = true),
                 ),
             )
@@ -959,3 +973,8 @@ fun PlayClickTrackMoreOptionsPreview() = ClickTrackTheme {
         MoreOptions(onShare = {}, onExport = {}, onDelete = {}, modifier = Modifier.padding(20.dp))
     }
 }
+
+@Preview
+@Composable
+fun GradualTempoPlayClickTrackScreenPreview() =
+    PlayClickTrackScreenPreview(position = 7.seconds, clickTrack = PREVIEW_GRADUAL_TEMPO_CLICK_TRACK)

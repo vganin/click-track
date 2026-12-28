@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -109,7 +110,10 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
+import com.vsevolodganin.clicktrack.model.TempoCurve
 import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.tempoRange
+import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.ui.piece.CueEditor
 import com.vsevolodganin.clicktrack.ui.piece.CueEditorStates
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
@@ -124,11 +128,15 @@ import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
 import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
 import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
 import com.vsevolodganin.clicktrack.ui.piece.Stepper
+import com.vsevolodganin.clicktrack.ui.piece.TempoText
+import com.vsevolodganin.clicktrack.ui.piece.ToggleChip
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.description
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.piece.tempoFillLevel
+import com.vsevolodganin.clicktrack.ui.piece.tempoFillPath
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
+import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_GRADUAL_TEMPO_CLICK_TRACK
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.compose.SwipeToDelete
@@ -164,7 +172,7 @@ fun EditClickTrackScreenView(viewModel: EditClickTrackViewModel, modifier: Modif
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
             .imePadding()
-            .finishNumberEditingOnOutsideTouch(editorStates.tempoOffset, editorStates.cue.tempo, editorStates.cue.length),
+            .finishNumberEditingOnOutsideTouch(editorStates.tempoOffset, *editorStates.cue.all),
     ) { paddingValues ->
         val loadedState = state ?: return@Scaffold
         if (isSystemInLandscape()) {
@@ -320,7 +328,7 @@ private fun PortraitContent(
                 hasUndo = true,
                 scrollState = scrollState,
                 modifier = Modifier
-                    .finishNumberEditingOnOutsideTouch(editorStates.cue.tempo, editorStates.cue.length)
+                    .finishNumberEditingOnOutsideTouch(*editorStates.cue.all)
                     .verticalScroll(scrollState)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
                     .navigationBarsPadding(),
@@ -402,8 +410,8 @@ private fun CueList(
         leadOffset = stackLeadOffset,
     )
 
-    val slowest = state.cues.minOfOrNull { it.cue.bpm.value } ?: 0
-    val fastest = state.cues.maxOfOrNull { it.cue.bpm.value } ?: 0
+    val clickTrack = remember(state) { state.toClickTrack() }
+    val tempoRange = remember(clickTrack) { clickTrack.tempoRange() }
 
     LazyColumn(
         state = listState,
@@ -424,7 +432,7 @@ private fun CueList(
 
         item {
             CueStrip(
-                clickTrack = remember(state) { state.toClickTrack() },
+                clickTrack = clickTrack,
                 selectedCueIndex = activeCueIndex,
                 modifier = Modifier
                     .padding(start = 16.dp, top = 14.dp, end = 16.dp)
@@ -453,7 +461,7 @@ private fun CueList(
                         cue = cue.cue,
                         index = if (cues.size == state.cues.size) index else state.cues.indexOf(cue),
                         tempoOffset = state.tempoOffset,
-                        fillLevel = tempoFillLevel(tempo = cue.cue.bpm.value, slowest = slowest, fastest = fastest),
+                        tempoRange = tempoRange,
                         isActive = index == activeCueIndex && !isSelecting,
                         isDragging = isDragging,
                         isSelecting = isSelecting,
@@ -506,7 +514,13 @@ private fun Options(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        LoopChip(isLooped = state.loop, onToggle = viewModel::onToggleLoop, modifier = Modifier.padding(end = 8.dp))
+        ToggleChip(
+            text = stringResource(Res.string.edit_click_track_loop),
+            icon = Icons.Default.Repeat,
+            isOn = state.loop,
+            onToggle = viewModel::onToggleLoop,
+            modifier = Modifier.padding(end = 8.dp),
+        )
         TempoOffset(viewModel, state.tempoOffset.value, tempoOffsetEditorState)
     }
 }
@@ -548,31 +562,6 @@ private fun signedNumber(value: Int): String = when {
 }
 
 @Composable
-private fun LoopChip(isLooped: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-
-    Surface(
-        checked = isLooped,
-        onCheckedChange = { onToggle() },
-        modifier = modifier,
-        shape = CircleShape,
-        color = if (isLooped) colors.inverseSurface else colors.controlContainer,
-        contentColor = if (isLooped) colors.inverseOnSurface else colors.onSurface,
-    ) {
-        Row(
-            modifier = Modifier
-                .height(44.dp)
-                .padding(start = 12.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(imageVector = Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(text = stringResource(Res.string.edit_click_track_loop), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
 private fun RemovableItem(isRemovable: Boolean, isSwipeEnabled: Boolean, onRemove: () -> Unit, content: @Composable () -> Unit) {
     val modifier = Modifier.padding(horizontal = 16.dp - CUE_PADDING)
     if (isRemovable) {
@@ -593,7 +582,7 @@ private fun CueListItem(
     cue: Cue,
     index: Int,
     tempoOffset: BeatsPerMinuteOffset,
-    fillLevel: Float,
+    tempoRange: IntRange,
     isActive: Boolean,
     isDragging: Boolean,
     isSelecting: Boolean,
@@ -622,7 +611,12 @@ private fun CueListItem(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DragHandle(modifier = dragHandleModifier, isVisible = !isSelecting || isSelected)
-            TempoCell(fillLevel = fillLevel, isActive = isActive, modifier = Modifier.padding(start = 3.dp, end = 12.dp))
+            TempoCell(
+                tempoCurve = cue.tempoCurve(tempoOffset),
+                tempoRange = tempoRange,
+                isActive = isActive,
+                modifier = Modifier.padding(start = 3.dp, end = 12.dp),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = cueDisplayName(cue.name, index),
@@ -638,8 +632,8 @@ private fun CueListItem(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = (cue.bpm + tempoOffset).value.toString(),
+            TempoText(
+                text = cue.tempoText(tempoOffset),
                 modifier = Modifier.padding(start = 12.dp),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
             )
@@ -651,22 +645,24 @@ private fun CueListItem(
 }
 
 @Composable
-private fun TempoCell(fillLevel: Float, isActive: Boolean, modifier: Modifier = Modifier) {
+private fun TempoCell(tempoCurve: TempoCurve, tempoRange: IntRange, isActive: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val fillColor = colors.primary.copy(alpha = if (isActive) 1f else 0.3f)
 
-    Box(
+    Canvas(
         modifier = modifier
             .size(width = 32.dp, height = 44.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(colors.controlContainer),
-        contentAlignment = Alignment.BottomCenter,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(fillLevel)
-                .background(colors.primary.copy(alpha = if (isActive) 1f else 0.3f)),
+        val fill = tempoFillPath(
+            left = 0f,
+            right = size.width,
+            startTop = size.height * (1f - tempoFillLevel(tempoCurve.start.value, tempoRange)),
+            endTop = size.height * (1f - tempoFillLevel(tempoCurve.end.value, tempoRange)),
+            bottom = size.height,
         )
+        drawPath(path = fill, color = fillColor)
     }
 }
 
@@ -699,6 +695,8 @@ private fun CuePanel(
                 cue = cue,
                 onNameChange = { viewModel.onCueNameChange(id, it) },
                 onBpmChange = { viewModel.onCueBpmChange(id, it) },
+                onEndBpmChange = { viewModel.onCueEndBpmChange(id, it) },
+                onGradualTempoToggle = { viewModel.onCueGradualTempoToggle(id) },
                 onTimeSignatureChange = { viewModel.onCueTimeSignatureChange(id, it) },
                 onPatternChange = { viewModel.onCuePatternChange(id, it) },
                 onDurationChange = { viewModel.onCueDurationChange(id, it) },
@@ -808,10 +806,13 @@ private val LONG_NAMES_CLICK_TRACK = PREVIEW_CLICK_TRACK_1.value.let { clickTrac
 }
 
 private fun previewViewModel(
-    clickTrack: ClickTrack = PREVIEW_CLICK_TRACK_1.value,
     selectedCueIndices: Set<Int> = emptySet(),
+    clickTrack: ClickTrack = PREVIEW_CLICK_TRACK_1.value,
+    openedCueIndex: Int = 0,
 ): EditClickTrackViewModel = object : EditClickTrackViewModel {
-    override val state: StateFlow<EditClickTrackState?> = MutableStateFlow(clickTrack.toEditState())
+    override val state: StateFlow<EditClickTrackState?> = MutableStateFlow(
+        clickTrack.toEditState().let { it.copy(selectedCueId = it.cues[openedCueIndex].id) },
+    )
 
     override val canUndo: StateFlow<Boolean> = MutableStateFlow(true)
 
@@ -871,6 +872,10 @@ private fun previewViewModel(
 
     override fun onCueBpmChange(id: String, bpm: BeatsPerMinute) = Unit
 
+    override fun onCueEndBpmChange(id: String, endBpm: BeatsPerMinute) = Unit
+
+    override fun onCueGradualTempoToggle(id: String) = Unit
+
     override fun onCueTimeSignatureChange(id: String, timeSignature: TimeSignature) = Unit
 
     override fun onCueDurationChange(id: String, duration: CueDuration) = Unit
@@ -901,20 +906,32 @@ fun SelectingEditClickTrackScreenPreview() = ClickTrackTheme {
 @Preview
 @Composable
 fun LongNamesEditClickTrackScreenPreview() = ClickTrackTheme {
-    EditClickTrackScreenView(viewModel = remember { previewViewModel(LONG_NAMES_CLICK_TRACK) })
+    EditClickTrackScreenView(viewModel = remember { previewViewModel(clickTrack = LONG_NAMES_CLICK_TRACK) })
 }
 
 @Preview
 @Composable
-fun EditCuePreview() = EditCuePreview(PREVIEW_CLICK_TRACK_1.value)
+fun GradualTempoEditClickTrackScreenPreview() = ClickTrackTheme {
+    EditClickTrackScreenView(
+        viewModel = remember { previewViewModel(clickTrack = PREVIEW_GRADUAL_TEMPO_CLICK_TRACK.value, openedCueIndex = 1) },
+    )
+}
 
 @Preview
 @Composable
-fun LongNameEditCuePreview() = EditCuePreview(LONG_NAMES_CLICK_TRACK)
+fun EditCuePreview() = CuePanelPreview(previewViewModel())
+
+@Preview
+@Composable
+fun GradualTempoEditCuePreview() =
+    CuePanelPreview(previewViewModel(clickTrack = PREVIEW_GRADUAL_TEMPO_CLICK_TRACK.value, openedCueIndex = 1))
+
+@Preview
+@Composable
+fun LongNameEditCuePreview() = CuePanelPreview(previewViewModel(clickTrack = LONG_NAMES_CLICK_TRACK))
 
 @Composable
-private fun EditCuePreview(clickTrack: ClickTrack) = ClickTrackTheme {
-    val viewModel = remember { previewViewModel(clickTrack) }
+private fun CuePanelPreview(viewModel: EditClickTrackViewModel) = ClickTrackTheme {
     val scrollState = rememberScrollState()
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
