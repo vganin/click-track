@@ -8,7 +8,9 @@ Click Track is a metronome app built on Kotlin Multiplatform. The UI uses Compos
 
 ## Code style
 
-Don't write code comments. Put knowledge worth keeping for future work in this file instead.
+Don't write code comments, except to explain really difficult or bespoke code that covers a bug or an edge case. Put other knowledge worth keeping for future work in this file instead.
+
+Follow SOLID, KISS, DRY and YAGNI. Keep the code simple. Don't add a lot of code, or hacky code, to cover an edge case. Describe the edge case to the user and ask first whether they want it handled.
 
 ## Pull requests
 
