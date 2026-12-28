@@ -3,15 +3,19 @@ package com.vsevolodganin.clicktrack
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.share.SharedFilesImpl
 import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
+import io.mockk.mockk
+import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -22,7 +26,14 @@ class IntentProcessorTest : PlatformTest() {
     private val intentFactory = IntentFactory(application)
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About))
     private val inAppExport = FakeInAppExport()
-    private val processor = IntentProcessor(navigation.navigation, mutableScreenStackOf(ScreenConfiguration.ClickTrackList), inAppExport)
+    private val sharedFiles = mockk<SharedFilesImpl>(relaxed = true)
+    private val processor = IntentProcessor(
+        navigation = navigation.navigation,
+        stackState = mutableScreenStackOf(ScreenConfiguration.ClickTrackList),
+        inAppExport = inAppExport,
+        sharedFiles = sharedFiles,
+    )
+    private val fileUri = "content://files/Song.clicktrack.json"
 
     @Test
     fun `given click track intent when processing then play screen is shown over root`() {
@@ -132,5 +143,50 @@ class IntentProcessorTest : PlatformTest() {
         intents.forEach(processor::process)
 
         assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About), navigation.stack)
+    }
+
+    @Test
+    fun `given files opened and shared from other apps when processing then they are opened`() {
+        val intents = listOf(
+            Intent(Intent.ACTION_VIEW, Uri.parse(fileUri)),
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, Uri.parse(fileUri)),
+        )
+
+        intents.forEach(processor::process)
+
+        verify(exactly = 2) { sharedFiles.open(Uri.parse(fileUri)) }
+    }
+
+    @Test
+    fun `given file to save when processing then it is saved without leaving the screen`() {
+        val file = Uri.parse(fileUri)
+
+        processor.process(Intent(Intent.ACTION_CREATE_DOCUMENT, file))
+
+        verify(exactly = 1) { sharedFiles.save(file) }
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About), navigation.stack)
+    }
+
+    @Test
+    fun `given files that must not be opened when processing then they are ignored`() {
+        val intents = listOf(
+            Intent(Intent.ACTION_VIEW, Uri.parse(fileUri)).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY),
+            Intent(Intent.ACTION_VIEW, Uri.parse("file:///data/data/com.vsevolodganin.clicktrack/databases/db")),
+            Intent(Intent.ACTION_VIEW),
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "text"),
+        )
+
+        intents.forEach(processor::process)
+
+        verify(exactly = 0) { sharedFiles.open(any()) }
+    }
+
+    @Test
+    fun `given opened file when processing its navigation intent then the opened file screen is shown`() {
+        val intent = intentFactory.navigate(ClickTrackId.Opened(3))!!
+
+        processor.process(intent)
+
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.OpenedFile), navigation.stack)
     }
 }

@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -104,11 +105,15 @@ val DarkScheme = darkColorScheme(
     surfaceContainerHighest = lerp(SignatureColors.AshBlack, SignatureColors.BoneWhite, 0.08f),
 )
 
+val ColorScheme.warningContainer: Color get() = SignatureColors.WarningYellow
+val ColorScheme.onWarningContainer: Color get() = SignatureColors.AshBlack
+
 private object SignatureColors {
     val BloodRed = Color(0xFFA53030)
     val BloodRedDark = Color(0xFF982D2D)
     val BoneWhite = Color(0xFFEFEEEE)
     val AshBlack = Color(0xFF1B1A1A)
+    val WarningYellow = Color(0xFFE3B341)
 }
 
 @Composable

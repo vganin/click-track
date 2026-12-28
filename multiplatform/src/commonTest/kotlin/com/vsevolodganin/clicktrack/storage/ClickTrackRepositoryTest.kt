@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.storage
 
 import app.cash.turbine.test
+import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithSpecificId
@@ -15,7 +16,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
 class ClickTrackRepositoryTest {
-    private val repository = ClickTrackRepository(createTestDatabase(), Json)
+    private val database = createTestDatabase()
+    private val repository = ClickTrackRepository(database, Json)
 
     private val first = ClickTrack(name = "First", cues = listOf(DefaultCue), loop = false)
     private val second = ClickTrack(name = "Second", cues = listOf(DefaultCue, DefaultCue), loop = true)
@@ -27,6 +29,19 @@ class ClickTrackRepositoryTest {
         val ids = clickTracks.map(repository::insert)
 
         assertEquals(ids.zip(clickTracks).map { (id, clickTrack) -> ClickTrackWithSpecificId(id, clickTrack) }, repository.getAll().first())
+    }
+
+    @Test
+    fun `given click track stored with the old names when saving it again then it stays the same`() = runTest {
+        val stored = """{"name":"Old","cues":[{"bpm":{"value":120},"timeSignature":{"noteCount":4,"noteDuration":4},""" +
+            """"duration":{"type":"com.vsevolodganin.clicktrack.lib.CueDuration.Measures","value":1}}],"loop":true,"tempoDiff":{"value":5}}"""
+        database.sqlClickTrackQueries.insert(name = "Old", serializedValue = stored, ordinal = 0)
+        val read = repository.getAll().first().single()
+
+        repository.update(read.id, read.value)
+
+        assertEquals(ClickTrack("Old", listOf(DefaultCue), loop = true, tempoOffset = BeatsPerMinuteOffset(5)), read.value)
+        assertEquals(listOf(read), repository.getAll().first())
     }
 
     @Test

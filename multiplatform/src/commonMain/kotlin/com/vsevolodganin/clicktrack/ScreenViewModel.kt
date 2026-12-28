@@ -4,6 +4,7 @@ import com.vsevolodganin.clicktrack.about.AboutViewModel
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModel
 import com.vsevolodganin.clicktrack.list.ClickTrackListViewModel
 import com.vsevolodganin.clicktrack.metronome.MetronomeViewModel
+import com.vsevolodganin.clicktrack.openedfile.OpenedFileViewModel
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModel
 import com.vsevolodganin.clicktrack.polyrhythm.PolyrhythmsViewModel
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
@@ -16,6 +17,8 @@ sealed interface ScreenViewModel {
     class PlayClickTrack(val value: PlayClickTrackViewModel) : ScreenViewModel
 
     class EditClickTrack(val value: EditClickTrackViewModel) : ScreenViewModel
+
+    class OpenedFile(val value: OpenedFileViewModel) : ScreenViewModel
 
     class Metronome(val value: MetronomeViewModel) : ScreenViewModel
 
