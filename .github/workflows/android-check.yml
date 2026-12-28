@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
-    name: Android
+    name: Android Changes Check
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/changes.yml
     with:

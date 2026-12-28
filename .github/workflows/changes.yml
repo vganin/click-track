@@ -10,7 +10,7 @@ on:
         value: ${{ jobs.changes.outputs.relevant }}
 jobs:
   changes:
-    name: Changes
+    name: Compare
     runs-on: ubuntu-latest
     outputs:
       relevant: ${{ steps.diff.outputs.relevant }}
