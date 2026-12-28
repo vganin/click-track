@@ -32,8 +32,7 @@ class ClickTrackFileFormatTest {
         tempoOffset = BeatsPerMinuteOffset(-5),
     )
 
-    private fun file(cue: String = CUE, version: Int = 1, format: String = "click-track") =
-        """{"format":"$format","version":$version,"clickTracks":[{"name":"Song","cues":[$cue]}]}"""
+    private fun file(cue: String = CUE) = """{"clickTracks":[{"name":"Song","cues":[$cue],"loop":false}]}"""
 
     @Test
     fun `given click tracks when encoding and decoding then they are the same`() {
@@ -45,7 +44,7 @@ class ClickTrackFileFormatTest {
     }
 
     @Test
-    fun `given click track when encoding then the file has the documented shape`() {
+    fun `given click track when encoding then the file has the documented shape without defaults`() {
         val clickTrack = ClickTrack("Song", listOf(DefaultCue.copy(name = "Intro")), loop = true)
 
         val text = format.encode(listOf(clickTrack))
@@ -53,23 +52,26 @@ class ClickTrackFileFormatTest {
         assertEquals(
             """
             {
-              "format": "click-track",
-              "version": 1,
               "clickTracks": [
                 {
                   "name": "Song",
-                  "loop": true,
                   "cues": [
                     {
                       "name": "Intro",
-                      "tempo": 120,
-                      "beatsPerBar": 4,
-                      "beatNoteValue": 4,
-                      "length": {
-                        "bars": 1
+                      "bpm": {
+                        "value": 120
+                      },
+                      "timeSignature": {
+                        "noteCount": 4,
+                        "noteValue": 4
+                      },
+                      "duration": {
+                        "type": "measures",
+                        "value": 1
                       }
                     }
-                  ]
+                  ],
+                  "loop": true
                 }
               ]
             }
@@ -79,26 +81,8 @@ class ClickTrackFileFormatTest {
     }
 
     @Test
-    fun `given minimal file with unknown fields when decoding then defaults are used`() {
-        val text = "\uFEFF" + file(CUE.replace("{\"tempo\"", "{\"color\":\"red\",\"tempo\""))
-
-        val decoded = format.decode(text)
-
-        assertEquals(ClickTrackFileContent.ClickTracks(listOf(ClickTrack("Song", listOf(DefaultCue), loop = false))), decoded)
-    }
-
-    @Test
-    fun `given file from newer version when decoding then it is recognized whatever it contains`() {
-        val text = """{"format":"click-track","version":2,"clickTracks":"something else"}"""
-
-        val decoded = format.decode(text)
-
-        assertEquals(ClickTrackFileError.FromNewerVersion, decoded)
-    }
-
-    @Test
-    fun `given file without format and version when decoding then its click tracks are read`() {
-        val text = """{"clickTracks":[{"name":"Song","cues":[$CUE]}]}"""
+    fun `given minimal file with a byte order mark when decoding then defaults are used`() {
+        val text = "\uFEFF" + file()
 
         val decoded = format.decode(text)
 
@@ -119,7 +103,7 @@ class ClickTrackFileFormatTest {
 
     @Test
     fun `given foreign json when decoding then there are no click tracks`() {
-        val texts = listOf("[]", "{}", "1", """{"name":"package"}""", file(format = "other"))
+        val texts = listOf("[]", "{}", "1", """{"name":"package"}""")
 
         val errors = texts.map(format::decode)
 
@@ -136,64 +120,37 @@ class ClickTrackFileFormatTest {
     }
 
     @Test
-    fun `given click tracks with a mistake when decoding then the error says where and what it is`() {
-        val cuePath = "clickTracks[0] → cues[0] → "
-        val expectedDetails = mapOf(
-            file(version = 0) to "version: 0 isn't a version",
-            """{"format":"click-track","version":1}""" to "clickTracks is missing",
-            """{"clickTracks":1}""" to "clickTracks: a list is expected",
-            """{"clickTracks":[]}""" to "clickTracks: 0 items, but 1–1000 are allowed",
-            """{"clickTracks":[1]}""" to "clickTracks[0] → an object is expected",
-            """{"clickTracks":[{"cues":[$CUE]}]}""" to "clickTracks[0] → name is missing",
-            """{"clickTracks":[{"name":"Song"}]}""" to "clickTracks[0] → cues is missing",
-            file(cue = "") to "clickTracks[0] → cues: 0 items, but 1–2000 are allowed",
-            file(List(2001) { CUE }.joinToString(",")) to "clickTracks[0] → cues: 2001 items, but 1–2000 are allowed",
-            file("$CUE,{}") to "clickTracks[0] → cues[1] → tempo, beatsPerBar, beatNoteValue, length is missing",
-            file(CUE.replace("120", "0")) to cuePath + "tempo: 0 isn't in 1–999",
-            file(CUE.replace("120", "1000")) to cuePath + "tempo: 1000 isn't in 1–999",
-            file(CUE.replace("\"beatsPerBar\":4", "\"beatsPerBar\":0")) to cuePath + "beatsPerBar: 0 isn't in 1–99",
-            file(CUE.replace("\"beatNoteValue\":4", "\"beatNoteValue\":65")) to cuePath + "beatNoteValue: 65 isn't in 1–64",
-            file(CUE.replace(BAR, "{}")) to cuePath + "length: exactly one of bars, beats and seconds is expected",
-            file(CUE.replace(BAR, "{\"bars\":1,\"beats\":1}")) to cuePath + "length: exactly one of bars, beats and seconds is expected",
-            file(CUE.replace(BAR, "{\"bars\":0}")) to cuePath + "length.bars: 0 isn't in 1–1000000",
-        )
-
-        val errors = expectedDetails.keys.associateWith(format::decode)
-
-        assertEquals(expectedDetails.mapValues { ClickTrackFileError.InvalidClickTracks(it.value) }, errors)
-    }
-
-    @Test
-    fun `given values of a wrong kind when decoding then the error names the field and no internal classes`() {
+    fun `given file with something new or wrong when decoding then it is refused with the reason`() {
         val texts = mapOf(
-            file(CUE.replace("120", "\"fast\"")) to "tempo",
-            file(CUE.replace("120", "3000000000")) to "tempo",
-            file(CUE.replace("\"tempo\"", "\"subdivision\":\"UNKNOWN\",\"tempo\"")) to "subdivision",
-            file(CUE.replace(BAR, "{\"seconds\":-1}")) to "seconds",
-            file(CUE.replace(BAR, "{\"seconds\":1e300}")) to "seconds",
+            """{"clickTracks":[],"new":1}""" to "'new'",
+            file().replace("\"loop\"", "\"new\":1,\"loop\"") to "'new'",
+            file("$CUE,${CUE.replace("{\"bpm\"", "{\"new\":1,\"bpm\"")}") to "cues[1]",
+            file(CUE.replace("measures", "until_tapped")) to "until_tapped",
+            file(CUE.replace("{\"bpm\"", "{\"pattern\":\"NEW\",\"bpm\"")) to "NEW",
+            """{"clickTracks":[]}""" to "0 items",
+            """{"clickTracks":[{"name":"Song","loop":false}]}""" to "cues",
+            file(cue = "") to "duration is 0s",
+            file(CUE.replace("120", "1000")) to "1000",
+            file(CUE.replace("120", "\"fast\"")) to "cues[0].bpm.value",
+            file(CUE.replace("\"value\":1}", "\"value\":0}")) to "duration is 0s",
+            file(CUE.replace("\"value\":1}", "\"value\":-1}")) to "-1",
+            file(CUE.replace("\"value\":1}", "\"value\":2000000000}")) to "duration is",
+            file(CUE.replace("\"measures\",\"value\":1}", "\"time\",\"value\":1e300}")) to "duration is",
+            file(CUE.replace("\"noteCount\":4", "\"noteCount\":100")) to "100/4",
+            file(CUE.replace("\"noteValue\":4", "\"noteValue\":0")) to "4/0",
+            file(CUE.replace("{\"bpm\"", "{\"name\":\"${"a".repeat(500_000)}\",\"bpm\"")) to "too large",
         )
 
         val errors = texts.keys.associateWith(format::decode)
 
         errors.forEach { (text, error) ->
-            val details = assertIs<ClickTrackFileError.InvalidClickTracks>(error).details
+            val details = assertIs<ClickTrackFileError.NotSupported>(error, text.take(300)).details
             assertContains(details, texts.getValue(text))
-            assertFalse("com.vsevolodganin" in details || "\n" in details, details)
+            assertFalse("\n" in details, details)
         }
     }
 
-    @Test
-    fun `given stored cue of zero length when encoding then the file can still be decoded`() {
-        val cue = DefaultCue.copy(duration = CueDuration.Beats(0))
-
-        val decoded = format.decode(format.encode(listOf(ClickTrack("Song", listOf(cue), loop = false))))
-
-        val expected = ClickTrack("Song", listOf(DefaultCue.copy(duration = CueDuration.Beats(1))), loop = false)
-        assertEquals(ClickTrackFileContent.ClickTracks(listOf(expected)), decoded)
-    }
-
     private companion object {
-        const val BAR = """{"bars":1}"""
-        const val CUE = """{"tempo":120,"beatsPerBar":4,"beatNoteValue":4,"length":$BAR}"""
+        const val CUE = """{"bpm":{"value":120},"timeSignature":{"noteCount":4,"noteValue":4},"duration":{"type":"measures","value":1}}"""
     }
 }

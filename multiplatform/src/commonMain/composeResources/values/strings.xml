@@ -169,10 +169,9 @@
     <string name="now_playing_cue">%1$s, %2$d BPM</string>
     <string name="now_playing_metronome">%1$d BPM, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d against %2$d</string>
-    <string name="open_file_error_invalid_click_tracks">The click tracks in this file have a mistake:</string>
-    <string name="open_file_error_newer_version">It was made by a newer version of Click Track. Update the app to open it.</string>
     <string name="open_file_error_no_click_tracks">It’s a JSON file, but there are no click tracks in it.</string>
     <string name="open_file_error_not_json">It isn’t a valid JSON file, or a part of it is missing:</string>
+    <string name="open_file_error_not_supported">It may be from a newer version of Click Track, or there’s a mistake in it. If you didn’t edit the file, update the app and try again.</string>
     <string name="open_file_error_title">Couldn’t open the file</string>
     <string name="open_file_error_too_large">It’s too large. Files up to 8 MB can be opened.</string>
     <string name="open_file_error_unreadable">The app couldn’t read it. The file may have been moved or deleted.</string>

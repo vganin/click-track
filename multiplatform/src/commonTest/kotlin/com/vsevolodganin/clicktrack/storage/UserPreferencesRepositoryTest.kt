@@ -184,4 +184,26 @@ class UserPreferencesRepositoryTest {
         assertEquals(2.bpm, restored.tempoChange)
         assertEquals(3.minutes, assertIs<TrainingValidState.Ending.ByTime>(restored.ending).duration)
     }
+
+    @Test
+    fun `given training state stored with the old names when creating repository then state is restored`() {
+        val ending = "com.vsevolodganin.clicktrack.state.redux.TrainingPersistableState.Ending.ByTempo"
+        val stored = """{"startingTempo":{"value":80},"mode":"INCREASE_TEMPO",""" +
+            """"segmentLength":{"type":"com.vsevolodganin.clicktrack.lib.CueDuration.Beats","value":8},""" +
+            """"tempoChange":{"value":2},"ending":{"type":"$ending","endingTempo":{"value":160}}}"""
+
+        val restored = TestUserPreferences(mapOf("training_state" to stored)).repository.trainingState.value
+
+        assertEquals(80.bpm, restored.startingTempo)
+        assertEquals(CueDuration.Beats(8), restored.segmentLength)
+    }
+
+    @Test
+    fun `given metronome time signature stored with the old name when creating repository then it is restored`() {
+        val stored = """{"noteCount":7,"noteDuration":8}"""
+
+        val preferences = TestUserPreferences(mapOf("metronome_time_signature" to stored))
+
+        assertEquals(TimeSignature(7, 8), preferences.repository.metronomeTimeSignature.value)
+    }
 }

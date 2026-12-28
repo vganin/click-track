@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.training
 
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueDurationWithOldNamesSerializer
 import kotlin.time.Duration
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -10,6 +11,7 @@ import kotlinx.serialization.Serializable
 data class TrainingValidState(
     val startingTempo: BeatsPerMinute,
     val mode: TrainingMode,
+    @Serializable(CueDurationWithOldNamesSerializer::class)
     val segmentLength: CueDuration,
     val tempoChange: BeatsPerMinute,
     val ending: Ending,

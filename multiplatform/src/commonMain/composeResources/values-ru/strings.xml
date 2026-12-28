@@ -190,10 +190,9 @@
     <string name="now_playing_cue">%1$s, %2$d уд/мин</string>
     <string name="now_playing_metronome">%1$d уд/мин, %2$d/%3$d</string>
     <string name="now_playing_polyrhythm">%1$d на %2$d</string>
-    <string name="open_file_error_invalid_click_tracks">В клик-треках из этого файла есть ошибка:</string>
-    <string name="open_file_error_newer_version">Он создан в более новой версии Click Track. Обновите приложение, чтобы открыть его.</string>
     <string name="open_file_error_no_click_tracks">Это файл JSON, но клик-треков в нём нет.</string>
     <string name="open_file_error_not_json">Это не файл JSON, или часть файла потерялась:</string>
+    <string name="open_file_error_not_supported">Возможно, он создан в более новой версии Click Track или в нём есть ошибка. Если вы не меняли файл, обновите приложение и попробуйте снова.</string>
     <string name="open_file_error_title">Не удалось открыть файл</string>
     <string name="open_file_error_too_large">Он слишком большой. Можно открыть файлы до 8 МБ.</string>
     <string name="open_file_error_unreadable">Приложение не смогло его прочитать. Возможно, файл перемещён или удалён.</string>

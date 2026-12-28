@@ -19,10 +19,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_ok
-import clicktrack.multiplatform.generated.resources.open_file_error_invalid_click_tracks
-import clicktrack.multiplatform.generated.resources.open_file_error_newer_version
 import clicktrack.multiplatform.generated.resources.open_file_error_no_click_tracks
 import clicktrack.multiplatform.generated.resources.open_file_error_not_json
+import clicktrack.multiplatform.generated.resources.open_file_error_not_supported
 import clicktrack.multiplatform.generated.resources.open_file_error_title
 import clicktrack.multiplatform.generated.resources.open_file_error_too_large
 import clicktrack.multiplatform.generated.resources.open_file_error_unreadable
@@ -61,17 +60,15 @@ private fun ClickTrackFileError.message() = when (this) {
     ClickTrackFileError.TooLarge -> Res.string.open_file_error_too_large
     is ClickTrackFileError.NotJson -> Res.string.open_file_error_not_json
     ClickTrackFileError.NoClickTracks -> Res.string.open_file_error_no_click_tracks
-    is ClickTrackFileError.InvalidClickTracks -> Res.string.open_file_error_invalid_click_tracks
-    ClickTrackFileError.FromNewerVersion -> Res.string.open_file_error_newer_version
+    is ClickTrackFileError.NotSupported -> Res.string.open_file_error_not_supported
 }
 
 private fun ClickTrackFileError.details(): String? = when (this) {
     is ClickTrackFileError.NotJson -> details
-    is ClickTrackFileError.InvalidClickTracks -> details
+    is ClickTrackFileError.NotSupported -> details
     ClickTrackFileError.Unreadable,
     ClickTrackFileError.TooLarge,
     ClickTrackFileError.NoClickTracks,
-    ClickTrackFileError.FromNewerVersion,
     -> null
 }
 
@@ -80,7 +77,7 @@ private fun ClickTrackFileError.details(): String? = when (this) {
 fun OpenFileErrorDialogPreview() = ClickTrackTheme {
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         OpenFileErrorDialog(
-            error = ClickTrackFileError.InvalidClickTracks("clickTracks[0] → cues[2] → tempo: 1000 isn't in 1–999"),
+            error = ClickTrackFileError.NotSupported("Encountered an unknown key 'color' at path: $.clickTracks[0].cues[2]"),
             onDismiss = {},
         )
     }

@@ -1,13 +1,14 @@
 package com.vsevolodganin.clicktrack.model
 
-import kotlinx.serialization.SerialName
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TimeSignature(
     val noteCount: Int,
-    // For backward compatibility
-    @SerialName("noteDuration")
+    @JsonNames("noteDuration")
     val noteValue: Int,
 ) {
     init {
