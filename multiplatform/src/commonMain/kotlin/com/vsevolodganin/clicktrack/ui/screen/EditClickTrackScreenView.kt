@@ -49,7 +49,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -106,6 +105,7 @@ import com.vsevolodganin.clicktrack.edit.toClickTrack
 import com.vsevolodganin.clicktrack.edit.toEditState
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
@@ -117,6 +117,7 @@ import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
 import com.vsevolodganin.clicktrack.ui.piece.KeepDraggedItemInPlace
+import com.vsevolodganin.clicktrack.ui.piece.NameField
 import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.NumberInputFormat
 import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
@@ -126,7 +127,6 @@ import com.vsevolodganin.clicktrack.ui.piece.Stepper
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.description
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
-import com.vsevolodganin.clicktrack.ui.piece.plainTextFieldColors
 import com.vsevolodganin.clicktrack.ui.piece.tempoFillLevel
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
@@ -411,16 +411,14 @@ private fun CueList(
         contentPadding = contentPadding,
     ) {
         item {
-            TextField(
-                value = state.name,
-                onValueChange = viewModel::onNameChange,
+            NameField(
+                name = state.name,
+                onNameChange = viewModel::onNameChange,
+                textStyle = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth(),
                 placeholder = { Text(text = stringResource(Res.string.edit_click_track_title_hint)) },
-                textStyle = MaterialTheme.typography.headlineSmall,
-                singleLine = true,
-                colors = plainTextFieldColors(),
             )
         }
 
@@ -802,8 +800,18 @@ private const val NUMBER_OF_ITEMS_BEFORE_CUES = 3
 private val TEMPO_OFFSET_RANGE = -998..998
 private val CUE_PADDING = 4.dp
 
-private fun previewViewModel(selectedCueIndices: Set<Int> = emptySet()): EditClickTrackViewModel = object : EditClickTrackViewModel {
-    override val state: StateFlow<EditClickTrackState?> = MutableStateFlow(PREVIEW_CLICK_TRACK_1.value.toEditState())
+private val LONG_NAMES_CLICK_TRACK = PREVIEW_CLICK_TRACK_1.value.let { clickTrack ->
+    clickTrack.copy(
+        name = "Grieg – In the Hall of the Mountain King",
+        cues = clickTrack.cues.map { it.copy(name = "Second verse – drums drop out, bass keeps going") },
+    )
+}
+
+private fun previewViewModel(
+    clickTrack: ClickTrack = PREVIEW_CLICK_TRACK_1.value,
+    selectedCueIndices: Set<Int> = emptySet(),
+): EditClickTrackViewModel = object : EditClickTrackViewModel {
+    override val state: StateFlow<EditClickTrackState?> = MutableStateFlow(clickTrack.toEditState())
 
     override val canUndo: StateFlow<Boolean> = MutableStateFlow(true)
 
@@ -892,8 +900,21 @@ fun SelectingEditClickTrackScreenPreview() = ClickTrackTheme {
 
 @Preview
 @Composable
-fun EditCuePreview() = ClickTrackTheme {
-    val viewModel = remember { previewViewModel() }
+fun LongNamesEditClickTrackScreenPreview() = ClickTrackTheme {
+    EditClickTrackScreenView(viewModel = remember { previewViewModel(LONG_NAMES_CLICK_TRACK) })
+}
+
+@Preview
+@Composable
+fun EditCuePreview() = EditCuePreview(PREVIEW_CLICK_TRACK_1.value)
+
+@Preview
+@Composable
+fun LongNameEditCuePreview() = EditCuePreview(LONG_NAMES_CLICK_TRACK)
+
+@Composable
+private fun EditCuePreview(clickTrack: ClickTrack) = ClickTrackTheme {
+    val viewModel = remember { previewViewModel(clickTrack) }
     val scrollState = rememberScrollState()
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {

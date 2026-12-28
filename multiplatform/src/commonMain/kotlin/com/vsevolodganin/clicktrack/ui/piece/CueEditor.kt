@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,14 +53,12 @@ fun CueEditor(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TextField(
-            value = cue.name.orEmpty(),
-            onValueChange = onNameChange,
+        NameField(
+            name = cue.name.orEmpty(),
+            onNameChange = onNameChange,
+            textStyle = MaterialTheme.typography.titleLarge,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(Res.string.edit_click_track_cue_name)) },
-            textStyle = MaterialTheme.typography.titleLarge,
-            singleLine = true,
-            colors = plainTextFieldColors(),
         )
         TempoControl(
             bpm = cue.bpm,

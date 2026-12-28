@@ -25,6 +25,8 @@ import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.LongNameEditCuePreview
+import com.vsevolodganin.clicktrack.ui.screen.LongNamesEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.OpenedFileScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackMoreOptionsPreview
@@ -585,6 +587,46 @@ fun LandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun LongNamesEditClickTrackScreen() = LongNamesEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLongNamesEditClickTrackScreen() = LongNamesEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeLongNamesEditClickTrackScreen() = LongNamesEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeLongNamesEditClickTrackScreen() = LongNamesEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun LongNameEditCueScreen() = LongNameEditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLongNameEditCueScreen() = LongNameEditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeLongNameEditCueScreen() = LongNameEditCuePreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeLongNameEditCueScreen() = LongNameEditCuePreview()
 
 private const val NARROW_SETTINGS_DEVICE = "spec:width=360dp,height=1500dp,dpi=320"
 private const val FULL_SETTINGS_DEVICE = "spec:width=400dp,height=1500dp,dpi=320"
