@@ -66,6 +66,14 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Files, Telegram and others open files with startActivityForResult. Android then ignores the launch mode
+        // and puts a second instance into their task.
+        if (!isTaskRoot) {
+            startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            finish()
+            return
+        }
+
         applicationComponent.mainActivityComponentFactory
             .create(
                 activity = this,
