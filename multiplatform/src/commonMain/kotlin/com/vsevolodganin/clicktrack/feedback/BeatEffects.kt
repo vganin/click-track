@@ -32,9 +32,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
@@ -78,6 +77,7 @@ class BeatEffectsImpl(
         val flashLimiter = FlashLimiter()
         var lastBeat: PlayedBeat? = null
         heardBeats().collectLatest { heard ->
+            if (heard == null || heard.progress.isPaused) return@collectLatest
             for (beat in heard.timeline.beatsFrom(heard.progress.realPosition - MAX_LATENESS)) {
                 delay(heard.progress.timeUntil(beat.at) ?: continue)
                 if (lastBeat?.isSameAs(beat, heard.timeline) == true) continue
@@ -97,17 +97,17 @@ class BeatEffectsImpl(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun heardBeats(): Flow<HeardBeats> = playerServiceAccess.playbackState()
+    private fun heardBeats(): Flow<HeardBeats?> = playerServiceAccess.playbackState()
         .map { it?.id }
         .distinctUntilChanged()
         .flatMapLatest { id ->
-            if (id == null) return@flatMapLatest emptyFlow()
+            if (id == null) return@flatMapLatest flowOf(null)
             combine(timelines(id), playerServiceAccess.playbackState()) { timeline, playbackState ->
                 if (timeline == null || playbackState?.id != id) null else timeline to playbackState
             }
-                .filterNotNull()
-                .runningFold(null as HeardBeats?) { previous, (timeline, playbackState) -> heardBeats(previous, timeline, playbackState) }
-                .filterNotNull()
+                .runningFold(null as HeardBeats?) { previous, heard ->
+                    heard?.let { (timeline, playbackState) -> heardBeats(previous, timeline, playbackState) }
+                }
         }
 
     private fun heardBeats(previous: HeardBeats?, newest: BeatTimeline, playbackState: PlaybackState): HeardBeats {
@@ -117,7 +117,7 @@ class BeatEffectsImpl(
     }
 
     private fun timelines(id: PlayableId): Flow<BeatTimeline?> = when (id) {
-        is ClickTrackId.Builtin.ClickSoundsTest -> emptyFlow()
+        is ClickTrackId.Builtin.ClickSoundsTest -> flowOf(null)
         is ClickTrackId.Database ->
             playableContentProvider.clickTrackFlow(id).distinctUntilChanged().map { it?.beatTimeline(COUNT_IN_BARS_RANGE.last) }
         is ClickTrackId -> playableContentProvider.clickTrackFlow(id).distinctUntilChanged().map { it?.beatTimeline() }

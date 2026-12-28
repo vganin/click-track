@@ -179,6 +179,46 @@ class BeatEffectsImplTest {
     }
 
     @Test
+    fun `given playing metronome when it stops then its next beats do not vibrate`() = runBlocking {
+        preferences.vibrateOnBeat.value = true
+        playMetronome(1900.milliseconds)
+        vibrations.awaitValue { it.isNotEmpty() }
+
+        player.playbackState.value = null
+
+        delay(800.milliseconds)
+        assertEquals(listOf(true), vibrations.value)
+    }
+
+    @Test
+    fun `given playing metronome when it pauses then its next beats do not vibrate until it goes on`() = runBlocking {
+        preferences.vibrateOnBeat.value = true
+        playMetronome(1900.milliseconds)
+        vibrations.awaitValue { it.isNotEmpty() }
+
+        playMetronome(100.milliseconds, isPaused = true)
+        delay(800.milliseconds)
+        val whilePaused = vibrations.value
+        playMetronome(100.milliseconds)
+
+        assertEquals(listOf(true), whilePaused)
+        assertEquals(listOf(true, false), vibrations.awaitValue { it.size == 2 })
+    }
+
+    @Test
+    fun `given playing metronome when a sound test replaces it then its beats do not vibrate`() = runBlocking {
+        preferences.vibrateOnBeat.value = true
+        playMetronome(1900.milliseconds)
+        vibrations.awaitValue { it.isNotEmpty() }
+
+        val id = ClickTrackId.Builtin.ClickSoundsTest(ClickSoundsId.Builtin(BuiltinClickSounds.BEEP))
+        player.playbackState.value = PlaybackState(id, PlayProgress(Duration.ZERO))
+
+        delay(800.milliseconds)
+        assertEquals(listOf(true), vibrations.value)
+    }
+
+    @Test
     fun `given sound test when it plays then nothing vibrates`() = runBlocking {
         preferences.vibrateOnBeat.value = true
         val id = ClickTrackId.Builtin.ClickSoundsTest(ClickSoundsId.Builtin(BuiltinClickSounds.BEEP))
