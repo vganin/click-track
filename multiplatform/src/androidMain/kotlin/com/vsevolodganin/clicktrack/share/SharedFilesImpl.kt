@@ -19,11 +19,9 @@ import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.UUID
-import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,7 +66,6 @@ class SharedFilesImpl(
     override fun open(uri: String) = importer.open(isFromOtherApp = true) { readText(uri.toUri()) }
 
     fun save(uri: Uri) {
-        if (uri.authority != authority) return
         fileToSave = uri.toString()
         saveLauncher.launch(uri.lastPathSegment.orEmpty())
     }
@@ -91,36 +88,17 @@ class SharedFilesImpl(
     }
 
     private fun write(name: String, text: String): File {
-        val root = activity.cacheDir.resolve(DIRECTORY)
-        val oldestKept = System.currentTimeMillis() - KEEP_TIME.inWholeMilliseconds
-        root.listFiles()?.filter { it.lastModified() < oldestKept }?.forEach(File::deleteRecursively)
-        val directory = root.resolve(UUID.randomUUID().toString()).apply { mkdirs() }
+        val directory = activity.cacheDir.resolve(DIRECTORY).resolve(UUID.randomUUID().toString()).apply { mkdirs() }
         return directory.resolve(name).apply { writeText(text) }
     }
 
-    private fun readText(uri: Uri): SharedFileText {
-        return try {
-            contentResolver.openInputStream(uri)?.use { input ->
-                val output = ByteArrayOutputStream()
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    output.write(buffer, 0, count)
-                    if (output.size() > ClickTrackFileFormat.MAX_FILE_SIZE) return SharedFileText.TooLarge
-                }
-                SharedFileText.Text(output.toByteArray().decodeToString())
-            } ?: SharedFileText.Unreadable
-        } catch (e: IOException) {
-            unreadable(e)
-        } catch (e: RuntimeException) {
-            unreadable(e)
-        }
-    }
-
-    private fun unreadable(cause: Exception): SharedFileText {
-        logger.logError(TAG, "Failed to read a file", cause)
-        return SharedFileText.Unreadable
+    private fun readText(uri: Uri): SharedFileText = try {
+        val maxSize = ClickTrackFileFormat.MAX_FILE_SIZE
+        val bytes = contentResolver.openInputStream(uri)!!.buffered().use { it.iterator().asSequence().take(maxSize + 1).toList() }
+        if (bytes.size > maxSize) SharedFileText.TooLarge else SharedFileText.Text(bytes.toByteArray().decodeToString())
+    } catch (e: Exception) {
+        logger.logError(TAG, "Failed to read a file", e)
+        SharedFileText.Unreadable
     }
 
     private fun shareIntent(uri: Uri): Intent {
@@ -142,6 +120,5 @@ class SharedFilesImpl(
         const val DIRECTORY = "shared"
         const val JSON_TYPE = "application/json"
         val OPENABLE_TYPES = arrayOf("application/*", "text/*")
-        val KEEP_TIME = 1.days
     }
 }

@@ -20,19 +20,14 @@ import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.general_ok
 import clicktrack.multiplatform.generated.resources.open_file_error_mistake
+import clicktrack.multiplatform.generated.resources.open_file_error_mistake_in_click_track
 import clicktrack.multiplatform.generated.resources.open_file_error_no_click_tracks
 import clicktrack.multiplatform.generated.resources.open_file_error_not_json
 import clicktrack.multiplatform.generated.resources.open_file_error_not_supported
 import clicktrack.multiplatform.generated.resources.open_file_error_title
 import clicktrack.multiplatform.generated.resources.open_file_error_too_large
-import clicktrack.multiplatform.generated.resources.open_file_error_too_many_click_tracks
 import clicktrack.multiplatform.generated.resources.open_file_error_unreadable
-import clicktrack.multiplatform.generated.resources.open_file_error_wrong_length
-import clicktrack.multiplatform.generated.resources.open_file_error_wrong_size
-import clicktrack.multiplatform.generated.resources.open_file_error_wrong_tempo
-import clicktrack.multiplatform.generated.resources.open_file_error_wrong_time_signature
 import com.vsevolodganin.clicktrack.share.ClickTrackFileError
-import com.vsevolodganin.clicktrack.share.WrongValue
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,17 +63,11 @@ private fun ClickTrackFileError.message(): String = when (this) {
     ClickTrackFileError.TooLarge -> stringResource(Res.string.open_file_error_too_large)
     is ClickTrackFileError.NotJson -> stringResource(Res.string.open_file_error_not_json)
     ClickTrackFileError.NoClickTracks -> stringResource(Res.string.open_file_error_no_click_tracks)
-    ClickTrackFileError.TooManyClickTracks -> stringResource(Res.string.open_file_error_too_many_click_tracks)
     is ClickTrackFileError.NotSupported -> stringResource(Res.string.open_file_error_not_supported)
-    is ClickTrackFileError.InvalidClickTrack -> stringResource(value.message(), name)
-    is ClickTrackFileError.Mistake -> stringResource(Res.string.open_file_error_mistake)
-}
-
-private fun WrongValue.message() = when (this) {
-    WrongValue.TEMPO -> Res.string.open_file_error_wrong_tempo
-    WrongValue.TIME_SIGNATURE -> Res.string.open_file_error_wrong_time_signature
-    WrongValue.LENGTH -> Res.string.open_file_error_wrong_length
-    WrongValue.SIZE -> Res.string.open_file_error_wrong_size
+    is ClickTrackFileError.Mistake -> when (clickTrackName) {
+        null -> stringResource(Res.string.open_file_error_mistake)
+        else -> stringResource(Res.string.open_file_error_mistake_in_click_track, clickTrackName)
+    }
 }
 
 private fun ClickTrackFileError.details(): String? = when (this) {
@@ -101,8 +90,11 @@ fun OpenFileErrorDialogPreview() = ClickTrackTheme {
 
 @Preview
 @Composable
-fun WrongValueInFileDialogPreview() = ClickTrackTheme {
+fun MistakeInFileDialogPreview() = ClickTrackTheme {
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        OpenFileErrorDialog(error = ClickTrackFileError.InvalidClickTrack("Example", WrongValue.TEMPO), onDismiss = {})
+        OpenFileErrorDialog(
+            error = ClickTrackFileError.Mistake("Example", "Bpm should be in range [1, 999] but was: 1000"),
+            onDismiss = {},
+        )
     }
 }

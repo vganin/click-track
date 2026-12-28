@@ -36,15 +36,13 @@ class ClickTrackImporter(
     private val scope = lifecycleOwner.coroutineScope(Dispatchers.Main)
     private val messageChannel = Channel<ImportMessage>(Channel.CONFLATED)
     private val _error = MutableStateFlow<ClickTrackFileError?>(null)
-    private var openJob: Job? = null
     private var saveJob: Job? = null
 
     val messages: Flow<ImportMessage> = messageChannel.receiveAsFlow()
     val error: StateFlow<ClickTrackFileError?> = _error
 
     fun open(isFromOtherApp: Boolean = false, readText: () -> SharedFileText) {
-        openJob?.cancel()
-        openJob = scope.launch {
+        scope.launch {
             _error.value = null
             val content = withContext(Dispatchers.Default) {
                 when (val text = readText()) {
@@ -54,7 +52,7 @@ class ClickTrackImporter(
                 }
             }
             when (content) {
-                is ClickTrackFileContent.ClickTracks -> show(content.clickTracks.distinct(), isFromOtherApp)
+                is ClickTrackFileContent.ClickTracks -> show(content.clickTracks, isFromOtherApp)
                 is ClickTrackFileError -> _error.value = content
             }
         }

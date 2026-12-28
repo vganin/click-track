@@ -50,8 +50,6 @@
                 <data android:host="*" />
                 <data android:mimeType="application/octet-stream" />
                 <data android:pathPattern=".*\\.clicktrack\\.json" />
-                <data android:pathPattern=".*\\..*\\.clicktrack\\.json" />
-                <data android:pathPattern=".*\\..*\\..*\\.clicktrack\\.json" />
             </intent-filter>
 
             <intent-filter>

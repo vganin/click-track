@@ -5,6 +5,7 @@ import clicktrack.multiplatform.generated.resources.share_file_name
 import com.vsevolodganin.clicktrack.common.StringResolver
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
+import com.vsevolodganin.clicktrack.utils.toFileName
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
@@ -20,20 +21,5 @@ class ClickTrackSharing(
         if (clickTracks.isEmpty()) return
         val name = clickTracks.singleOrNull()?.name ?: stringResolver.resolve(Res.string.share_file_name)
         sharedFiles.share(name = "${name.toFileName()}.clicktrack.json", text = fileFormat.encode(clickTracks))
-    }
-
-    private fun String.toFileName(): String {
-        return map { if (it in FORBIDDEN_FILE_NAME_CHARACTERS || it.isISOControl()) '_' else it }
-            .joinToString("")
-            .take(MAX_FILE_NAME_LENGTH)
-            .trimEnd { it.isHighSurrogate() || it.isWhitespace() || it == '.' }
-            .trimStart { it.isWhitespace() || it == '.' }
-            .ifEmpty { DEFAULT_FILE_NAME }
-    }
-
-    private companion object {
-        const val DEFAULT_FILE_NAME = "Click Track"
-        const val MAX_FILE_NAME_LENGTH = 80
-        const val FORBIDDEN_FILE_NAME_CHARACTERS = "\\/:*?\"<>|"
     }
 }

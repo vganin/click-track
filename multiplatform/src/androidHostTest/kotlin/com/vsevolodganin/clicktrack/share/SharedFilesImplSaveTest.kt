@@ -11,7 +11,6 @@ import io.mockk.mockk
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import org.junit.Test
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -48,15 +47,6 @@ class SharedFilesImplSaveTest : PlatformTest() {
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, request.action)
         assertEquals("application/json", request.type)
         assertEquals("Song.clicktrack.json", request.getStringExtra(Intent.EXTRA_TITLE))
-    }
-
-    @Test
-    fun `given file of another provider when saving then it is ignored`() {
-        val screen = screen()
-
-        screen.sharedFiles.save(Uri.parse("content://other/Song.clicktrack.json"))
-
-        assertNull(shadowOf(screen.activity).nextStartedActivityForResult)
     }
 
     @Test

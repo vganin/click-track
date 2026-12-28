@@ -81,8 +81,8 @@ class ClickTrackFileFormatTest {
     }
 
     @Test
-    fun `given minimal file with a byte order mark when decoding then defaults are used`() {
-        val text = "\uFEFF" + file()
+    fun `given minimal file when decoding then defaults are used`() {
+        val text = file()
 
         val decoded = format.decode(text)
 
@@ -111,15 +111,6 @@ class ClickTrackFileFormatTest {
     }
 
     @Test
-    fun `given too long text when decoding then it is too large`() {
-        val text = " ".repeat(ClickTrackFileFormat.MAX_FILE_SIZE + 1)
-
-        val error = format.decode(text)
-
-        assertEquals(ClickTrackFileError.TooLarge, error)
-    }
-
-    @Test
     fun `given file with something new when decoding then it is not supported`() {
         val texts = mapOf(
             """{"clickTracks":[],"new":1}""" to "'new'",
@@ -140,65 +131,38 @@ class ClickTrackFileFormatTest {
     }
 
     @Test
-    fun `given file with a wrong value when decoding then the error names the click track and the value`() {
+    fun `given file with a mistake when decoding then the click track is named and the mistake is explained`() {
         val cues = mapOf(
-            CUE.replace("120", "1000") to WrongValue.TEMPO,
-            CUE.replace("120", "0") to WrongValue.TEMPO,
-            CUE.replace("120", "\"fast\"") to WrongValue.TEMPO,
-            CUE.replace("\"noteCount\":4", "\"noteCount\":100") to WrongValue.TIME_SIGNATURE,
-            CUE.replace("\"noteValue\":4", "\"noteValue\":0") to WrongValue.TIME_SIGNATURE,
-            CUE.replace("\"noteValue\":4", "\"noteDuration\":65") to WrongValue.TIME_SIGNATURE,
-            "" to WrongValue.LENGTH,
-            CUE.replace("\"value\":1}", "\"value\":0}") to WrongValue.LENGTH,
-            CUE.replace("\"value\":1}", "\"value\":-1}") to WrongValue.LENGTH,
-            CUE.replace("\"value\":1}", "\"value\":2000000000}") to WrongValue.LENGTH,
-            CUE.replace("\"measures\",\"value\":1}", "\"time\",\"value\":-1}") to WrongValue.LENGTH,
-            CUE.replace("\"measures\",\"value\":1}", "\"time\",\"value\":1e300}") to WrongValue.LENGTH,
-            CUE.replace("{\"bpm\"", "{\"name\":\"${"a".repeat(500_000)}\",\"bpm\"") to WrongValue.SIZE,
+            CUE.replace("120", "1000") to "1000",
+            CUE.replace("120", "\"fast\"") to "bpm.value",
+            CUE.replace("\"noteCount\":4", "\"noteCount\":100") to "100/4",
+            CUE.replace("\"noteValue\":4", "\"noteValue\":0") to "4/0",
+            CUE.replace("\"value\":1}", "\"value\":-1}") to "-1",
+            CUE.replace("\"value\":1}", "\"value\":0}") to "zero",
+            "" to "zero",
+            "{}" to "bpm",
         )
 
-        val errors = cues.keys.associateWith { format.decode(file(it)) }
+        val errors = cues.keys.associateWith {
+            format.decode("""{"clickTracks":[{"name":"Right","cues":[$CUE],"loop":false},{"name":"Wrong","cues":[$it],"loop":false}]}""")
+        }
 
         errors.forEach { (cue, error) ->
-            assertEquals(ClickTrackFileError.InvalidClickTrack("Song", cues.getValue(cue)), error, cue.take(300))
+            val mistake = assertIs<ClickTrackFileError.Mistake>(error, cue)
+            assertEquals("Wrong", mistake.clickTrackName)
+            assertContains(mistake.details, cues.getValue(cue))
+            assertFalse("\n" in mistake.details, mistake.details)
         }
     }
 
     @Test
-    fun `given file with several click tracks when one has a wrong tempo then that one is named`() {
-        val right = """{"name":"Right","cues":[$CUE],"loop":false}"""
-        val wrong = """{"name":"Wrong","cues":[$CUE,${CUE.replace("120", "1000")}],"loop":false}"""
+    fun `given click track without a name when decoding then only the mistake is explained`() {
+        val text = """{"clickTracks":[{"cues":[$CUE],"loop":false}]}"""
 
-        val error = format.decode("""{"clickTracks":[$right,$wrong]}""")
+        val error = assertIs<ClickTrackFileError.Mistake>(format.decode(text))
 
-        assertEquals(ClickTrackFileError.InvalidClickTrack("Wrong", WrongValue.TEMPO), error)
-    }
-
-    @Test
-    fun `given click track without a name when its tempo is wrong then its number is shown`() {
-        val wrong = """{"name":" ","cues":[${CUE.replace("120", "1000")}],"loop":false}"""
-
-        val error = format.decode("""{"clickTracks":[$wrong]}""")
-
-        assertEquals(ClickTrackFileError.InvalidClickTrack("#1", WrongValue.TEMPO), error)
-    }
-
-    @Test
-    fun `given file with a missing field when decoding then the mistake is explained`() {
-        val text = """{"clickTracks":[{"name":"Song","loop":false}]}"""
-
-        val error = format.decode(text)
-
-        assertContains(assertIs<ClickTrackFileError.Mistake>(error).details, "cues")
-    }
-
-    @Test
-    fun `given file with too many click tracks when decoding then it is refused`() {
-        val clickTracks = List(1001) { """{"name":"Song","cues":[$CUE],"loop":false}""" }
-
-        val error = format.decode("""{"clickTracks":$clickTracks}""")
-
-        assertEquals(ClickTrackFileError.TooManyClickTracks, error)
+        assertEquals(null, error.clickTrackName)
+        assertContains(error.details, "name")
     }
 
     private companion object {

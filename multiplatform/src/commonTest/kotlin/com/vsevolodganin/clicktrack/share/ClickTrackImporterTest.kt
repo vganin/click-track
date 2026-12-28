@@ -48,7 +48,7 @@ class ClickTrackImporterTest : MainDispatcherTest() {
         inAppExport.openSheet(ClickTrackId.Database(9))
         repository.insert(first)
 
-        open(first, second, second)
+        open(first, second)
 
         assertEquals(listOf(first, second), opened())
         assertEquals(listOf(first), stored())
