@@ -475,6 +475,11 @@ fun LandscapeGradualTempoPlayClickTrackScreen() = GradualTempoPlayClickTrackScre
 fun DarkLandscapeGradualTempoPlayClickTrackScreen() = GradualTempoPlayClickTrackScreenPreview()
 
 @PreviewTest
+@Preview(device = SMALL_DEVICE, locale = "ru")
+@Composable
+fun RussianSmallGradualTempoPlayClickTrackScreen() = GradualTempoPlayClickTrackScreenPreview()
+
+@PreviewTest
 @Preview(device = DEVICE)
 @Composable
 fun GradualTempoEditClickTrackScreen() = GradualTempoEditClickTrackScreenPreview()

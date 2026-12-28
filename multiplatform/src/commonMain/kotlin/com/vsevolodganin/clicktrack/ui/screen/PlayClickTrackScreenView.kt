@@ -442,9 +442,11 @@ private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int
     val isPatternChanged = next.pattern != cue.pattern
     val isTempoChanged = next.bpm != cue.finalBpm || next.endBpm != null
     val timeSignature = next.timeSignature
+    val tempoText = next.tempoText(clickTrack.tempoOffset)
+    val tempo = if (next.finalBpm == next.bpm) stringResource(Res.string.bpm_value, tempoText) else tempoText
 
     val changes = listOfNotNull(
-        stringResource(Res.string.bpm_value, next.tempoText(clickTrack.tempoOffset)).takeIf { !isPatternChanged || isTempoChanged },
+        tempo.takeIf { !isPatternChanged || isTempoChanged },
         "${timeSignature.noteCount}/${timeSignature.noteValue}".takeIf { !isPatternChanged || timeSignature != cue.timeSignature },
     )
     if (changes.isNotEmpty()) {
