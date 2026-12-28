@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.feedback
 import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
+import com.vsevolodganin.clicktrack.player.countInEvents
 import com.vsevolodganin.clicktrack.player.toPlayerEvents
 import kotlin.math.floor
 import kotlin.time.Duration
@@ -13,8 +14,10 @@ class BeatTimeline(
     val duration: Duration,
     private val isLooped: Boolean,
     private val beats: List<Beat>,
+    private val countInBeats: List<Beat> = emptyList(),
 ) {
     fun beatsFrom(position: Duration): Sequence<Beat> = sequence {
+        yieldAll(countInBeats.dropWhile { it.at < position })
         if (beats.isEmpty() || !duration.isPositive()) return@sequence
         val from = position.coerceAtLeast(Duration.ZERO)
         val firstIteration = if (isLooped) floor(from / duration).toInt() else 0
@@ -30,7 +33,7 @@ class BeatTimeline(
     private fun Beat.shifted(iteration: Int) = if (iteration == 0) this else copy(at = at + duration * iteration)
 }
 
-fun ClickTrack.beatTimeline(): BeatTimeline {
+fun ClickTrack.beatTimeline(countInBars: Int = 0): BeatTimeline {
     var cueStart = Duration.ZERO
     val beats = buildList {
         for (cue in cues) {
@@ -44,7 +47,15 @@ fun ClickTrack.beatTimeline(): BeatTimeline {
             cueStart += cue.durationAsTimeWithBpmOffset(tempoOffset)
         }
     }
-    return BeatTimeline(duration = durationInTime, isLooped = loop, beats = beats)
+    return BeatTimeline(duration = durationInTime, isLooped = loop, beats = beats, countInBeats = countInBeats(countInBars))
+}
+
+private fun ClickTrack.countInBeats(bars: Int): List<Beat> {
+    var untilStart = Duration.ZERO
+    return countInEvents(bars).asReversed().map { event ->
+        untilStart += event.duration
+        Beat(at = -untilStart, isStrong = event.soundType == ClickSoundType.STRONG)
+    }.asReversed()
 }
 
 fun TwoLayerPolyrhythm.beatTimeline(): BeatTimeline {

@@ -42,7 +42,7 @@ fun ClickTrack.countInEvents(bars: Int): List<PlayerEvent> {
     val beatCount = cue.timeSignature.noteCount.coerceAtLeast(0)
     val beatDuration = (cue.bpm + tempoOffset).interval
     return List(bars * beatCount) { beat ->
-        soundEvent(beatDuration, if (beat % beatCount == 0) ClickSoundType.STRONG else ClickSoundType.WEAK)
+        PlayerEvent(beatDuration, if (beat % beatCount == 0) ClickSoundType.STRONG else ClickSoundType.WEAK, isOnBeat = true)
     }
 }
 

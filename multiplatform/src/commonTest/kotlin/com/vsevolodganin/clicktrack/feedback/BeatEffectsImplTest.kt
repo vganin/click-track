@@ -4,10 +4,14 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
 import com.vsevolodganin.clicktrack.model.BuiltinClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.Cue
+import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
+import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlayableContentProvider
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.settings.ScreenOnMode
@@ -40,11 +44,12 @@ class BeatEffectsImplTest {
     private val player = FakePlayerServiceAccess()
     private val componentContext = TestComponentContext()
     private val vibrations = MutableStateFlow(emptyList<Boolean>())
+    private val clickTracks = ClickTrackRepository(createTestDatabase(), Json)
     private val effects = BeatEffectsImpl(
         componentContext = componentContext.context,
         playerServiceAccess = player,
         playableContentProvider = PlayableContentProvider(
-            ClickTrackRepository(createTestDatabase(), Json),
+            clickTracks,
             preferences,
             TestStringResolver(),
         ),
@@ -159,6 +164,18 @@ class BeatEffectsImplTest {
 
         delay(300.milliseconds)
         assertEquals(emptyList(), vibrations.value)
+    }
+
+    @Test
+    fun `given count in when it leads into a click track then its beats and the first beat of the track vibrate`() = runBlocking {
+        preferences.vibrateOnBeat.value = true
+        val cue = Cue(bpm = 120.bpm, timeSignature = TimeSignature(2, 4), duration = CueDuration.Measures(4))
+        val id = clickTracks.insert(ClickTrack(name = "Track", cues = listOf(cue), loop = false))
+
+        player.playbackState.value =
+            PlaybackState(id, PlayProgress((-1100).milliseconds, notBefore = (-1).seconds), duration = 4.seconds)
+
+        assertEquals(listOf(true, false, true), vibrations.awaitValue { it.size == 3 })
     }
 
     @Test

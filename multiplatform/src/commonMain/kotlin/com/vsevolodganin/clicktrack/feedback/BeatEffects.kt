@@ -12,6 +12,7 @@ import com.vsevolodganin.clicktrack.player.PlayableContentProvider
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.COUNT_IN_BARS_RANGE
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -117,6 +118,8 @@ class BeatEffectsImpl(
 
     private fun timelines(id: PlayableId): Flow<BeatTimeline?> = when (id) {
         is ClickTrackId.Builtin.ClickSoundsTest -> emptyFlow()
+        is ClickTrackId.Database ->
+            playableContentProvider.clickTrackFlow(id).distinctUntilChanged().map { it?.beatTimeline(COUNT_IN_BARS_RANGE.last) }
         is ClickTrackId -> playableContentProvider.clickTrackFlow(id).distinctUntilChanged().map { it?.beatTimeline() }
         TwoLayerPolyrhythmId -> playableContentProvider.twoLayerPolyrhythmFlow().map { it.beatTimeline() }
     }

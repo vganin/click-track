@@ -74,6 +74,24 @@ class BeatTimelineTest {
     }
 
     @Test
+    fun `given count in when reading beats from a negative position then its beats lead into the track`() {
+        val timeline = track(cue(beats = 2, pattern = NotePattern.STRAIGHT_X2)).beatTimeline(countInBars = 2)
+
+        val beats = timeline.beatsFrom((-2500).milliseconds).toList()
+
+        assertEquals(listOf(-2000L to true, -1000L to false, 0L to true, 1000L to false), beats.rounded())
+    }
+
+    @Test
+    fun `given count in when reading beats from the start of the track then the count in is left out`() {
+        val timeline = track(cue(beats = 2)).beatTimeline(countInBars = 1)
+
+        val beats = timeline.beatsFrom(Duration.ZERO).toList()
+
+        assertEquals(listOf(0L to true, 1000L to false), beats.rounded())
+    }
+
+    @Test
     fun `given polyrhythm when reading beats then every hit is there and the first layer is strong`() {
         val timeline = TwoLayerPolyrhythm(bpm = 60.bpm, layer1 = 3, layer2 = 2).beatTimeline()
 

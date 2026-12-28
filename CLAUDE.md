@@ -127,6 +127,7 @@ Normal releases are deployed from main. When main already has features that a ho
 
 **Flash and vibration on beats.**
 - `BeatEffects` (`feedback/`) belongs to the UI, not to `Player`: it runs only between the lifecycle's start and stop, so nothing flashes or vibrates while the app is hidden. It takes the beat times from `PlayerEvent.isOnBeat` and the heard position from `PlaybackState`, so output latency is already included. Use `PlayProgress.timeUntil` to wait for a position: `realPosition` stands still until the sound is heard, so a wait computed from it ends too early.
+- The count-in has effects too. Its beats lie at negative positions, counted back from the start of the track, so `BeatTimeline` always holds the longest count-in and doesn't depend on the setting: playback only reaches the beats that sound.
 - Only beats count, not subdivisions, and muted beats are left out. A polyrhythm has an effect on every hit, strong on the first layer.
 - After a tempo or signature change, the old beats stay until `PlaybackState.duration` shows that the new sound is heard. The position is reported again at every loop, often right at a beat, so a beat at the same place within 100 ms isn't repeated.
 - `FlashLimiter` keeps the flash at three times a second at most, because faster full-screen flashes can cause seizures. Don't raise it. It skips a weak beat rather than the strong one after it. The flash fades by frame time, not with an animation, because Android's "Remove animations" would make it invisible.
