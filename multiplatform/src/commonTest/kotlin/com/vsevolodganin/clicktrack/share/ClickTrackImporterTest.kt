@@ -35,6 +35,7 @@ class ClickTrackImporterTest : MainDispatcherTest() {
 
     private val first = ClickTrack("First", listOf(DefaultCue), loop = false)
     private val second = ClickTrack("Second", listOf(DefaultCue), loop = true)
+    private val third = ClickTrack("Third", listOf(DefaultCue), loop = false)
 
     private fun open(vararg clickTracks: ClickTrack) = importer.open { SharedFileText.Text(format.encode(clickTracks.toList())) }
 
@@ -62,35 +63,35 @@ class ClickTrackImporterTest : MainDispatcherTest() {
 
         importer.save()
 
-        assertEquals(ImportMessage.Saved(listOf("First")), importer.messages.first())
+        assertEquals(ImportMessage(listOf("First")), importer.messages.first())
         assertEquals(listOf(first), stored())
         val id = repository.getAll().first().single().id
         assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(id)), navigation.stack)
     }
 
     @Test
-    fun `given several opened click tracks when saving then new ones are stored and the list is shown`() = runTest {
+    fun `given several selected click tracks when saving then only they are stored and the list is shown`() = runTest {
         repository.insert(first)
-        open(first, second)
+        open(first, second, third)
         opened()
+        openedClickTracks.toggleSelection(openedClickTracks.items.value.last().id)
 
         importer.save()
 
-        assertEquals(ImportMessage.Saved(listOf("Second")), importer.messages.first())
-        assertEquals(listOf(first, second), stored())
+        assertEquals(ImportMessage(listOf("First", "Second")), importer.messages.first())
+        assertEquals(listOf(first, first, second), stored())
         assertEquals(listOf<ScreenConfiguration>(ScreenConfiguration.ClickTrackList), navigation.stack)
     }
 
     @Test
-    fun `given stored click track when opening a file with it then the stored one is shown`() = runTest {
-        val id = repository.insert(first)
+    fun `given stored click track when opening a file with it then it is still shown and nothing is stored`() = runTest {
+        repository.insert(first)
 
         open(first)
 
-        assertEquals(ImportMessage.AlreadySaved(listOf("First")), importer.messages.first())
+        assertEquals(listOf(first), opened())
+        navigation.stackFlow.awaitValue { it.last() == ScreenConfiguration.OpenedFile }
         assertEquals(listOf(first), stored())
-        assertEquals(ScreenConfiguration.PlayClickTrack(id), navigation.stack.last())
-        assertEquals(emptyList(), openedClickTracks.items.value)
     }
 
     @Test

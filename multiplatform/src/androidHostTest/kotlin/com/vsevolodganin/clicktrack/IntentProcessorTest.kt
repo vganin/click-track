@@ -144,15 +144,12 @@ class IntentProcessorTest : PlatformTest() {
     }
 
     @Test
-    fun `given files from other apps when processing then they are opened`() {
-        val intents = listOf(
-            Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(fileUri), "application/json"),
-            Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, Uri.parse(fileUri)),
-        )
+    fun `given file from another app when processing then it is opened`() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fileUri))
 
-        intents.forEach(processor::process)
+        processor.process(intent)
 
-        assertEquals(listOf(fileUri, fileUri), sharedFiles.openedUris)
+        assertEquals(listOf(fileUri), sharedFiles.openedUris)
     }
 
     @Test
@@ -160,7 +157,6 @@ class IntentProcessorTest : PlatformTest() {
         val intents = listOf(
             Intent(Intent.ACTION_VIEW, Uri.parse(fileUri)).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY),
             Intent(Intent.ACTION_VIEW, Uri.parse("file:///data/data/com.vsevolodganin.clicktrack/databases/db")),
-            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "text"),
             Intent(Intent.ACTION_VIEW),
         )
 

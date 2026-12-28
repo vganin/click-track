@@ -7,8 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import clicktrack.multiplatform.generated.resources.Res
-import clicktrack.multiplatform.generated.resources.import_already_saved
-import clicktrack.multiplatform.generated.resources.import_already_saved_count
 import clicktrack.multiplatform.generated.resources.import_saved
 import clicktrack.multiplatform.generated.resources.import_saved_count
 import com.vsevolodganin.clicktrack.share.ImportMessage
@@ -28,9 +26,7 @@ fun ImportMessages(messages: Flow<ImportMessage>) {
     SnackbarHost(hostState)
 }
 
-private suspend fun ImportMessage.text(): String = when (this) {
-    is ImportMessage.Saved -> names.singleOrNull()?.let { getString(Res.string.import_saved, it) }
-        ?: getPluralString(Res.plurals.import_saved_count, names.size, names.size)
-    is ImportMessage.AlreadySaved -> names.singleOrNull()?.let { getString(Res.string.import_already_saved, it) }
-        ?: getPluralString(Res.plurals.import_already_saved_count, names.size, names.size)
+private suspend fun ImportMessage.text(): String {
+    return savedNames.singleOrNull()?.let { getString(Res.string.import_saved, it) }
+        ?: getPluralString(Res.plurals.import_saved_count, savedNames.size, savedNames.size)
 }

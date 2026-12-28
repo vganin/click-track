@@ -10,5 +10,9 @@ interface OpenedFileViewModel {
 
     fun onItemTogglePlay(id: ClickTrackId.Opened)
 
+    fun onItemToggleSelection(id: ClickTrackId.Opened)
+
+    fun onToggleSelectionOfAll()
+
     fun onSaveClick()
 }

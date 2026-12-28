@@ -34,6 +34,7 @@ import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPrevi
 import com.vsevolodganin.clicktrack.ui.screen.SelectingSoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenOffPreview
 import com.vsevolodganin.clicktrack.ui.screen.SettingsScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.SingleOpenedFileScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SoundLibraryScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenEndingAfterTimePreview
 import com.vsevolodganin.clicktrack.ui.screen.TrainingScreenPreview
@@ -719,6 +720,26 @@ fun LandscapeOpenedFileScreen() = OpenedFileScreenPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeOpenedFileScreen() = OpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun SingleOpenedFileScreen() = SingleOpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkSingleOpenedFileScreen() = SingleOpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeSingleOpenedFileScreen() = SingleOpenedFileScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeSingleOpenedFileScreen() = SingleOpenedFileScreenPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)

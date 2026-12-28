@@ -3,8 +3,6 @@ package com.vsevolodganin.clicktrack
 import android.app.Application
 import android.content.ContentResolver
 import android.content.Intent
-import android.net.Uri
-import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.export.InAppExport
@@ -28,7 +26,7 @@ class IntentProcessor(
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 when (intent.getStringExtra(Extras.DESTINATION)) {
-                    null -> openFile(intent, intent.data)
+                    null -> openFile(intent)
                     Extras.DESTINATION_OPENED_FILE -> navigate(ScreenConfiguration.OpenedFile)
                     Extras.DESTINATION_CLICK_TRACK -> navigate(ScreenConfiguration.PlayClickTrack(intent.clickTrackId()))
                     Extras.DESTINATION_EXPORT -> {
@@ -40,11 +38,11 @@ class IntentProcessor(
                     Extras.DESTINATION_METRONOME -> navigate(ScreenConfiguration.Metronome)
                 }
             }
-            Intent.ACTION_SEND -> openFile(intent, IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
         }
     }
 
-    private fun openFile(intent: Intent, uri: Uri?) {
+    private fun openFile(intent: Intent) {
+        val uri = intent.data
         val isReopenedFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (isReopenedFromRecents || uri?.scheme != ContentResolver.SCHEME_CONTENT) return
         sharedFiles.open(uri.toString())

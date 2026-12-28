@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.ui.screen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.opened_file_description
+import clicktrack.multiplatform.generated.resources.opened_file_duplicate
+import clicktrack.multiplatform.generated.resources.opened_file_nothing_selected
 import clicktrack.multiplatform.generated.resources.opened_file_save
 import clicktrack.multiplatform.generated.resources.opened_file_save_count
 import clicktrack.multiplatform.generated.resources.opened_file_title
@@ -39,11 +42,15 @@ import com.vsevolodganin.clicktrack.openedfile.OpenedFileViewModel
 import com.vsevolodganin.clicktrack.ui.piece.ClickTrackPlayButton
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
+import com.vsevolodganin.clicktrack.ui.piece.SelectAllButton
+import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
+import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
 import com.vsevolodganin.clicktrack.ui.piece.description
 import com.vsevolodganin.clicktrack.ui.piece.keepBelowAppMessages
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_2
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
+import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,19 +66,37 @@ fun OpenedFileScreenView(viewModel: OpenedFileViewModel, modifier: Modifier = Mo
             DarkTopAppBarWithBack(
                 onBackClick = viewModel::onBackClick,
                 title = { Text(text = stringResource(Res.string.opened_file_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                actions = {
+                    if (state.isSelectable) {
+                        SelectAllButton(
+                            isEverythingSelected = state.selectedCount == state.items.size,
+                            onClick = viewModel::onToggleSelectionOfAll,
+                        )
+                    }
+                },
             )
         },
         bottomBar = {
-            if (state.items.isNotEmpty()) SaveBar(count = state.items.size, onSaveClick = viewModel::onSaveClick)
+            if (state.items.isNotEmpty()) SaveBar(count = state.selectedCount, onSaveClick = viewModel::onSaveClick)
         },
         modifier = modifier,
     ) { paddingValues ->
-        Content(state = state, onItemTogglePlay = viewModel::onItemTogglePlay, paddingValues = paddingValues)
+        Content(
+            state = state,
+            onItemTogglePlay = viewModel::onItemTogglePlay,
+            onItemToggleSelection = viewModel::onItemToggleSelection,
+            paddingValues = paddingValues,
+        )
     }
 }
 
 @Composable
-private fun Content(state: OpenedFileState, onItemTogglePlay: (ClickTrackId.Opened) -> Unit, paddingValues: PaddingValues) {
+private fun Content(
+    state: OpenedFileState,
+    onItemTogglePlay: (ClickTrackId.Opened) -> Unit,
+    onItemToggleSelection: (ClickTrackId.Opened) -> Unit,
+    paddingValues: PaddingValues,
+) {
     LazyColumn(
         modifier = Modifier.padding(paddingValues).fillMaxSize(),
         contentPadding = PaddingValues(12.dp),
@@ -87,42 +112,74 @@ private fun Content(state: OpenedFileState, onItemTogglePlay: (ClickTrackId.Open
             )
         }
         items(items = state.items, key = { it.id.value }) { item ->
-            OpenedClickTrackCard(item = item, onTogglePlay = { onItemTogglePlay(item.id) })
+            val modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth()
+            val onTogglePlay = { onItemTogglePlay(item.id) }
+            if (state.isSelectable) {
+                val onToggleSelection = { onItemToggleSelection(item.id) }
+                SelectableCard(
+                    isSelecting = true,
+                    isSelected = item.isSelected,
+                    onClick = onToggleSelection,
+                    onToggleSelection = onToggleSelection,
+                    modifier = modifier,
+                ) {
+                    OpenedClickTrack(item = item, isSelectable = true, onTogglePlay = onTogglePlay)
+                }
+            } else {
+                Card(modifier = modifier) {
+                    OpenedClickTrack(item = item, isSelectable = false, onTogglePlay = onTogglePlay)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun OpenedClickTrackCard(item: OpenedFileState.Item, onTogglePlay: () -> Unit) {
-    Card(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, top = 14.dp, end = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.clickTrack.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = item.clickTrack.description(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            ClickTrackPlayButton(isPlaying = item.progress?.isPaused == false, onClick = onTogglePlay)
+private fun OpenedClickTrack(item: OpenedFileState.Item, isSelectable: Boolean, onTogglePlay: () -> Unit) {
+    Row(
+        modifier = Modifier.padding(start = if (isSelectable) 7.dp else 14.dp, top = 14.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isSelectable) SelectionMark(isSelected = item.isSelected, modifier = Modifier.padding(end = 7.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.clickTrack.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.clickTrack.description(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (item.isDuplicate) DuplicateLabel()
         }
-        CueStrip(
-            clickTrack = item.clickTrack,
-            progress = item.progress,
-            modifier = Modifier.padding(14.dp).fillMaxWidth().height(44.dp),
+        ClickTrackPlayButton(
+            isPlaying = item.progress?.isPaused == false,
+            onClick = onTogglePlay,
+            modifier = Modifier.padding(start = 12.dp),
         )
     }
+    CueStrip(
+        clickTrack = item.clickTrack,
+        progress = item.progress,
+        modifier = Modifier.padding(14.dp).fillMaxWidth().height(44.dp),
+    )
+}
+
+@Composable
+private fun DuplicateLabel() {
+    Text(
+        text = stringResource(Res.string.opened_file_duplicate),
+        modifier = Modifier
+            .padding(top = 6.dp)
+            .background(color = MaterialTheme.colorScheme.controlContainer, shape = MaterialTheme.shapes.small)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        style = MaterialTheme.typography.labelMedium,
+    )
 }
 
 @Composable
@@ -131,12 +188,16 @@ private fun SaveBar(count: Int, onSaveClick: () -> Unit) {
         modifier = Modifier.keepBelowAppMessages().fillMaxWidth().navigationBarsPadding().padding(12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Button(onClick = onSaveClick, modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth().heightIn(min = 56.dp)) {
+        Button(
+            onClick = onSaveClick,
+            modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth().heightIn(min = 56.dp),
+            enabled = count > 0,
+        ) {
             Text(
-                text = if (count == 1) {
-                    stringResource(Res.string.opened_file_save)
-                } else {
-                    pluralStringResource(Res.plurals.opened_file_save_count, count, count)
+                text = when (count) {
+                    0 -> stringResource(Res.string.opened_file_nothing_selected)
+                    1 -> stringResource(Res.string.opened_file_save)
+                    else -> pluralStringResource(Res.plurals.opened_file_save_count, count, count)
                 },
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -148,25 +209,51 @@ private val MAX_CONTENT_WIDTH = 640.dp
 
 @Preview
 @Composable
-fun OpenedFileScreenPreview() = ClickTrackTheme {
+fun OpenedFileScreenPreview() = OpenedFilePreview(
+    OpenedFileState.Item(
+        id = ClickTrackId.Opened(0),
+        clickTrack = PREVIEW_CLICK_TRACK_1.value,
+        progress = PlayProgress(position = 3.seconds, isPaused = true),
+    ),
+    OpenedFileState.Item(
+        id = ClickTrackId.Opened(1),
+        clickTrack = PREVIEW_CLICK_TRACK_2.value,
+        progress = null,
+        isDuplicate = true,
+    ),
+    OpenedFileState.Item(
+        id = ClickTrackId.Opened(2),
+        clickTrack = PREVIEW_CLICK_TRACK_1.value.copy(name = "Preview 3"),
+        progress = null,
+        isSelected = false,
+        isDuplicate = true,
+    ),
+)
+
+@Preview
+@Composable
+fun SingleOpenedFileScreenPreview() = OpenedFilePreview(
+    OpenedFileState.Item(
+        id = ClickTrackId.Opened(0),
+        clickTrack = PREVIEW_CLICK_TRACK_1.value,
+        progress = null,
+        isDuplicate = true,
+    ),
+)
+
+@Composable
+private fun OpenedFilePreview(vararg items: OpenedFileState.Item) = ClickTrackTheme {
     OpenedFileScreenView(
         viewModel = object : OpenedFileViewModel {
-            override val state: StateFlow<OpenedFileState> = MutableStateFlow(
-                OpenedFileState(
-                    listOf(
-                        OpenedFileState.Item(
-                            id = ClickTrackId.Opened(0),
-                            clickTrack = PREVIEW_CLICK_TRACK_1.value,
-                            progress = PlayProgress(position = 3.seconds, isPaused = true),
-                        ),
-                        OpenedFileState.Item(id = ClickTrackId.Opened(1), clickTrack = PREVIEW_CLICK_TRACK_2.value, progress = null),
-                    ),
-                ),
-            )
+            override val state: StateFlow<OpenedFileState> = MutableStateFlow(OpenedFileState(items.toList()))
 
             override fun onBackClick() = Unit
 
             override fun onItemTogglePlay(id: ClickTrackId.Opened) = Unit
+
+            override fun onItemToggleSelection(id: ClickTrackId.Opened) = Unit
+
+            override fun onToggleSelectionOfAll() = Unit
 
             override fun onSaveClick() = Unit
         },

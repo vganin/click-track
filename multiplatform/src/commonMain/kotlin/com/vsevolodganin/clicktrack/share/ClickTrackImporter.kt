@@ -17,16 +17,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-sealed interface ImportMessage {
-    data class Saved(val names: List<String>) : ImportMessage
-
-    data class AlreadySaved(val names: List<String>) : ImportMessage
-}
+data class ImportMessage(val savedNames: List<String>)
 
 @SingleIn(MainControllerScope::class)
 @Inject
@@ -67,7 +62,7 @@ class ClickTrackImporter(
 
     fun save() {
         if (saveJob?.isActive == true) return
-        val clickTracks = openedClickTracks.items.value.map { it.value }
+        val clickTracks = openedClickTracks.selected
         if (clickTracks.isEmpty()) return
         saveJob = scope.launch { save(clickTracks) }
     }
@@ -76,26 +71,15 @@ class ClickTrackImporter(
         _error.value = null
     }
 
-    private suspend fun show(clickTracks: List<ClickTrack>) {
-        val stored = withContext(Dispatchers.Default) { clickTrackRepository.getAll().first().mapTo(mutableSetOf()) { it.value } }
-        if (stored.containsAll(clickTracks)) {
-            save(clickTracks)
-        } else {
-            openedClickTracks.open(clickTracks)
-            navigate(ScreenConfiguration.OpenedFile)
-        }
+    private fun show(clickTracks: List<ClickTrack>) {
+        openedClickTracks.open(clickTracks)
+        navigate(ScreenConfiguration.OpenedFile)
     }
 
     private suspend fun save(clickTracks: List<ClickTrack>) {
-        val result = withContext(Dispatchers.Default) { clickTrackRepository.insertMissing(clickTracks) }
-        navigate(result.ids.singleOrNull()?.let(ScreenConfiguration::PlayClickTrack) ?: ScreenConfiguration.ClickTrackList)
-        messageChannel.send(
-            if (result.added.isEmpty()) {
-                ImportMessage.AlreadySaved(clickTracks.map { it.name })
-            } else {
-                ImportMessage.Saved(result.added.map { it.name })
-            },
-        )
+        val ids = withContext(Dispatchers.Default) { clickTrackRepository.insertAll(clickTracks) }
+        navigate(ids.singleOrNull()?.let(ScreenConfiguration::PlayClickTrack) ?: ScreenConfiguration.ClickTrackList)
+        messageChannel.send(ImportMessage(clickTracks.map { it.name }))
     }
 
     private fun navigate(configuration: ScreenConfiguration) {

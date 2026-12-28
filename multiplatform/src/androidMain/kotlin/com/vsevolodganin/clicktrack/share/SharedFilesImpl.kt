@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import com.vsevolodganin.clicktrack.MainActivity
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.utils.log.Logger
 import dev.zacsweers.metro.ContributesBinding
@@ -93,7 +92,8 @@ class SharedFilesImpl(
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .apply { clipData = ClipData.newRawUri(null, uri) }
         return Intent.createChooser(intent, null)
-            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(activity, MainActivity::class.java)))
+            .putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(null, uri, activity, SaveFileActivity::class.java)))
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(activity, OpenFileActivity::class.java)))
     }
 
     private companion object {

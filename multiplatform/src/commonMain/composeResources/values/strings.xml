@@ -150,11 +150,6 @@
         <item quantity="one">%1$d click track saved</item>
         <item quantity="other">%1$d click tracks saved</item>
     </plurals>
-    <string name="import_already_saved">You already have “%1$s”</string>
-    <plurals name="import_already_saved_count">
-        <item quantity="one">You already have %1$d click track from this file</item>
-        <item quantity="other">You already have all %1$d click tracks from this file</item>
-    </plurals>
     <string name="metronome_accent_hint">Tap a beat to change its accent</string>
     <string name="metronome_beat_accent_change">Change accent</string>
     <string name="metronome_beat_accent_muted">muted</string>
@@ -182,6 +177,8 @@
     <string name="open_file_error_too_large">It’s too large. Files up to 8 MB can be opened.</string>
     <string name="open_file_error_unreadable">The app couldn’t read it. The file may have been moved or deleted.</string>
     <string name="opened_file_description">Listen first if you like. Nothing is kept in the app until you save it.</string>
+    <string name="opened_file_duplicate">Already in your list</string>
+    <string name="opened_file_nothing_selected">Nothing selected</string>
     <string name="opened_file_save">Save click track</string>
     <plurals name="opened_file_save_count">
         <item quantity="one">Save %1$d click track</item>

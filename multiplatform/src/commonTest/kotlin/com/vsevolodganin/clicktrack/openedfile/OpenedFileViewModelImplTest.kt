@@ -49,6 +49,7 @@ class OpenedFileViewModelImplTest : MainDispatcherTest() {
         openedClickTracks = openedClickTracks,
         playerServiceAccess = playerServiceAccess,
         importer = importer,
+        clickTrackRepository = repository,
     )
 
     @Test
@@ -119,5 +120,64 @@ class OpenedFileViewModelImplTest : MainDispatcherTest() {
 
         val stored = repository.getAll().awaitValue { it.isNotEmpty() }
         assertEquals(listOf(first, second), stored.map { it.value })
+    }
+
+    @Test
+    fun `given stored click track when opening a file with it then only it is marked as a duplicate`() = runTest {
+        repository.insert(first)
+        openedClickTracks.open(listOf(first, first.copy(name = "Renamed")))
+
+        val viewModel = viewModel()
+
+        val state = viewModel.state.awaitValue { state -> state.items.any { it.isDuplicate } }
+        assertEquals(listOf(true, false), state.items.map { it.isDuplicate })
+        assertEquals(listOf(true, true), state.items.map { it.isSelected })
+    }
+
+    @Test
+    fun `given several click tracks when toggling the selection then only the selected ones are counted`() = runTest {
+        openedClickTracks.open(listOf(first, second))
+        val viewModel = viewModel()
+
+        viewModel.onItemToggleSelection(openedClickTracks.items.value.first().id)
+
+        val state = viewModel.state.awaitValue { it.selectedCount == 1 }
+        assertEquals(listOf(false, true), state.items.map { it.isSelected })
+        assertEquals(listOf(second), openedClickTracks.selected)
+    }
+
+    @Test
+    fun `given partly selected click tracks when toggling all then all are selected and then none`() = runTest {
+        openedClickTracks.open(listOf(first, second))
+        val viewModel = viewModel()
+        viewModel.onItemToggleSelection(openedClickTracks.items.value.first().id)
+
+        viewModel.onToggleSelectionOfAll()
+        viewModel.state.awaitValue { it.selectedCount == 2 }
+        viewModel.onToggleSelectionOfAll()
+
+        viewModel.state.awaitValue { it.selectedCount == 0 }
+        assertEquals(emptyList(), openedClickTracks.selected)
+    }
+
+    @Test
+    fun `given deselected click track when opening another file then everything in it is selected`() = runTest {
+        openedClickTracks.open(listOf(first, second))
+        openedClickTracks.toggleSelection(openedClickTracks.items.value.first().id)
+
+        openedClickTracks.open(listOf(second, first))
+
+        assertEquals(listOf(second, first), openedClickTracks.selected)
+    }
+
+    @Test
+    fun `given single click track when toggling its selection then it stays selected`() = runTest {
+        openedClickTracks.open(listOf(first))
+        val viewModel = viewModel()
+
+        viewModel.onItemToggleSelection(openedClickTracks.items.value.single().id)
+        viewModel.onToggleSelectionOfAll()
+
+        assertEquals(listOf(first), openedClickTracks.selected)
     }
 }

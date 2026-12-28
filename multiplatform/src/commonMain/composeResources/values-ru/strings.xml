@@ -171,13 +171,6 @@
         <item quantity="many">Сохранено %1$d клик-треков</item>
         <item quantity="other">Сохранено %1$d клик-трека</item>
     </plurals>
-    <string name="import_already_saved">«%1$s» у вас уже есть</string>
-    <plurals name="import_already_saved_count">
-        <item quantity="one">%1$d клик-трек из файла у вас уже есть</item>
-        <item quantity="few">Все %1$d клик-трека из файла у вас уже есть</item>
-        <item quantity="many">Все %1$d клик-треков из файла у вас уже есть</item>
-        <item quantity="other">Все %1$d клик-трека из файла у вас уже есть</item>
-    </plurals>
     <string name="metronome_accent_hint">Нажмите на долю, чтобы сменить акцент</string>
     <string name="metronome_beat_accent_change">Сменить акцент</string>
     <string name="metronome_beat_accent_muted">без звука</string>
@@ -205,6 +198,8 @@
     <string name="open_file_error_too_large">Он слишком большой. Можно открыть файлы до 8 МБ.</string>
     <string name="open_file_error_unreadable">Приложение не смогло его прочитать. Возможно, файл перемещён или удалён.</string>
     <string name="opened_file_description">Можно сначала послушать. В приложении ничего не останется, пока вы не сохраните.</string>
+    <string name="opened_file_duplicate">Уже есть в списке</string>
+    <string name="opened_file_nothing_selected">Ничего не выбрано</string>
     <string name="opened_file_save">Сохранить клик-трек</string>
     <plurals name="opened_file_save_count">
         <item quantity="one">Сохранить %1$d клик-трек</item>

@@ -6,12 +6,14 @@ import com.arkivanov.essenty.instancekeeper.InstanceKeeper
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
 import com.vsevolodganin.clicktrack.share.ClickTrackImporter
 import com.vsevolodganin.clicktrack.share.OpenedClickTrack
 import com.vsevolodganin.clicktrack.share.OpenedClickTracks
+import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -31,6 +34,7 @@ class OpenedFileViewModelImpl(
     private val openedClickTracks: OpenedClickTracks,
     private val playerServiceAccess: PlayerServiceAccess,
     private val importer: ClickTrackImporter,
+    clickTrackRepository: ClickTrackRepository,
 ) : OpenedFileViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -44,9 +48,15 @@ class OpenedFileViewModelImpl(
 
     override val state: StateFlow<OpenedFileState> = combine(
         openedClickTracks.items.filter { it.isNotEmpty() },
+        openedClickTracks.deselected,
+        clickTrackRepository.getAll().map { stored -> stored.mapTo(mutableSetOf()) { it.value } },
         playerServiceAccess.playbackState(),
         ::createState,
-    ).stateIn(scope, SharingStarted.Eagerly, createState(openedClickTracks.items.value, playback = null))
+    ).stateIn(
+        scope,
+        SharingStarted.Eagerly,
+        createState(openedClickTracks.items.value, openedClickTracks.deselected.value, stored = emptySet(), playback = null),
+    )
 
     init {
         instanceKeeper.getOrCreate(key = "fileCloser") { FileCloser(openedClickTracks) }
@@ -67,12 +77,29 @@ class OpenedFileViewModelImpl(
         }
     }
 
+    override fun onItemToggleSelection(id: ClickTrackId.Opened) = openedClickTracks.toggleSelection(id)
+
+    override fun onToggleSelectionOfAll() = openedClickTracks.toggleSelectionOfAll()
+
     override fun onSaveClick() = importer.save()
 
     private fun close() = navigation.navigate { stack -> stack - ScreenConfiguration.OpenedFile }
 
-    private fun createState(items: List<OpenedClickTrack>, playback: PlaybackState?) = OpenedFileState(
-        items.map { OpenedFileState.Item(it.id, it.value, playback?.takeIf { playback -> playback.id == it.id }?.progress) },
+    private fun createState(
+        items: List<OpenedClickTrack>,
+        deselected: Set<ClickTrackId.Opened>,
+        stored: Set<ClickTrack>,
+        playback: PlaybackState?,
+    ) = OpenedFileState(
+        items.map {
+            OpenedFileState.Item(
+                id = it.id,
+                clickTrack = it.value,
+                progress = playback?.takeIf { playback -> playback.id == it.id }?.progress,
+                isSelected = it.id !in deselected,
+                isDuplicate = it.value in stored,
+            )
+        },
     )
 
     private class FileCloser(private val openedClickTracks: OpenedClickTracks) : InstanceKeeper.Instance {
