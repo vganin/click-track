@@ -10,38 +10,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
-    name: iOS Changes
+    name: iOS
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    outputs:
-      relevant: ${{ steps.diff.outputs.relevant }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - name: Look for relevant changes
-        id: diff
-        run: |
-          if git diff --quiet HEAD^1 HEAD -- . \
-            ':!*.md' \
-            ':!LICENSE' \
-            ':!.editorconfig' \
-            ':!.github/dependabot.yml' \
-            ':!.github/*.svg' \
-            ':!.github/*.png' \
-            ':!.github/screenshots' \
-            ':!.github/workflows/lint.yml' \
-            ':!.github/workflows/coverage.yml' \
-            ':!.github/workflows/*-deploy.yml' \
-            ':!.github/workflows/android-check.yml' \
-            ':!android-app/src' \
-            ':!multiplatform/src/android*'
-          then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-          fi
+    uses: ./.github/workflows/changes.yml
+    with:
+      ignored-paths: |
+        .github/workflows/android-check.yml
+        android-app/src
+        multiplatform/src/android*
   ios-check:
     name: iOS Check
     needs: changes
