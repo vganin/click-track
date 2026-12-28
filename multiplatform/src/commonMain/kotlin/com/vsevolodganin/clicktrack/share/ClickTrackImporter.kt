@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.share
 
+import com.arkivanov.decompose.router.stack.navigate
 import com.arkivanov.essenty.lifecycle.LifecycleOwner
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
@@ -76,7 +77,12 @@ class ClickTrackImporter(
 
     private suspend fun save(clickTracks: List<ClickTrack>) {
         val ids = withContext(Dispatchers.Default) { clickTrackRepository.insertAll(clickTracks) }
-        navigate(ids.singleOrNull()?.let(ScreenConfiguration::PlayClickTrack) ?: ScreenConfiguration.ClickTrackList)
+        val savedId = ids.singleOrNull()
+        if (savedId != null) {
+            navigate(ScreenConfiguration.PlayClickTrack(savedId))
+        } else {
+            navigation.navigate { stack -> stack - ScreenConfiguration.OpenedFile }
+        }
         messageChannel.send(ImportMessage(clickTracks.map { it.name }))
     }
 

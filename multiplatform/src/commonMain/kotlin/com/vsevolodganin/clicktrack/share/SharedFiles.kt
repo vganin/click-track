@@ -4,8 +4,6 @@ interface SharedFiles {
     suspend fun share(name: String, text: String)
 
     fun choose()
-
-    fun open(uri: String)
 }
 
 sealed interface SharedFileText {

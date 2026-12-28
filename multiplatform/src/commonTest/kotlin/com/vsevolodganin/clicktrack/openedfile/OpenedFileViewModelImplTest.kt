@@ -169,15 +169,4 @@ class OpenedFileViewModelImplTest : MainDispatcherTest() {
 
         assertEquals(listOf(second, first), openedClickTracks.selected)
     }
-
-    @Test
-    fun `given single click track when toggling its selection then it stays selected`() = runTest {
-        openedClickTracks.open(listOf(first))
-        val viewModel = viewModel()
-
-        viewModel.onItemToggleSelection(openedClickTracks.items.value.single().id)
-        viewModel.onToggleSelectionOfAll()
-
-        assertEquals(listOf(first), openedClickTracks.selected)
-    }
 }

@@ -19,7 +19,6 @@ import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.migration.MigrationManager
 import com.vsevolodganin.clicktrack.share.ClickTrackImporter
 import com.vsevolodganin.clicktrack.share.OpenedFileBackHandler
-import com.vsevolodganin.clicktrack.share.SharedFiles
 import com.vsevolodganin.clicktrack.soundlibrary.SoundChooser
 import com.vsevolodganin.clicktrack.ui.RootView
 import com.vsevolodganin.clicktrack.utils.android.PermissionsHelper
@@ -33,10 +32,6 @@ class MainActivity : AppCompatActivity() {
     @Suppress("unused") // FIXME: Initializing eagerly for proper registration of Activity Result API
     @Inject
     private lateinit var soundsChooser: SoundChooser
-
-    @Suppress("unused") // FIXME: Initializing eagerly for proper registration of Activity Result API
-    @Inject
-    private lateinit var sharedFiles: SharedFiles
 
     @Inject
     private lateinit var clickTrackImporter: ClickTrackImporter

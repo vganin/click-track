@@ -46,7 +46,7 @@ class IntentProcessor(
     }
 
     private fun openFile(intent: Intent) {
-        intent.file()?.let { sharedFiles.open(it.toString()) }
+        intent.file()?.let(sharedFiles::open)
     }
 
     private fun Intent.file(): Uri? {

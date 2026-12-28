@@ -2,6 +2,8 @@ package com.vsevolodganin.clicktrack.share
 
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import dev.zacsweers.metro.Inject
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -72,7 +74,8 @@ class ClickTrackFileFormat {
                 "Time signature should be from 1/1 to 99/64 but was: $noteCount/$noteValue"
             }
         }
-        require(clickTrack.durationInTime.isPositive()) { "Click track should be longer than zero" }
+        val duration = clickTrack.durationInTime
+        require(duration in PLAYABLE_DURATION_RANGE) { "Click track should last from 50 ms to 100 hours but was: $duration" }
     }
 
     companion object {
@@ -86,4 +89,5 @@ private class ClickTrackFile(val clickTracks: List<ClickTrack>)
 private fun Exception.details() = message.orEmpty().lineSequence().first()
 
 private const val CLICK_TRACKS_KEY = "clickTracks"
+private val PLAYABLE_DURATION_RANGE = 50.milliseconds..100.hours
 private val UNRECOGNIZED = listOf("unknown key", "Serializer for subclass", "does not contain element with name")

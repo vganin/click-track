@@ -98,7 +98,7 @@ class SharedFilesImplTest : PlatformTest() {
     @Test
     fun `given files from the picker and from another app when opening then only the latter is from another app`() {
         pick("Song".encodeToByteArray())
-        sharedFiles.open(pickedUri.toString())
+        sharedFiles.open(pickedUri)
 
         verifyOrder {
             importer.open(isFromOtherApp = false, readText = any())
@@ -131,7 +131,7 @@ class SharedFilesImplTest : PlatformTest() {
         val texts = errors.mapIndexed { index, error ->
             val uri = Uri.parse("content://failing/$index")
             shadowOf(activity.contentResolver).registerInputStreamSupplier(uri) { throw error }
-            sharedFiles.open(uri.toString())
+            sharedFiles.open(uri)
             readText.captured()
         }
 

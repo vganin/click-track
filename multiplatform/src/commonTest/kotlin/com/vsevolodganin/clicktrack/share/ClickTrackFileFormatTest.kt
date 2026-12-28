@@ -138,8 +138,11 @@ class ClickTrackFileFormatTest {
             CUE.replace("\"noteCount\":4", "\"noteCount\":100") to "100/4",
             CUE.replace("\"noteValue\":4", "\"noteValue\":0") to "4/0",
             CUE.replace("\"value\":1}", "\"value\":-1}") to "-1",
-            CUE.replace("\"value\":1}", "\"value\":0}") to "zero",
-            "" to "zero",
+            CUE.replace("\"value\":1}", "\"value\":0}") to "0s",
+            CUE.replace("\"value\":1}", "\"value\":2000000000}") to "100 hours",
+            CUE.replace("\"measures\",\"value\":1}", "\"time\",\"value\":12}") to "12ns",
+            CUE.replace("\"measures\",\"value\":1}", "\"time\",\"value\":1e300}") to "Infinity",
+            "" to "0s",
             "{}" to "bpm",
         )
 
@@ -153,6 +156,15 @@ class ClickTrackFileFormatTest {
             assertContains(mistake.details, cues.getValue(cue))
             assertFalse("\n" in mistake.details, mistake.details)
         }
+    }
+
+    @Test
+    fun `given one beat at the highest tempo when decoding then it is opened`() {
+        val shortest = ClickTrack("Song", listOf(DefaultCue.copy(bpm = 999.bpm, duration = CueDuration.Beats(1))), loop = true)
+
+        val decoded = format.decode(format.encode(listOf(shortest)))
+
+        assertEquals(ClickTrackFileContent.ClickTracks(listOf(shortest)), decoded)
     }
 
     @Test

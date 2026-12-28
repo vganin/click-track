@@ -6,7 +6,7 @@ import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.export.InAppExportImpl
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
-import com.vsevolodganin.clicktrack.share.SharedFiles
+import com.vsevolodganin.clicktrack.share.SharedFilesImpl
 import com.vsevolodganin.clicktrack.utils.decompose.resetTo
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -17,7 +17,7 @@ class AppLinkHandler(
     private val appLinks: AppLinks,
     private val navigation: ScreenStackNavigation,
     private val inAppExport: InAppExportImpl,
-    private val sharedFiles: SharedFiles,
+    private val sharedFiles: SharedFilesImpl,
 ) {
     suspend fun handleLinks() = appLinks.opened.collect(::handle)
 

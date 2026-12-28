@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.share
 
+import com.arkivanov.decompose.router.stack.navigate
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
@@ -81,6 +82,19 @@ class ClickTrackImporterTest : MainDispatcherTest() {
         assertEquals(ImportMessage(listOf("First", "Second")), importer.messages.first())
         assertEquals(listOf(first, first, second), stored())
         assertEquals(listOf<ScreenConfiguration>(ScreenConfiguration.ClickTrackList), navigation.stack)
+    }
+
+    @Test
+    fun `given open editor when saving several click tracks then only the file is closed`() = runTest {
+        val edit = ScreenConfiguration.EditClickTrack(ClickTrackId.Database(4))
+        navigation.navigation.navigate { listOf(ScreenConfiguration.ClickTrackList, edit) }
+        open(first, second)
+        navigation.stackFlow.awaitValue { it.last() == ScreenConfiguration.OpenedFile }
+
+        importer.save()
+
+        importer.messages.first()
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, edit), navigation.stack)
     }
 
     @Test

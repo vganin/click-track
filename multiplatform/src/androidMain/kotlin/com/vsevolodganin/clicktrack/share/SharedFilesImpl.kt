@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
+import com.google.common.io.ByteStreams
 import com.vsevolodganin.clicktrack.MainActivity
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.multiplatform.R
@@ -63,7 +64,7 @@ class SharedFilesImpl(
 
     override fun choose() = launcher.launch(OPENABLE_TYPES)
 
-    override fun open(uri: String) = importer.open(isFromOtherApp = true) { readText(uri.toUri()) }
+    fun open(uri: Uri) = importer.open(isFromOtherApp = true) { readText(uri) }
 
     fun save(uri: Uri) {
         fileToSave = uri.toString()
@@ -94,8 +95,8 @@ class SharedFilesImpl(
 
     private fun readText(uri: Uri): SharedFileText = try {
         val maxSize = ClickTrackFileFormat.MAX_FILE_SIZE
-        val bytes = contentResolver.openInputStream(uri)!!.buffered().use { it.iterator().asSequence().take(maxSize + 1).toList() }
-        if (bytes.size > maxSize) SharedFileText.TooLarge else SharedFileText.Text(bytes.toByteArray().decodeToString())
+        val bytes = contentResolver.openInputStream(uri)!!.use { ByteStreams.limit(it, maxSize + 1L).readBytes() }
+        if (bytes.size > maxSize) SharedFileText.TooLarge else SharedFileText.Text(bytes.decodeToString())
     } catch (e: Exception) {
         logger.logError(TAG, "Failed to read a file", e)
         SharedFileText.Unreadable

@@ -154,7 +154,7 @@ class IntentProcessorTest : PlatformTest() {
 
         intents.forEach(processor::process)
 
-        verify(exactly = 2) { sharedFiles.open(fileUri) }
+        verify(exactly = 2) { sharedFiles.open(Uri.parse(fileUri)) }
     }
 
     @Test

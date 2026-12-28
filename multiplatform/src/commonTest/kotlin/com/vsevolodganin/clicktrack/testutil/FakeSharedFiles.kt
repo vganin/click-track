@@ -14,13 +14,7 @@ class FakeSharedFiles : SharedFiles {
         shared.value = SharedFile(name, text)
     }
 
-    val openedUris = mutableListOf<String>()
-
     override fun choose() {
         chooseCount++
-    }
-
-    override fun open(uri: String) {
-        openedUris += uri
     }
 }

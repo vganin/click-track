@@ -56,8 +56,8 @@ class SharedFilesImpl(
         }
     }
 
-    override fun open(uri: String) {
-        val file = NSURL.URLWithString(uri) ?: return
+    fun open(url: String) {
+        val file = NSURL.URLWithString(url) ?: return
         importer.open { readOpenedFile(file) }
     }
 

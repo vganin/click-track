@@ -34,12 +34,12 @@ class OpenedClickTracks {
     }
 
     fun toggleSelection(id: ClickTrackId.Opened) {
-        if (_items.value.size > 1) _deselected.update { if (id in it) it - id else it + id }
+        _deselected.update { if (id in it) it - id else it + id }
     }
 
     fun toggleSelectionOfAll() {
         val ids = _items.value.map { it.id }.toSet()
-        if (ids.size > 1) _deselected.update { if (it.isEmpty()) ids else emptySet() }
+        _deselected.update { if (it.isEmpty()) ids else emptySet() }
     }
 
     fun close() {
