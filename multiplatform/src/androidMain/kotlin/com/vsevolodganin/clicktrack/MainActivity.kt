@@ -66,11 +66,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (!isTaskRoot) {
-            restartInOwnTask()
-            return
-        }
-
         applicationComponent.mainActivityComponentFactory
             .create(
                 activity = this,
@@ -113,12 +108,6 @@ class MainActivity : AppCompatActivity() {
                 permissionsHelper.requestPermission(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-    }
-
-    private fun restartInOwnTask() {
-        val keptFlags = intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        startActivity(Intent(intent).setClass(this, MainActivity::class.java).setFlags(keptFlags or Intent.FLAG_ACTIVITY_NEW_TASK))
-        finish()
     }
 
     override fun onNewIntent(intent: Intent) {

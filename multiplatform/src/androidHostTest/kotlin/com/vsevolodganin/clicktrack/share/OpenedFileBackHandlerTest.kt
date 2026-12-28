@@ -40,7 +40,7 @@ class OpenedFileBackHandlerTest {
 
         componentContext.backDispatcher.back()
 
-        verify(exactly = 1) { activity.moveTaskToBack(true) }
+        verify(exactly = 1) { activity.moveTaskToBack(false) }
         assertEquals(listOf(ScreenConfiguration.ClickTrackList, edit), navigation.stack)
     }
 
