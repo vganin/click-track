@@ -440,7 +440,7 @@ private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int
     val cue = clickTrack.cues[cueIndex]
     val next = clickTrack.cues[nextIndex]
     val isPatternChanged = next.pattern != cue.pattern
-    val isTempoChanged = next.bpm != (cue.endBpm ?: cue.bpm) || next.endBpm != null
+    val isTempoChanged = next.bpm != cue.finalBpm || next.endBpm != null
     val timeSignature = next.timeSignature
 
     val changes = listOfNotNull(

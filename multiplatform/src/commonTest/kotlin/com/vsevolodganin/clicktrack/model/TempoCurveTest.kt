@@ -1,5 +1,8 @@
 package com.vsevolodganin.clicktrack.model
 
+import com.vsevolodganin.clicktrack.player.PlayerEvent
+import com.vsevolodganin.clicktrack.player.loop
+import com.vsevolodganin.clicktrack.player.startingAt
 import com.vsevolodganin.clicktrack.player.toPlayerEvents
 import kotlin.math.abs
 import kotlin.test.Test
@@ -28,9 +31,15 @@ class TempoCurveTest {
     private fun assertClose(expected: Double, actual: Double) =
         assertTrue(abs(expected - actual) < 1e-6, "Expected $expected but was $actual")
 
-    private fun ClickTrack.clickTimes(): List<Duration> = toPlayerEvents().runningFold(Duration.ZERO) { time, event ->
-        time + event.duration
-    }.toList()
+    private fun ClickTrack.clickTimes(): List<Duration> = toPlayerEvents().clickTimes()
+
+    private fun Sequence<PlayerEvent>.clickTimes(startAt: Duration = Duration.ZERO): List<Duration> =
+        runningFold(startAt) { time, event -> time + event.duration }.toList()
+
+    private fun assertClose(expected: List<Duration>, actual: List<Duration>) {
+        assertEquals(expected.size, actual.size)
+        expected.zip(actual).forEach { (expectedTime, actualTime) -> assertClose(expectedTime, actualTime) }
+    }
 
     @Test
     fun `given end tempo when computing duration then it follows the average tempo`() {
@@ -122,6 +131,26 @@ class TempoCurveTest {
         val clickTimes = clickTrack.clickTimes()
 
         assertEquals(listOf(7, 3.seconds), listOf(clickTimes.size, clickTimes.last()))
+    }
+
+    @Test
+    fun `given speeding up when starting in the middle then the remaining clicks keep their times`() {
+        val clickTrack = clickTrack(cue())
+        val startAt = 2.5.seconds
+
+        val clickTimes = clickTrack.toPlayerEvents().startingAt(startAt).clickTimes(startAt)
+
+        assertClose(listOf(startAt) + clickTrack.clickTimes().filter { it > startAt }, clickTimes)
+    }
+
+    @Test
+    fun `given speeding up when looping then every iteration speeds up from the start tempo again`() {
+        val clickTrack = clickTrack(cue())
+        val iteration = clickTrack.clickTimes()
+
+        val clickTimes = clickTrack.toPlayerEvents().loop(true).take(16).clickTimes()
+
+        assertClose(iteration + iteration.drop(1).map { it + clickTrack.durationInTime }, clickTimes)
     }
 
     @Test

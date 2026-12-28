@@ -76,10 +76,6 @@ fun Cue.toPlayerEvents(tempoOffset: BeatsPerMinuteOffset): Sequence<PlayerEvent>
 private class BeatEvent(val length: Rational, val soundType: ClickSoundType?, val isOnBeat: Boolean = false)
 
 private fun Sequence<BeatEvent>.toPlayerEvents(tempoCurve: TempoCurve): Sequence<PlayerEvent> {
-    if (tempoCurve.isConstant) {
-        val beatInterval = tempoCurve.start.interval
-        return map { PlayerEvent(beatInterval * it.length, it.soundType, it.isOnBeat) }
-    }
     return sequence {
         var beats = 0.0
         var time = Duration.ZERO

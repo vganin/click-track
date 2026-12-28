@@ -11,7 +11,7 @@ data class TempoCurve(val start: BeatsPerMinute, val end: BeatsPerMinute, val du
     private val totalBeats: Double = duration / averageBeatInterval(start, end)
 
     fun beatsAt(elapsed: Duration): Double = when {
-        isConstant || elapsed <= Duration.ZERO -> elapsed / start.interval
+        elapsed <= Duration.ZERO -> elapsed / start.interval
         elapsed >= duration -> totalBeats + (elapsed - duration) / end.interval
         else -> {
             val fraction = elapsed / duration
@@ -21,13 +21,13 @@ data class TempoCurve(val start: BeatsPerMinute, val end: BeatsPerMinute, val du
     }
 
     fun tempoAt(elapsed: Duration): BeatsPerMinute = when {
-        isConstant || elapsed <= Duration.ZERO -> start
+        elapsed <= Duration.ZERO -> start
         elapsed >= duration -> end
         else -> (start.value + (end.value - start.value) * (elapsed / duration)).roundToInt().bpm
     }
 
     fun timeAt(beats: Double): Duration = when {
-        isConstant || beats <= 0 -> start.interval * beats
+        beats <= 0 -> start.interval * beats
         beats >= totalBeats -> duration + end.interval * (beats - totalBeats)
         else -> {
             val fraction = beats / totalBeats
@@ -47,12 +47,12 @@ const val TEMPO_ARROW = "→"
 
 fun Cue.tempoText(offset: BeatsPerMinuteOffset): String {
     val start = bpm + offset
-    val end = (endBpm ?: bpm) + offset
+    val end = finalBpm + offset
     return if (start == end) "${start.value}" else "${start.value} $TEMPO_ARROW ${end.value}"
 }
 
 fun ClickTrack.tempoRange(): IntRange {
-    val tempos = cues.flatMap { listOf(it.bpm, it.endBpm ?: it.bpm) }.map { (it + tempoOffset).value }
+    val tempos = cues.flatMap { listOf(it.bpm, it.finalBpm) }.map { (it + tempoOffset).value }
     return (tempos.minOrNull() ?: 0)..(tempos.maxOrNull() ?: 0)
 }
 

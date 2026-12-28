@@ -263,7 +263,7 @@ class EditClickTrackViewModelImpl(
         history.finishMove()
     }
 
-    private fun Cue.followingCue() = copy(name = null, bpm = endBpm ?: bpm, endBpm = null)
+    private fun Cue.followingCue() = copy(name = null, bpm = finalBpm, endBpm = null)
 
     private fun editCue(id: String, change: EditChange, transform: Cue.() -> Cue) = edit(change) {
         copy(cues = cues.replace(cues.indexOfFirst { it.id == id }) { it.copy(cue = it.cue.transform()) })
