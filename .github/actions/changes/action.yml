@@ -1,0 +1,36 @@
+name: Changes
+description: Tells whether a pull request changes anything outside the ignored paths
+inputs:
+  ignored-paths:
+    description: Paths that only matter to the other platform
+    required: true
+outputs:
+  relevant:
+    description: Whether any other path has changed
+    value: ${{ steps.diff.outputs.relevant }}
+runs:
+  using: composite
+  steps:
+    - name: Look for relevant changes
+      id: diff
+      shell: bash
+      env:
+        IGNORED_PATHS: |
+          *.md
+          LICENSE
+          .editorconfig
+          .github/dependabot.yml
+          .github/*.svg
+          .github/*.png
+          .github/screenshots
+          .github/workflows/lint.yml
+          .github/workflows/coverage.yml
+          .github/workflows/*-deploy.yml
+          ${{ inputs.ignored-paths }}
+      run: |
+        mapfile -t ignored < <(sed '/^$/d; s/^/:!/' <<< "$IGNORED_PATHS")
+        if git diff --quiet HEAD^1 HEAD -- . "${ignored[@]}"; then
+          echo "relevant=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "relevant=true" >> "$GITHUB_OUTPUT"
+        fi
