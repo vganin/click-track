@@ -8,6 +8,7 @@ data class Cue(
     val name: String? = null,
     val bpm: BeatsPerMinute,
     val timeSignature: TimeSignature,
+    @Serializable(CueDurationWithOldNamesSerializer::class)
     val duration: CueDuration,
     val pattern: NotePattern = NotePattern.STRAIGHT_X1,
     val accents: List<BeatAccent>? = null,

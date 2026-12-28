@@ -19,6 +19,7 @@ import com.vsevolodganin.clicktrack.list.ClickTrackListViewModel
 import com.vsevolodganin.clicktrack.list.DockState
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.share.ClickTrackImporter
 import com.vsevolodganin.clicktrack.testutil.FakeBeatEffects
 import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import io.mockk.every
@@ -93,6 +94,10 @@ class RootViewScreenOnTest {
                 ChildStack(Child.Created(ScreenConfiguration.ClickTrackList, ScreenViewModel.ClickTrackList(listViewModel))),
             )
         }
-        composeRule.setContent { RootView(rootViewModel, FakeInAppExport()) }
+        val importer = mockk<ClickTrackImporter> {
+            every { messages } returns emptyFlow()
+            every { error } returns MutableStateFlow(null)
+        }
+        composeRule.setContent { RootView(rootViewModel, FakeInAppExport(), importer) }
     }
 }

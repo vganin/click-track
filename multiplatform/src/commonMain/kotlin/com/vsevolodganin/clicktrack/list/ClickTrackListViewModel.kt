@@ -14,6 +14,8 @@ interface ClickTrackListViewModel {
 
     fun onTrainingClick()
 
+    fun onAddFromFileClick()
+
     fun onItemClick(id: ClickTrackId.Database)
 
     fun onItemTogglePlay(id: ClickTrackId.Database)
@@ -25,6 +27,8 @@ interface ClickTrackListViewModel {
     fun onSelectionToggleAll()
 
     fun onSelectionClose()
+
+    fun onSelectionShare()
 
     fun onSelectionRemove()
 

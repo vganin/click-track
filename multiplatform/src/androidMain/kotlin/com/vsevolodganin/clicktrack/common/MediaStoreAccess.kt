@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import com.vsevolodganin.clicktrack.utils.log.Logger
+import com.vsevolodganin.clicktrack.utils.toFileName
 import dev.zacsweers.metro.Inject
 import java.io.File
 
@@ -85,14 +86,6 @@ class MediaStoreAccess(
         }
     }
 
-    private fun String.toFileName(): String {
-        return replace(FORBIDDEN_FILE_NAME_CHARACTERS, "_")
-            .take(MAX_FILE_NAME_LENGTH)
-            .trimEnd { it.isHighSurrogate() || it.isWhitespace() || it == '.' }
-            .trimStart { it.isWhitespace() || it == '.' }
-            .ifEmpty { DEFAULT_FILE_NAME }
-    }
-
     private fun File.unusedFile(baseName: String, extension: String): File {
         return generateSequence(0) { it + 1 }
             .map { index -> resolve(if (index == 0) "$baseName.$extension" else "$baseName ($index).$extension") }
@@ -101,9 +94,6 @@ class MediaStoreAccess(
 
     private companion object {
         const val TAG = "MediaStoreAccess"
-        const val DEFAULT_FILE_NAME = "Click Track"
-        const val MAX_FILE_NAME_LENGTH = 80
-        val FORBIDDEN_FILE_NAME_CHARACTERS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
     }
 }
 

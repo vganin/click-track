@@ -1,16 +1,17 @@
 package com.vsevolodganin.clicktrack.model
 
 import kotlin.time.Duration
-import kotlinx.serialization.SerialName
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ClickTrack(
     val name: String,
     val cues: List<Cue>,
     val loop: Boolean,
-    // For backward compatibility
-    @SerialName("tempoDiff")
+    @JsonNames("tempoDiff")
     val tempoOffset: BeatsPerMinuteOffset = BeatsPerMinuteOffset.ZERO,
 ) {
     val durationInTime: Duration by lazy {

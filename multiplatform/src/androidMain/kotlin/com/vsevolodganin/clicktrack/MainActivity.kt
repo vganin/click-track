@@ -17,6 +17,8 @@ import com.arkivanov.decompose.defaultComponentContext
 import com.vsevolodganin.clicktrack.common.InAppReview
 import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.migration.MigrationManager
+import com.vsevolodganin.clicktrack.share.ClickTrackImporter
+import com.vsevolodganin.clicktrack.share.OpenedFileBackHandler
 import com.vsevolodganin.clicktrack.soundlibrary.SoundChooser
 import com.vsevolodganin.clicktrack.ui.RootView
 import com.vsevolodganin.clicktrack.utils.android.PermissionsHelper
@@ -30,6 +32,12 @@ class MainActivity : AppCompatActivity() {
     @Suppress("unused") // FIXME: Initializing eagerly for proper registration of Activity Result API
     @Inject
     private lateinit var soundsChooser: SoundChooser
+
+    @Inject
+    private lateinit var clickTrackImporter: ClickTrackImporter
+
+    @Inject
+    private lateinit var openedFileBackHandler: OpenedFileBackHandler
 
     @Inject
     private lateinit var permissionsHelper: PermissionsHelper
@@ -53,6 +61,14 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Files, Telegram and others open files with startActivityForResult. Android then ignores the launch mode
+        // and puts a second instance into their task.
+        if (!isTaskRoot) {
+            startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            finish()
+            return
+        }
+
         applicationComponent.mainActivityComponentFactory
             .create(
                 activity = this,
@@ -65,6 +81,8 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         migrationManager.tryMigrate()
+
+        openedFileBackHandler.register()
 
         setContent {
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -81,7 +99,7 @@ class MainActivity : AppCompatActivity() {
                 onDispose {}
             }
 
-            RootView(rootViewModel, inAppExport)
+            RootView(rootViewModel, inAppExport, clickTrackImporter)
         }
 
         if (savedInstanceState == null) {

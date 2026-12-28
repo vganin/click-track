@@ -15,7 +15,7 @@ data class BeatsPerMinute(val value: Int) : Comparable<BeatsPerMinute> {
 
     init {
         require(value in VALID_TEMPO_RANGE) {
-            "Bpm should be in range [${VALID_TEMPO_RANGE.first}, $${VALID_TEMPO_RANGE.last}] but was: $value"
+            "Bpm should be in range [${VALID_TEMPO_RANGE.first}, ${VALID_TEMPO_RANGE.last}] but was: $value"
         }
     }
 
