@@ -58,7 +58,7 @@ Click Track is built with Kotlin Multiplatform and Compose Multiplatform. Both a
 | Run the iOS checks | `./gradlew :checkIos` |
 | Check the code style | `./gradlew ktlintCheck` |
 
-[CLAUDE.md](CLAUDE.md) describes the architecture, tests and deployment in detail.
+[CLAUDE.md](CLAUDE.md) describes the architecture, tests and deployment in detail. [docs/release.md](docs/release.md) is the checklist for a public release.
 
 ## License
 
