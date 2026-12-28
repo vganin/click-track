@@ -1,6 +1,6 @@
 # Release process
 
-This is the checklist for a public release. The Deployment section of [CLAUDE.md](../CLAUDE.md#deployment) explains how the deploy workflows work and how to make a hotfix.
+This is the checklist for a public release.
 
 Android and iOS have separate versions and can be released separately. Skip the steps for materials that the release doesn't change.
 
