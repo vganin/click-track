@@ -7,5 +7,6 @@ object PreMadeClickTracks {
         RadioheadParanoidAndroid,
         VaderRebornInFlames,
         TupletTraining,
+        GriegMountainKing,
     )
 }
