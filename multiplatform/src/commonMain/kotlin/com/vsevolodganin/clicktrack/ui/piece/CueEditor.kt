@@ -3,7 +3,11 @@ package com.vsevolodganin.clicktrack.ui.piece
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -18,20 +22,26 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.edit_click_track_cue_name
+import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_end_tempo
 import clicktrack.multiplatform.generated.resources.edit_click_track_decrease_length
+import clicktrack.multiplatform.generated.resources.edit_click_track_gradual_tempo
+import clicktrack.multiplatform.generated.resources.edit_click_track_increase_end_tempo
 import clicktrack.multiplatform.generated.resources.edit_click_track_increase_length
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.steppedBy
 import com.vsevolodganin.clicktrack.model.withCount
 import org.jetbrains.compose.resources.stringResource
 
 class CueEditorStates {
     val tempo = NumberEditorState()
+    val endTempo = NumberEditorState()
     val length = NumberEditorState()
+    internal val all = arrayOf(tempo, endTempo, length)
 }
 
 @Composable
@@ -39,6 +49,8 @@ fun CueEditor(
     cue: Cue,
     onNameChange: (String) -> Unit,
     onBpmChange: (BeatsPerMinute) -> Unit,
+    onEndBpmChange: (BeatsPerMinute) -> Unit,
+    onGradualTempoToggle: () -> Unit,
     onTimeSignatureChange: (TimeSignature) -> Unit,
     onPatternChange: (NotePattern) -> Unit,
     onDurationChange: (CueDuration) -> Unit,
@@ -69,6 +81,14 @@ fun CueEditor(
             onBpmSet = onBpmChange,
             editorState = editorStates.tempo,
         )
+        GradualTempo(
+            startBpm = cue.bpm,
+            endBpm = cue.endBpm,
+            onEndBpmChange = onEndBpmChange,
+            onToggle = onGradualTempoToggle,
+            editorState = editorStates.endTempo,
+            modifier = Modifier.keepInViewWhileEditing(editorStates.endTempo, scrollState),
+        )
         MeterSettings(
             timeSignature = cue.timeSignature,
             pattern = cue.pattern,
@@ -91,6 +111,48 @@ fun CueEditor(
         onPatternChange = onPatternChange,
         onDismiss = { isSubdivisionSheetOpened = false },
     )
+}
+
+@Composable
+private fun GradualTempo(
+    startBpm: BeatsPerMinute,
+    endBpm: BeatsPerMinute?,
+    onEndBpmChange: (BeatsPerMinute) -> Unit,
+    onToggle: () -> Unit,
+    editorState: NumberEditorState,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        ToggleChip(
+            text = stringResource(Res.string.edit_click_track_gradual_tempo),
+            icon = if (endBpm != null && endBpm < startBpm) {
+                Icons.AutoMirrored.Filled.TrendingDown
+            } else {
+                Icons.AutoMirrored.Filled.TrendingUp
+            },
+            isOn = endBpm != null,
+            onToggle = onToggle,
+        )
+        if (endBpm != null) {
+            Stepper(
+                value = endBpm.value.toString(),
+                onValueSet = { onEndBpmChange(it.bpm) },
+                onDecrease = { onEndBpmChange((endBpm.value - 1).bpm) },
+                onIncrease = { onEndBpmChange((endBpm.value + 1).bpm) },
+                decreaseDescription = stringResource(Res.string.edit_click_track_decrease_end_tempo),
+                increaseDescription = stringResource(Res.string.edit_click_track_increase_end_tempo),
+                editorState = editorState,
+                canDecrease = endBpm > BeatsPerMinute.MIN,
+                canIncrease = endBpm < BeatsPerMinute.MAX,
+                valueStyle = MaterialTheme.typography.titleLarge,
+            )
+        }
+    }
 }
 
 @Composable

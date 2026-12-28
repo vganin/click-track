@@ -189,6 +189,8 @@ Normal releases are deployed from main. When main already has features that a ho
 - The tempo changes evenly over time, not over beats, so a cue lasts as long as its beats take at the average of the two tempos.
 - `Cue.tempoCurve(offset)` returns a `TempoCurve`, which converts between beats and time in both directions. Use it for anything inside a cue: a multiple of `bpm.interval` is wrong while the tempo changes. It continues at the end tempo after the cue's end.
 - `toPlayerEvents` takes each event's length from the curve, so subdivisions follow the tempo too. A constant tempo goes through the same calculation.
+- While a cue's tempo changes, the Play screen shows the tempo of the moment and both tempos below it. Everything that changes only with the cue (lists, notifications, the next cue) shows both, from `Cue.tempoText`. The next cue row leaves out the unit next to two tempos, so that the cue's name fits on narrow phones. In the app, `TempoText` draws its arrow as an icon, because the arrow of the system font sits below the middle of the digits. Notifications and the Live Activity keep the character. The strip and the tempo cells in Edit are sloped (`CueStripSegment.endFillLevel`), which is exact because the tempo is even over time. The small pictures (thumbnail and Live Activity) draw the average height and show the start tempo.
+- In Edit, a new cue after one with an end tempo starts at that end tempo.
 
 **Metronome accents.**
 - `Cue.accents` holds one `BeatAccent` (strong, weak, muted) per beat. Only the metronome sets it; saved click tracks keep `null`. With `null`, `toPlayerEvents` plays strong only at the start of the polyrhythm grid and weak everywhere else, so default accents (strong first beat, weak rest) sound the same.

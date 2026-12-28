@@ -4,6 +4,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.interval
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
@@ -13,7 +14,13 @@ class CueLengthConverterTest {
     private val converter = CueLengthConverter()
 
     private fun convert(duration: CueDuration, type: CueDuration.Type, tempo: BeatsPerMinute = 120.bpm) =
-        converter.convert(cueId = "cue", duration = duration, type = type, tempo = tempo, timeSignature = TimeSignature(4, 4))
+        converter.convert(
+            cueId = "cue",
+            duration = duration,
+            type = type,
+            beatInterval = tempo.interval,
+            timeSignature = TimeSignature(4, 4),
+        )
 
     @Test
     fun `given longest time when switching to beats and bars and back then it returns`() {

@@ -6,6 +6,7 @@ object PreMadeClickTracks {
     val DATA: List<ClickTrack> = listOf(
         RadioheadParanoidAndroid,
         VaderRebornInFlames,
+        GriegMountainKing,
         TupletTraining,
     )
 }
