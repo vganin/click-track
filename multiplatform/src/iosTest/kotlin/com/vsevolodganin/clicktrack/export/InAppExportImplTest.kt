@@ -33,10 +33,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import platform.Foundation.NSData
@@ -44,7 +48,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, ExperimentalCoroutinesApi::class)
 class InAppExportImplTest : MainDispatcherTest() {
     private val database = createTestDatabase()
     private val repository = ClickTrackRepository(database, Json)
@@ -241,12 +245,15 @@ class InAppExportImplTest : MainDispatcherTest() {
 
     @Test
     fun `given saved export when exporting the same track again then both files are kept`() = runTest {
+        Dispatchers.setMain(Dispatchers.Default.limitedParallelism(1))
         val id = insertTrack()
-        export.start(id)
-        export.messages.first()
 
-        export.start(id)
-        export.messages.first()
+        withContext(Dispatchers.Main) {
+            repeat(2) {
+                export.start(id)
+                export.messages.first()
+            }
+        }
 
         assertNotNull(savedExports.find("Song.m4a"))
         assertNotNull(savedExports.find("Song 2.m4a"))
