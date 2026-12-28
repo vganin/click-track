@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import dev.zacsweers.metro.ContributesBinding
@@ -20,27 +21,27 @@ class BeatVibratorImpl(activity: Activity) : BeatVibrator {
 
     override fun vibrate(isStrong: Boolean) {
         vibrator ?: return
-        val millis = if (isStrong) STRONG_MILLIS else WEAK_MILLIS
-        val amplitude = if (isStrong) STRONG_AMPLITUDE else WEAK_AMPLITUDE
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> vibrator.vibrate(
-                VibrationEffect.createOneShot(millis, amplitude),
+                beatEffect(isStrong),
                 VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA),
             )
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ->
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
                 @Suppress("DEPRECATION")
-                vibrator.vibrate(VibrationEffect.createOneShot(millis, amplitude), audioAttributes)
+                vibrator.vibrate(beatEffect(isStrong), audioAttributes)
             else ->
                 @Suppress("DEPRECATION")
-                vibrator.vibrate(millis, audioAttributes)
+                vibrator.vibrate(if (isStrong) STRONG_MILLIS else WEAK_MILLIS, audioAttributes)
         }
     }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun beatEffect(isStrong: Boolean) =
+        VibrationEffect.createPredefined(if (isStrong) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_TICK)
 
     private companion object {
         const val STRONG_MILLIS = 50L
         const val WEAK_MILLIS = 25L
-        const val STRONG_AMPLITUDE = 255
-        const val WEAK_AMPLITUDE = 130
         val audioAttributes: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
     }
 }

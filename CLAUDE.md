@@ -132,7 +132,7 @@ Normal releases are deployed from main. When main already has features that a ho
 - Only beats count, not subdivisions, and muted beats are left out. A polyrhythm has an effect on every hit, strong on the first layer.
 - After a tempo or signature change, the old beats stay until `PlaybackState.duration` shows that the new sound is heard. The position is reported again at every loop, often right at a beat, so a beat at the same place within 100 ms isn't repeated.
 - `FlashLimiter` keeps the flash at three times a second at most, because faster full-screen flashes can cause seizures. Don't raise it. It skips a weak beat rather than the strong one after it. The flash fades by frame time, not with an animation, because Android's "Remove animations" would make it invisible.
-- `BeatVibrator` uses the vibrator directly on Android (the `VIBRATE` permission), because view haptics are too weak to feel on a stage and follow the touch feedback setting.
+- `BeatVibrator` uses the vibrator directly on Android (the `VIBRATE` permission), because view haptics are too weak to feel on a stage and follow the touch feedback setting. It plays Android's predefined effects (heavy click and tick), because raw pulses felt too strong on weak beats. Android 7 to 9 don't have them and get plain pulses of two lengths.
 - The effects need "Keep screen on" to be "When playing" or "When the app is open", because they stop when the screen turns off. With "Off" both settings are dimmed and count as off, like "Play with other audio" with the player on iOS. `beatEffects` and `beatEffectsFlow` in `BeatEffectsSettings.kt` are the only readers of the effective values; the saved ones stay and apply again with another choice.
 
 **Keeping the screen on.**
