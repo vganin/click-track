@@ -65,6 +65,26 @@ class PlaybackStreamTest {
     }
 
     @Test
+    fun `given count in when rendering through it then position is negative until the first iteration`() {
+        val stream = stream((beats + beats).loop(true), startingAt = (-2).seconds)
+
+        stream.render(15)
+
+        assertEquals((-500).milliseconds, stream.position)
+        assertEquals((-1500).milliseconds, stream.countInPositionAt(1.seconds))
+    }
+
+    @Test
+    fun `given rendered iterations after count in when looking back then only the count in has a count in position`() {
+        val stream = stream((beats + beats).loop(true), startingAt = (-2).seconds)
+
+        stream.render(45)
+
+        assertEquals((-500).milliseconds, stream.countInPositionAt(3.seconds))
+        assertNull(stream.countInPositionAt(1.seconds))
+    }
+
+    @Test
     fun `given events when rendering then frames of every click are listed`() {
         val stream = stream(beats)
 

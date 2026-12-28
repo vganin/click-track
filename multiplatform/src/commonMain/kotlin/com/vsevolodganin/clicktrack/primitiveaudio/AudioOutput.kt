@@ -59,10 +59,12 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
     }
 
     fun positionAtSwap(): Duration? {
-        val position = stream?.position ?: return null
+        val stream = stream ?: return null
         positionReadFrame = sink.headFrame + swapDelayFrames
         val framesAhead = (endFrame ?: (framesWritten + unwrittenSamples.size)) - positionReadFrame
-        val heard = position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
+        val timeAhead = convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
+        stream.countInPositionAt(timeAhead)?.let { return it }
+        val heard = stream.position - timeAhead
         val remainder = (heard.inWholeNanoseconds % iterationDuration.inWholeNanoseconds)
         return if (heard.isNegative()) iterationDuration + remainder.nanoseconds else heard
     }

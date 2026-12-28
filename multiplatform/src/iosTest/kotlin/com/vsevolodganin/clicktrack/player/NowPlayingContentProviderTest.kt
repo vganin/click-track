@@ -17,10 +17,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
@@ -77,6 +82,19 @@ class NowPlayingContentProviderTest {
 
         assertEquals(true, content.track?.hasNextCue)
         assertEquals(true, content.track?.nextLabel?.contains("Verse"))
+    }
+
+    @Test
+    fun `given count in when it ends then content is provided again from the start of the track`() = runTest {
+        val id = repository.insert(clickTrack)
+        val progress = flowOf(PlayProgress((-1).seconds))
+
+        val contents = provider.content(id, isPaused = false, progress).filterNotNull().distinctUntilChanged().take(2).toList()
+
+        val remaining = contents.map { assertNotNull(it.track).cueRemaining }
+        assertEquals(listOf(Duration.ZERO, Duration.ZERO), contents.map { assertNotNull(it.track).position })
+        assertTrue(remaining.first() > 10.seconds)
+        assertTrue(remaining.last() <= remaining.first())
     }
 
     @Test

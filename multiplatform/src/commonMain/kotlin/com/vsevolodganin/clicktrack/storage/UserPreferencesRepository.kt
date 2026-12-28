@@ -14,6 +14,7 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
+import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.COUNT_IN_BARS_RANGE
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.NO_APP_VERSION_CODE
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.REVIEW_NOT_REQUESTED
 import com.vsevolodganin.clicktrack.theme.Theme
@@ -44,6 +45,7 @@ class UserPreferencesRepository(
     object Const {
         const val NO_APP_VERSION_CODE = -1
         const val REVIEW_NOT_REQUESTED = -1L
+        val COUNT_IN_BARS_RANGE = 0..4
     }
 
     interface UserPropertyAccess<T> {
@@ -156,6 +158,13 @@ class UserPreferencesRepository(
     val ignoreAudioFocus: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
         key = PreferenceKey.Boolean("ignore_audio_focus"),
         defaultValue = false,
+    )
+
+    val countInBars: UserPropertyAccess<Int> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.Int("count_in_bars"),
+        defaultValue = 0,
+        toExternal = { it.coerceIn(COUNT_IN_BARS_RANGE) },
+        toInternal = { it },
     )
 
     val playbackControls: UserPropertyAccess<PlaybackControls> = UserPropertyAccessWithMapping(

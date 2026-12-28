@@ -58,6 +58,21 @@ class PlayerEventTest {
     }
 
     @Test
+    fun `given several bars when making count in then every bar has only beats in the tempo of the first cue`() {
+        val clickTrack = ClickTrack(
+            name = "Track",
+            cues = listOf(cue(CueDuration.Measures(8), pattern = NotePattern.STRAIGHT_X2), cue(CueDuration.Measures(1))),
+            loop = false,
+            tempoOffset = BeatsPerMinuteOffset(60),
+        )
+
+        val events = clickTrack.countInEvents(bars = 2)
+
+        val bar = listOf(500.milliseconds to STRONG) + List(3) { 500.milliseconds to WEAK }
+        assertEquals(bar + bar, events.asSequence().simplified())
+    }
+
+    @Test
     fun `given subdivision pattern when converting to events then weak beats are added between beats`() {
         val cue = cue(CueDuration.Beats(1), pattern = NotePattern.STRAIGHT_X2)
 

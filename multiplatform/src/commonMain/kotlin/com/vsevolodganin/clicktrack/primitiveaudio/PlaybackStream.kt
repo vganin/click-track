@@ -10,7 +10,7 @@ class PlaybackStream(
     private val soundSourceProvider: SoundSourceProvider,
     private val renderer: PrimitiveAudioMonoRenderer,
     private val sampleRate: Int,
-    startingAt: Duration,
+    private val startingAt: Duration,
     private val iterationDuration: Duration,
     private val skippedClickStart: IntRange = IntRange.EMPTY,
 ) {
@@ -23,6 +23,7 @@ class PlaybackStream(
     var skippedClickFrame: Int? = null
         private set
 
+    private var iterationsFinished = 0
     private var eventStart = startingAt
     private var eventDuration = Duration.ZERO
     private var eventFrames = 0
@@ -31,6 +32,9 @@ class PlaybackStream(
 
     val position: Duration
         get() = if (eventFrames == 0) eventStart else eventStart + eventDuration * (eventFrame.toDouble() / eventFrames)
+
+    fun countInPositionAt(timeAhead: Duration): Duration? =
+        (position + iterationDuration * iterationsFinished - timeAhead).takeIf { startingAt.isNegative() && it.isNegative() }
 
     fun render(maxFrames: Int): Block? {
         val samples = FloatArray(maxFrames)
@@ -66,6 +70,7 @@ class PlaybackStream(
         val isIterationStart = eventStart + ITERATION_END_TOLERANCE >= iterationDuration
         if (isIterationStart) {
             eventStart = Duration.ZERO
+            iterationsFinished += 1
         }
         eventDuration = event.duration
         eventFrames = convertDurationToFramesNumber(event.duration, sampleRate)
