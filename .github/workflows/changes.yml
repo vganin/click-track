@@ -1,0 +1,43 @@
+name: Changes
+on:
+  workflow_call:
+    inputs:
+      ignored-paths:
+        type: string
+        required: true
+    outputs:
+      relevant:
+        value: ${{ jobs.changes.outputs.relevant }}
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Look for relevant changes
+        id: diff
+        env:
+          IGNORED_PATHS: |
+            *.md
+            LICENSE
+            .editorconfig
+            .github/dependabot.yml
+            .github/*.svg
+            .github/*.png
+            .github/screenshots
+            .github/workflows/lint.yml
+            .github/workflows/coverage.yml
+            .github/workflows/*-deploy.yml
+            ${{ inputs.ignored-paths }}
+        run: |
+          mapfile -t ignored < <(sed '/^$/d; s/^/:!/' <<< "$IGNORED_PATHS")
+          if git diff --quiet HEAD^1 HEAD -- . "${ignored[@]}"; then
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          fi

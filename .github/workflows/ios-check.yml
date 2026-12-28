@@ -9,8 +9,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  changes:
+    name: iOS
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/changes.yml
+    with:
+      ignored-paths: |
+        .github/workflows/android-check.yml
+        android-app/src
+        multiplatform/src/android*
   ios-check:
     name: iOS Check
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
     runs-on: xcode-27
     steps:
       - name: Checkout
