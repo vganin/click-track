@@ -22,9 +22,13 @@ class OpenedClickTracks {
 
     val selected: List<ClickTrack> get() = items.value.filter { it.id !in deselected.value }.map { it.value }
 
+    var isFromOtherApp = false
+        private set
+
     private var nextId = 0L
 
-    fun open(clickTracks: List<ClickTrack>) {
+    fun open(clickTracks: List<ClickTrack>, isFromOtherApp: Boolean = false) {
+        this.isFromOtherApp = isFromOtherApp
         _deselected.value = emptySet()
         _items.value = clickTracks.map { OpenedClickTrack(ClickTrackId.Opened(nextId++), it) }
     }

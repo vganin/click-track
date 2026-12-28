@@ -18,6 +18,7 @@ import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFinishedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetInProgressPreview
 import com.vsevolodganin.clicktrack.ui.piece.OpenFileErrorDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
+import com.vsevolodganin.clicktrack.ui.piece.WrongValueInFileDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.AddOptionsPreview
 import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
@@ -760,3 +761,23 @@ fun LandscapeOpenFileErrorDialog() = OpenFileErrorDialogPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeOpenFileErrorDialog() = OpenFileErrorDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun WrongValueInFileDialog() = WrongValueInFileDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkWrongValueInFileDialog() = WrongValueInFileDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeWrongValueInFileDialog() = WrongValueInFileDialogPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeWrongValueInFileDialog() = WrongValueInFileDialogPreview()

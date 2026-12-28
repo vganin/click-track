@@ -17,6 +17,7 @@ import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verifyOrder
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import kotlin.test.assertContentEquals
@@ -30,7 +31,7 @@ import org.robolectric.Shadows.shadowOf
 
 class SharedFilesImplTest : PlatformTest() {
     private val readText = slot<() -> SharedFileText>()
-    private val importer = mockk<ClickTrackImporter> { every { open(capture(readText)) } returns Unit }
+    private val importer = mockk<ClickTrackImporter> { every { open(any(), capture(readText)) } returns Unit }
     private val activity: AppCompatActivity
     private val sharedFiles: SharedFilesImpl
     private val pickedUri = Uri.parse("content://picked/file")
@@ -92,6 +93,17 @@ class SharedFilesImplTest : PlatformTest() {
         val intent = shadowOf(activity).nextStartedActivityForResult.intent
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
         assertContentEquals(arrayOf("application/*", "text/*"), intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES))
+    }
+
+    @Test
+    fun `given files from the picker and from another app when opening then only the latter is from another app`() {
+        pick("Song".encodeToByteArray())
+        sharedFiles.open(pickedUri.toString())
+
+        verifyOrder {
+            importer.open(isFromOtherApp = false, readText = any())
+            importer.open(isFromOtherApp = true, readText = any())
+        }
     }
 
     @Test

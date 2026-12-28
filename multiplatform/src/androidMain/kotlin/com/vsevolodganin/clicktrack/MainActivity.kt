@@ -18,6 +18,7 @@ import com.vsevolodganin.clicktrack.common.InAppReview
 import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.migration.MigrationManager
 import com.vsevolodganin.clicktrack.share.ClickTrackImporter
+import com.vsevolodganin.clicktrack.share.OpenedFileBackHandler
 import com.vsevolodganin.clicktrack.share.SharedFiles
 import com.vsevolodganin.clicktrack.soundlibrary.SoundChooser
 import com.vsevolodganin.clicktrack.ui.RootView
@@ -39,6 +40,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     private lateinit var clickTrackImporter: ClickTrackImporter
+
+    @Inject
+    private lateinit var openedFileBackHandler: OpenedFileBackHandler
 
     @Inject
     private lateinit var permissionsHelper: PermissionsHelper
@@ -79,6 +83,8 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         migrationManager.tryMigrate()
+
+        openedFileBackHandler.register()
 
         setContent {
             val isSystemInDarkTheme = isSystemInDarkTheme()

@@ -38,7 +38,7 @@ class SharedFilesImpl(
     private val logger: Logger,
 ) : SharedFiles {
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) open(uri)
+        if (uri != null) importer.open { readText(uri) }
     }
 
     private val authority = "${activity.packageName}.shared-files"
@@ -65,7 +65,7 @@ class SharedFilesImpl(
 
     override fun choose() = launcher.launch(OPENABLE_TYPES)
 
-    override fun open(uri: String) = open(uri.toUri())
+    override fun open(uri: String) = importer.open(isFromOtherApp = true) { readText(uri.toUri()) }
 
     fun save(uri: Uri) {
         if (uri.authority != authority) return
@@ -89,8 +89,6 @@ class SharedFilesImpl(
         logger.logError(TAG, "Failed to save a file", e)
         false
     }
-
-    private fun open(uri: Uri) = importer.open { readText(uri) }
 
     private fun write(name: String, text: String): File {
         val root = activity.cacheDir.resolve(DIRECTORY)

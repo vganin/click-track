@@ -42,7 +42,7 @@ class ClickTrackImporter(
     val messages: Flow<ImportMessage> = messageChannel.receiveAsFlow()
     val error: StateFlow<ClickTrackFileError?> = _error
 
-    fun open(readText: () -> SharedFileText) {
+    fun open(isFromOtherApp: Boolean = false, readText: () -> SharedFileText) {
         openJob?.cancel()
         openJob = scope.launch {
             _error.value = null
@@ -54,7 +54,7 @@ class ClickTrackImporter(
                 }
             }
             when (content) {
-                is ClickTrackFileContent.ClickTracks -> show(content.clickTracks.distinct())
+                is ClickTrackFileContent.ClickTracks -> show(content.clickTracks.distinct(), isFromOtherApp)
                 is ClickTrackFileError -> _error.value = content
             }
         }
@@ -71,8 +71,8 @@ class ClickTrackImporter(
         _error.value = null
     }
 
-    private fun show(clickTracks: List<ClickTrack>) {
-        openedClickTracks.open(clickTracks)
+    private fun show(clickTracks: List<ClickTrack>, isFromOtherApp: Boolean) {
+        openedClickTracks.open(clickTracks, isFromOtherApp)
         navigate(ScreenConfiguration.OpenedFile)
     }
 
