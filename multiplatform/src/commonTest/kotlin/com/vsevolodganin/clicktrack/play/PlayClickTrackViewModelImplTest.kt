@@ -163,8 +163,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
         playing(position = 15.seconds, seekCount = 1)
 
-        viewModel.state.awaitValue { (it?.playProgress?.realPosition ?: Duration.ZERO) >= 15.seconds }
-        assertEquals(20.seconds, viewModel.state.value?.pendingSeek)
+        viewModel.state.awaitValue { (it?.playProgress?.realPosition ?: Duration.ZERO) >= 15.seconds && it?.pendingSeek == 20.seconds }
     }
 
     @Test
