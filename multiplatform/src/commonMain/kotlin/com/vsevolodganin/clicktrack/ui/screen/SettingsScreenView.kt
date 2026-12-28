@@ -31,9 +31,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
+import clicktrack.multiplatform.generated.resources.settings_beat_effects_unavailable
 import clicktrack.multiplatform.generated.resources.settings_count_in
 import clicktrack.multiplatform.generated.resources.settings_count_in_description
 import clicktrack.multiplatform.generated.resources.settings_count_in_off
+import clicktrack.multiplatform.generated.resources.settings_flash_on_beat
+import clicktrack.multiplatform.generated.resources.settings_flash_on_beat_description
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_description
 import clicktrack.multiplatform.generated.resources.settings_ignore_audio_focus_unavailable
@@ -42,18 +45,30 @@ import clicktrack.multiplatform.generated.resources.settings_language_system
 import clicktrack.multiplatform.generated.resources.settings_language_system_english
 import clicktrack.multiplatform.generated.resources.settings_language_system_russian
 import clicktrack.multiplatform.generated.resources.settings_playback
+import clicktrack.multiplatform.generated.resources.settings_screen_on
+import clicktrack.multiplatform.generated.resources.settings_screen_on_app_open
+import clicktrack.multiplatform.generated.resources.settings_screen_on_app_open_description
+import clicktrack.multiplatform.generated.resources.settings_screen_on_off
+import clicktrack.multiplatform.generated.resources.settings_screen_on_off_description
+import clicktrack.multiplatform.generated.resources.settings_screen_on_playing
+import clicktrack.multiplatform.generated.resources.settings_screen_on_playing_description
 import clicktrack.multiplatform.generated.resources.settings_screen_title
 import clicktrack.multiplatform.generated.resources.settings_theme
 import clicktrack.multiplatform.generated.resources.settings_theme_dark_description
 import clicktrack.multiplatform.generated.resources.settings_theme_light_description
 import clicktrack.multiplatform.generated.resources.settings_theme_system_description
+import clicktrack.multiplatform.generated.resources.settings_vibrate_on_beat
+import clicktrack.multiplatform.generated.resources.settings_vibrate_on_beat_description
+import com.vsevolodganin.clicktrack.feedback.BeatEffectsSettings
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.player.availablePlaybackControls
 import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
 import com.vsevolodganin.clicktrack.player.playbackControlsTexts
+import com.vsevolodganin.clicktrack.settings.ScreenOnMode
 import com.vsevolodganin.clicktrack.settings.SettingsState
 import com.vsevolodganin.clicktrack.settings.SettingsViewModel
+import com.vsevolodganin.clicktrack.settings.allowsBeatEffects
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.theme.Theme
 import com.vsevolodganin.clicktrack.theme.themeAutoDescription
@@ -130,6 +145,7 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
                 label = { it.displayValue() },
             )
         }
+        ScreenOnSection(viewModel, state)
         Section(title = stringResource(Res.string.settings_playback)) {
             SwitchCard(
                 title = stringResource(Res.string.settings_ignore_audio_focus),
@@ -163,6 +179,36 @@ private fun OtherSections(viewModel: SettingsViewModel, state: SettingsState, mo
 }
 
 @Composable
+private fun ScreenOnSection(viewModel: SettingsViewModel, state: SettingsState) {
+    val unavailabilityReason = if (state.areBeatEffectsAvailable) null else stringResource(Res.string.settings_beat_effects_unavailable)
+    Section(title = stringResource(Res.string.settings_screen_on)) {
+        SegmentedChoice(
+            options = ScreenOnMode.entries,
+            selected = state.screenOnMode,
+            onSelect = viewModel::onScreenOnModeChange,
+            label = { it.displayValue() },
+        )
+        OptionDescription(state.screenOnMode.description())
+        Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SwitchCard(
+                title = stringResource(Res.string.settings_flash_on_beat),
+                description = stringResource(Res.string.settings_flash_on_beat_description),
+                isChecked = state.beatEffects.flash,
+                onCheckedChange = viewModel::onFlashOnBeatChange,
+                unavailabilityReason = unavailabilityReason,
+            )
+            SwitchCard(
+                title = stringResource(Res.string.settings_vibrate_on_beat),
+                description = stringResource(Res.string.settings_vibrate_on_beat_description),
+                isChecked = state.beatEffects.vibrate,
+                onCheckedChange = viewModel::onVibrateOnBeatChange,
+                unavailabilityReason = unavailabilityReason,
+            )
+        }
+    }
+}
+
+@Composable
 private fun CountInSection(selectedBars: Int, onSelect: (Int) -> Unit) {
     Section(title = stringResource(Res.string.settings_count_in)) {
         SegmentedChoice(
@@ -190,17 +236,22 @@ private fun PlaybackControlsSection(selected: PlaybackControls, onSelect: (Playb
             onSelect = onSelect,
             label = { stringResource(texts.of(it).label) },
         )
-        Text(
-            text = stringResource(texts.of(selected).description),
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .fillMaxWidth()
-                .animateContentSize()
-                .semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        OptionDescription(stringResource(texts.of(selected).description))
     }
+}
+
+@Composable
+private fun OptionDescription(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .animateContentSize()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -276,6 +327,20 @@ private fun AppLanguage.displayValue(): String = when (this) {
     AppLanguage.RUSSIAN -> Res.string.settings_language_system_russian
 }.let { stringResource(it) }
 
+@Composable
+private fun ScreenOnMode.displayValue(): String = when (this) {
+    ScreenOnMode.OFF -> Res.string.settings_screen_on_off
+    ScreenOnMode.WHEN_PLAYING -> Res.string.settings_screen_on_playing
+    ScreenOnMode.WHEN_APP_IS_OPEN -> Res.string.settings_screen_on_app_open
+}.let { stringResource(it) }
+
+@Composable
+private fun ScreenOnMode.description(): String = when (this) {
+    ScreenOnMode.OFF -> Res.string.settings_screen_on_off_description
+    ScreenOnMode.WHEN_PLAYING -> Res.string.settings_screen_on_playing_description
+    ScreenOnMode.WHEN_APP_IS_OPEN -> Res.string.settings_screen_on_app_open_description
+}.let { stringResource(it) }
+
 @Preview
 @Composable
 fun SettingsScreenPreview() = SettingsScreenPreview(isIgnoreAudioFocusAvailable = true)
@@ -284,8 +349,15 @@ fun SettingsScreenPreview() = SettingsScreenPreview(isIgnoreAudioFocusAvailable 
 @Composable
 private fun UnavailableOtherAudioPreview() = SettingsScreenPreview(isIgnoreAudioFocusAvailable = false)
 
+@Preview
 @Composable
-private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickTrackTheme {
+fun SettingsScreenOffPreview() = SettingsScreenPreview(isIgnoreAudioFocusAvailable = true, screenOnMode = ScreenOnMode.OFF)
+
+@Composable
+private fun SettingsScreenPreview(
+    isIgnoreAudioFocusAvailable: Boolean,
+    screenOnMode: ScreenOnMode = ScreenOnMode.WHEN_PLAYING,
+) = ClickTrackTheme {
     SettingsScreenView(
         viewModel = object : SettingsViewModel {
             override val state: StateFlow<SettingsState> = MutableStateFlow(
@@ -293,6 +365,9 @@ private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickT
                     theme = Theme.SYSTEM,
                     ignoreAudioFocus = false,
                     isIgnoreAudioFocusAvailable = isIgnoreAudioFocusAvailable,
+                    screenOnMode = screenOnMode,
+                    beatEffects = BeatEffectsSettings(flash = false, vibrate = false),
+                    areBeatEffectsAvailable = screenOnMode.allowsBeatEffects,
                     countInBars = 1,
                     playbackControls = defaultPlaybackControls,
                     language = AppLanguage.SYSTEM,
@@ -307,6 +382,12 @@ private fun SettingsScreenPreview(isIgnoreAudioFocusAvailable: Boolean) = ClickT
             override fun onLanguageChange(language: AppLanguage) = Unit
 
             override fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean) = Unit
+
+            override fun onScreenOnModeChange(screenOnMode: ScreenOnMode) = Unit
+
+            override fun onFlashOnBeatChange(flashOnBeat: Boolean) = Unit
+
+            override fun onVibrateOnBeatChange(vibrateOnBeat: Boolean) = Unit
 
             override fun onCountInBarsChange(bars: Int) = Unit
 

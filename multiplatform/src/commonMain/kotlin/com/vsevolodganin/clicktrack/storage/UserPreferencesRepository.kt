@@ -14,6 +14,7 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlaybackControls
 import com.vsevolodganin.clicktrack.player.defaultPlaybackControls
+import com.vsevolodganin.clicktrack.settings.ScreenOnMode
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.COUNT_IN_BARS_RANGE
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.NO_APP_VERSION_CODE
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository.Const.REVIEW_NOT_REQUESTED
@@ -157,6 +158,23 @@ class UserPreferencesRepository(
 
     val ignoreAudioFocus: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
         key = PreferenceKey.Boolean("ignore_audio_focus"),
+        defaultValue = false,
+    )
+
+    val screenOnMode: UserPropertyAccess<ScreenOnMode> = UserPropertyAccessWithMapping(
+        key = PreferenceKey.String("screen_on_mode"),
+        defaultValue = ScreenOnMode.WHEN_PLAYING,
+        toExternal = { value -> ScreenOnMode.entries.firstOrNull { it.name == value } ?: ScreenOnMode.WHEN_PLAYING },
+        toInternal = { it.name },
+    )
+
+    val flashOnBeat: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("flash_on_beat"),
+        defaultValue = false,
+    )
+
+    val vibrateOnBeat: UserPropertyAccess<Boolean> = UserPropertyAccessWithNoMapping(
+        key = PreferenceKey.Boolean("vibrate_on_beat"),
         defaultValue = false,
     )
 

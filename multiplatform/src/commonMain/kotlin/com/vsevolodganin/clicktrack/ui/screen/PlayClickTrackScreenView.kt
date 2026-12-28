@@ -138,7 +138,6 @@ import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PreviewInAppExport
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
-import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import com.vsevolodganin.clicktrack.utils.compose.sheetContentTransform
 import com.vsevolodganin.clicktrack.utils.time.toClockString
@@ -166,10 +165,6 @@ fun PlayClickTrackScreenView(viewModel: PlayClickTrackViewModel, modifier: Modif
     ) { paddingValues ->
         val currentState = state ?: return@Scaffold
         if (currentState.clickTrack.value.cues.isEmpty()) return@Scaffold
-
-        if (currentState.isSounding) {
-            KeepScreenOn()
-        }
 
         Content(
             viewModel = viewModel,

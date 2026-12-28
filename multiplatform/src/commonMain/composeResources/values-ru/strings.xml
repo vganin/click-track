@@ -225,9 +225,12 @@
     <string name="selection_delete">Удалить выбранное</string>
     <string name="selection_none">Снять выбор</string>
     <string name="selection_start">Выбрать</string>
+    <string name="settings_beat_effects_unavailable">Недоступно, пока в настройке «Держать экран включенным» выбрано «Нет».</string>
     <string name="settings_count_in">Отсчёт перед стартом</string>
     <string name="settings_count_in_description">Сколько тактов прозвучит перед стартом сохранённого клик-трека с начала. В экспортированное аудио отсчёт не попадает.</string>
     <string name="settings_count_in_off">Выкл.</string>
+    <string name="settings_flash_on_beat">Вспышка экрана на каждую долю</string>
+    <string name="settings_flash_on_beat_description">На сильных долях вспышка заметнее. Не чаще трёх раз в секунду, поэтому при быстром темпе часть долей пропускается.</string>
     <string name="settings_ignore_audio_focus">Воспроизводить вместе с другим аудио</string>
     <string name="settings_ignore_audio_focus_description">Отключите, чтобы автоматически останавливать воспроизведение клик-трека при запуске другого аудио.</string>
     <string name="settings_ignore_audio_focus_unavailable">Недоступно, пока в настройке «Управление на экране блокировки» выбран «Плеер».</string>
@@ -249,6 +252,13 @@
     <string name="settings_playback_controls_notification_description">Уведомление Click Track: текущая часть, схема трека и что будет дальше.</string>
     <string name="settings_playback_controls_system_player">Плеер</string>
     <string name="settings_playback_controls_system_player_description">Стандартный медиаплеер Android: темп, схема трека и прогресс. Не показывает, что будет дальше.</string>
+    <string name="settings_screen_on">Держать экран включенным</string>
+    <string name="settings_screen_on_app_open">Всегда</string>
+    <string name="settings_screen_on_app_open_description">Экран не выключается, пока приложение открыто, даже если ничего не играет.</string>
+    <string name="settings_screen_on_off">Нет</string>
+    <string name="settings_screen_on_off_description">Экран выключается через обычное время, заданное в телефоне.</string>
+    <string name="settings_screen_on_playing">Когда играет</string>
+    <string name="settings_screen_on_playing_description">Экран не выключается, пока в приложении что-то играет.</string>
     <string name="settings_screen_title">Настройки</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_auto">Авто</string>
@@ -260,6 +270,8 @@
     <string name="settings_theme_light_description">Всегда светлая.</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_system_description">Как в настройках устройства.</string>
+    <string name="settings_vibrate_on_beat">Вибрация на каждую долю</string>
+    <string name="settings_vibrate_on_beat_description">На сильных долях вибрация сильнее. Работает, только пока приложение на экране.</string>
     <string name="sound_library_add">Добавить свой звук</string>
     <string name="sound_library_beep">Бип</string>
     <string name="sound_library_choose_file">Выберите файл</string>

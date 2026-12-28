@@ -24,10 +24,12 @@ import kotlin.time.Duration.Companion.milliseconds
 class PlayerEvent(
     val duration: Duration,
     val soundType: ClickSoundType?,
+    val isOnBeat: Boolean = false,
 ) {
     fun copy(duration: Duration = this.duration, soundType: ClickSoundType? = this.soundType) = PlayerEvent(
         duration = duration,
         soundType = soundType,
+        isOnBeat = isOnBeat,
     )
 }
 
@@ -40,7 +42,7 @@ fun ClickTrack.countInEvents(bars: Int): List<PlayerEvent> {
     val beatCount = cue.timeSignature.noteCount.coerceAtLeast(0)
     val beatDuration = (cue.bpm + tempoOffset).interval
     return List(bars * beatCount) { beat ->
-        soundEvent(beatDuration, if (beat % beatCount == 0) ClickSoundType.STRONG else ClickSoundType.WEAK)
+        PlayerEvent(beatDuration, if (beat % beatCount == 0) ClickSoundType.STRONG else ClickSoundType.WEAK, isOnBeat = true)
     }
 }
 
@@ -65,7 +67,7 @@ fun Cue.toPlayerEvents(tempoOffset: BeatsPerMinuteOffset): Sequence<PlayerEvent>
                 else -> accentedSoundType(position, accents)
             }
 
-            yield(if (soundType != null) soundEvent(duration, soundType) else delayEvent(duration))
+            yield(PlayerEvent(duration, soundType, isOnBeat = position.denominator == 1))
             position += column.untilNext
         }
     }.withDuration(durationAsTimeWithBpmOffset(tempoOffset))
