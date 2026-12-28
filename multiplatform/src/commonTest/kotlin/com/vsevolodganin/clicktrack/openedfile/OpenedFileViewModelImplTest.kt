@@ -118,7 +118,7 @@ class OpenedFileViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onSaveClick()
 
-        val stored = repository.getAll().awaitValue { it.isNotEmpty() }
+        val stored = repository.getAll().awaitValue { it.size == 2 }
         assertEquals(listOf(first, second), stored.map { it.value })
     }
 
