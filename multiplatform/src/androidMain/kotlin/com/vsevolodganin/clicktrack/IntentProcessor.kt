@@ -3,11 +3,12 @@ package com.vsevolodganin.clicktrack
 import android.app.Application
 import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import androidx.core.net.toUri
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.model.ClickTrackId
-import com.vsevolodganin.clicktrack.share.SharedFiles
+import com.vsevolodganin.clicktrack.share.SharedFilesImpl
 import com.vsevolodganin.clicktrack.utils.decompose.resetTo
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -20,13 +21,14 @@ class IntentProcessor(
     // By requesting stack state, we force it to subscribe to navigation
     private val stackState: ScreenStackState,
     private val inAppExport: InAppExport,
-    private val sharedFiles: SharedFiles,
+    private val sharedFiles: SharedFilesImpl,
 ) {
     fun process(intent: Intent) {
         when (intent.action) {
+            Intent.ACTION_CREATE_DOCUMENT -> intent.file()?.let(sharedFiles::save)
             Intent.ACTION_VIEW -> {
                 when (intent.getStringExtra(Extras.DESTINATION)) {
-                    null -> openFile(intent)
+                    null -> intent.file()?.let { sharedFiles.open(it.toString()) }
                     Extras.DESTINATION_OPENED_FILE -> navigate(ScreenConfiguration.OpenedFile)
                     Extras.DESTINATION_CLICK_TRACK -> navigate(ScreenConfiguration.PlayClickTrack(intent.clickTrackId()))
                     Extras.DESTINATION_EXPORT -> {
@@ -41,11 +43,9 @@ class IntentProcessor(
         }
     }
 
-    private fun openFile(intent: Intent) {
-        val uri = intent.data
-        val isReopenedFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (isReopenedFromRecents || uri?.scheme != ContentResolver.SCHEME_CONTENT) return
-        sharedFiles.open(uri.toString())
+    private fun Intent.file(): Uri? {
+        val isReopenedFromRecents = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        return data?.takeIf { !isReopenedFromRecents && it.scheme == ContentResolver.SCHEME_CONTENT }
     }
 
     private fun navigate(configuration: ScreenConfiguration) {

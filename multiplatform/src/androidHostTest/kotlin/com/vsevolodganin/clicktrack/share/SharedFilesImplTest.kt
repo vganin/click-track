@@ -3,12 +3,14 @@ package com.vsevolodganin.clicktrack.share
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.LabeledIntent
 import android.content.pm.ProviderInfo
 import android.net.Uri
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
+import com.vsevolodganin.clicktrack.MainActivity
 import com.vsevolodganin.clicktrack.multiplatform.R
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.awaitOnMainLooper
@@ -78,8 +80,9 @@ class SharedFilesImplTest : PlatformTest() {
         val excluded = IntentCompat.getParcelableArrayExtra(chooser, Intent.EXTRA_EXCLUDE_COMPONENTS, ComponentName::class.java)!!
         assertEquals(OpenFileActivity::class.java.name, (excluded.single() as ComponentName).className)
         val added = IntentCompat.getParcelableArrayExtra(chooser, Intent.EXTRA_INITIAL_INTENTS, Intent::class.java)!!.single() as Intent
-        assertEquals(SaveFileActivity::class.java.name, added.component?.className)
+        assertEquals(MainActivity::class.java.name, added.component?.className)
         assertEquals(uri, added.data)
+        assertEquals("Save to file", (added as LabeledIntent).loadLabel(activity.packageManager))
     }
 
     @Test

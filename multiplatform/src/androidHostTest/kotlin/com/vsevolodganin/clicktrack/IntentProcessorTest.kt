@@ -9,11 +9,13 @@ import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.share.SharedFilesImpl
 import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
-import com.vsevolodganin.clicktrack.testutil.FakeSharedFiles
 import com.vsevolodganin.clicktrack.testutil.PlatformTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
+import io.mockk.mockk
+import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -24,7 +26,7 @@ class IntentProcessorTest : PlatformTest() {
     private val intentFactory = IntentFactory(application)
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About))
     private val inAppExport = FakeInAppExport()
-    private val sharedFiles = FakeSharedFiles()
+    private val sharedFiles = mockk<SharedFilesImpl>(relaxed = true)
     private val processor = IntentProcessor(
         navigation = navigation.navigation,
         stackState = mutableScreenStackOf(ScreenConfiguration.ClickTrackList),
@@ -149,7 +151,17 @@ class IntentProcessorTest : PlatformTest() {
 
         processor.process(intent)
 
-        assertEquals(listOf(fileUri), sharedFiles.openedUris)
+        verify(exactly = 1) { sharedFiles.open(fileUri) }
+    }
+
+    @Test
+    fun `given file to save when processing then it is saved without leaving the screen`() {
+        val file = Uri.parse(fileUri)
+
+        processor.process(Intent(Intent.ACTION_CREATE_DOCUMENT, file))
+
+        verify(exactly = 1) { sharedFiles.save(file) }
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.About), navigation.stack)
     }
 
     @Test
@@ -162,7 +174,7 @@ class IntentProcessorTest : PlatformTest() {
 
         intents.forEach(processor::process)
 
-        assertEquals(emptyList(), sharedFiles.openedUris)
+        verify(exactly = 0) { sharedFiles.open(any()) }
     }
 
     @Test
