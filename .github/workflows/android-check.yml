@@ -10,16 +10,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
-    name: Android Changes Check
+    name: Android Changes
     if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/changes.yml
-    with:
-      ignored-paths: |
-        .github/workflows/ios-check.yml
-        .swiftpm-locks
-        ios-app
-        multiplatform/src/ios*
-        multiplatform/src/nativeInterop
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.changes.outputs.relevant }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Look for relevant changes
+        id: changes
+        uses: ./.github/actions/changes
+        with:
+          ignored-paths: |
+            .github/workflows/ios-check.yml
+            .swiftpm-locks
+            ios-app
+            multiplatform/src/ios*
+            multiplatform/src/nativeInterop
   android-check:
     name: Android Check
     needs: changes
