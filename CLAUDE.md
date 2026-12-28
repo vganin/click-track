@@ -16,7 +16,7 @@ Follow SOLID, KISS, DRY and YAGNI. Keep the code simple. Don't add a lot of code
 
 If a pull request adds or changes UI, cover it with screenshot tests, so the images show up in the diff. If the tests can't cover it, say so in the description and list what to look at.
 
-When a pull request has more than about 200 changed lines of code, review it before asking the user to review the code, but after they are happy with how it behaves. Do the review in a new thread or a subagent that sees the diff but not the reasoning behind it. Look for bugs, code that can be deleted, duplication, edge cases nobody asked for, and claims about the platform that weren't tested. Fix what is clear, and list the rest in the pull request.
+When a pull request has more than about 200 changed lines of code, review it before asking the user to review the code, but after they are happy with how it behaves. Do the review in a new thread or a subagent that sees the diff but not the reasoning behind it. Look for bugs, code that can be deleted, duplication, edge cases nobody asked for, and claims about the platform that weren't tested. Don't change the code. List the findings in the pull request, and let the user decide what to fix.
 
 ## Commands
 
