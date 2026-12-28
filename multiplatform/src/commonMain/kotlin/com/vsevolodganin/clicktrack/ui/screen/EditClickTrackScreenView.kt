@@ -129,6 +129,7 @@ import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
 import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
 import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
 import com.vsevolodganin.clicktrack.ui.piece.Stepper
+import com.vsevolodganin.clicktrack.ui.piece.TempoText
 import com.vsevolodganin.clicktrack.ui.piece.ToggleChip
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.description
@@ -634,7 +635,7 @@ private fun CueListItem(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
+            TempoText(
                 text = cue.tempoText(tempoOffset),
                 modifier = Modifier.padding(start = 12.dp),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),

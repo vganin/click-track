@@ -43,10 +43,12 @@ data class TempoCurve(val start: BeatsPerMinute, val end: BeatsPerMinute, val du
 
 fun constantTempo(bpm: BeatsPerMinute) = TempoCurve(start = bpm, end = bpm, duration = Duration.ZERO)
 
+const val TEMPO_ARROW = "→"
+
 fun Cue.tempoText(offset: BeatsPerMinuteOffset): String {
     val start = bpm + offset
     val end = (endBpm ?: bpm) + offset
-    return if (start == end) "${start.value}" else "${start.value}→${end.value}"
+    return if (start == end) "${start.value}" else "${start.value} $TEMPO_ARROW ${end.value}"
 }
 
 fun ClickTrack.tempoRange(): IntRange {

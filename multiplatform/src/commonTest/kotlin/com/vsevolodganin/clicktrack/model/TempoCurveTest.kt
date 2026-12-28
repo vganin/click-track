@@ -74,7 +74,7 @@ class TempoCurveTest {
 
         val texts = cues.map { it.tempoText(BeatsPerMinuteOffset(10)) }
 
-        assertEquals(listOf("70", "70", "70→190"), texts)
+        assertEquals(listOf("70", "70", "70 → 190"), texts)
     }
 
     @Test

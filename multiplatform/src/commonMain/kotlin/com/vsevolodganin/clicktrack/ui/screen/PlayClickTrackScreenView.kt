@@ -138,6 +138,7 @@ import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetContent
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
+import com.vsevolodganin.clicktrack.ui.piece.TempoText
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
@@ -365,7 +366,7 @@ private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifi
                 fontFeatureSettings = "tnum",
             ),
         )
-        Text(
+        TempoText(
             text = "${stringResource(Res.string.metronome_bpm_label)} · $tempoDescription",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -447,7 +448,7 @@ private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int
         "${timeSignature.noteCount}/${timeSignature.noteValue}".takeIf { !isPatternChanged || timeSignature != cue.timeSignature },
     )
     if (changes.isNotEmpty()) {
-        Text(text = changes.joinToString(), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        TempoText(text = changes.joinToString(), style = MaterialTheme.typography.bodyLarge)
     }
 
     val icon = if (isPatternChanged) subdivisionIcon(next.pattern, timeSignature) else null

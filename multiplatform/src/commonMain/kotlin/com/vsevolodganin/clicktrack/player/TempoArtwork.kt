@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.player
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.TEMPO_ARROW
 import com.vsevolodganin.clicktrack.model.TempoCurve
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
@@ -41,7 +42,7 @@ suspend fun polyrhythmArtwork(polyrhythm: TwoLayerPolyrhythm): TempoArtwork {
 
 private suspend fun artworkCaption(timeSignature: TimeSignature?, tempoCurve: TempoCurve? = null): String {
     val unit = getString(MultiplatformRes.string.metronome_bpm_label)
-    val label = if (tempoCurve == null || tempoCurve.isConstant) unit else "→ ${tempoCurve.end.value} $unit"
+    val label = if (tempoCurve == null || tempoCurve.isConstant) unit else "$TEMPO_ARROW ${tempoCurve.end.value} $unit"
     return if (timeSignature != null) "$label, ${timeSignature.noteCount}/${timeSignature.noteValue}" else label
 }
 

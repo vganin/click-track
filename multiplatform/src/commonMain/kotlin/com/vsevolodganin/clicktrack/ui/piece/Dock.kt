@@ -196,12 +196,10 @@ private fun MiniBeats(tempoCurve: TempoCurve, timeSignature: TimeSignature, acce
 private fun Info(title: String, description: String) {
     Column {
         Text(text = title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
+        TempoText(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
