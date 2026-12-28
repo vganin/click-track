@@ -62,7 +62,7 @@ iOS Deploy restores the same two caches but never saves them. Its keys equal iOS
 
 ## Deployment
 
-`docs/release.md` is the checklist for a public release: store materials, texts, review, GitHub releases and the website. Update it when the process changes.
+Read [docs/release.md](docs/release.md) only when preparing a public release or changing how releases are made. It is the checklist for store materials, texts, review, GitHub releases and the website. Update it when the process changes.
 
 Both deploy workflows run manually (`workflow_dispatch`), share one concurrency group, and push a version bump commit to the branch they ran on over SSH with the private key from the `VERSION_UPDATER_DEPLOY_KEY` secret. Its public half is the `click-track-version-updater` repository deploy key with write access, and deploy keys are on the bypass list of main's branch ruleset, so the bump doesn't need a pull request. Nothing else may bypass the ruleset. Classic branch protection can't exempt a deploy key, so don't add a classic rule for main. Both deploys check the key before building, because a failed push after the upload leaves main with a build number that the store already has. They check out the current tip of the branch (`ref: github.ref_name`), not the commit they were started on: a deploy that waited in the concurrency group, or a re-run, would otherwise be behind the other deploy's version bump, and the key check would fail as a non-fast-forward push. So a queued deploy also includes whatever was merged while it waited.
 
