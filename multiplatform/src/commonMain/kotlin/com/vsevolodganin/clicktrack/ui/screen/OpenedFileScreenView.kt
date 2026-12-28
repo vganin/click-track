@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -50,7 +54,8 @@ import com.vsevolodganin.clicktrack.ui.piece.keepBelowAppMessages
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_2
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
-import com.vsevolodganin.clicktrack.ui.theme.controlContainer
+import com.vsevolodganin.clicktrack.ui.theme.onWarningContainer
+import com.vsevolodganin.clicktrack.ui.theme.warningContainer
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -172,14 +177,27 @@ private fun OpenedClickTrack(item: OpenedFileState.Item, isSelectable: Boolean, 
 
 @Composable
 private fun DuplicateLabel() {
-    Text(
-        text = stringResource(Res.string.opened_file_duplicate),
+    val contentColor = MaterialTheme.colorScheme.onWarningContainer
+    Row(
         modifier = Modifier
             .padding(top = 6.dp)
-            .background(color = MaterialTheme.colorScheme.controlContainer, shape = MaterialTheme.shapes.small)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        style = MaterialTheme.typography.labelMedium,
-    )
+            .background(color = MaterialTheme.colorScheme.warningContainer, shape = MaterialTheme.shapes.small)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Warning,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = contentColor,
+        )
+        Text(
+            text = stringResource(Res.string.opened_file_duplicate),
+            color = contentColor,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
 }
 
 @Composable

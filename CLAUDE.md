@@ -203,6 +203,7 @@ Normal releases are deployed from main. When main already has features that a ho
 - `ui/piece/CueStrip.kt` draws a click track as one segment per cue: width is the cue's share of the playing time, height its tempo. Heights are relative to the slowest and fastest cue, but a spread under 30 BPM isn't stretched to the full range, so nearly equal tempos look nearly equal.
 - `SubdivisionSheet` is the only bottom sheet for choosing a subdivision. It has the title and animates closing, so every screen that changes a subdivision looks and behaves the same.
 - − and + always change the value by 1, or by 1 second for times, and holding them repeats the step.
+- Warnings that don't block anything, such as the mark on a click track that's already in the list, use the yellow `colorScheme.warningContainer`. Red would look like an error or like playback.
 - Buttons and choices use `colorScheme.controlContainer`, a translucent tone, so that they stand out both on the background and on cards.
 - Times can be set from 1 second to 10 hours (`EDITABLE_TIME_RANGE`), beats and bars from 1 to 999 (`EDITABLE_COUNT_RANGE`). Older versions allowed more, so a stored cue can be outside the range. It keeps its length until the user changes it.
 - Switching the unit of a cue's length stops at the limits of the new unit. `CueLengthConverter` remembers the length before the switch, so switching back without editing returns it exactly.
