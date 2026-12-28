@@ -253,11 +253,11 @@
     <string name="settings_playback_controls_system_player">Плеер</string>
     <string name="settings_playback_controls_system_player_description">Стандартный медиаплеер Android: темп, схема трека и прогресс. Не показывает, что будет дальше.</string>
     <string name="settings_screen_on">Держать экран включенным</string>
-    <string name="settings_screen_on_app_open">Когда приложение открыто</string>
-    <string name="settings_screen_on_app_open_description">Экран не выключается, даже если ничего не играет.</string>
+    <string name="settings_screen_on_app_open">Всегда</string>
+    <string name="settings_screen_on_app_open_description">Экран не выключается, пока приложение открыто, даже если ничего не играет.</string>
     <string name="settings_screen_on_off">Нет</string>
     <string name="settings_screen_on_off_description">Экран выключается через обычное время, заданное в телефоне.</string>
-    <string name="settings_screen_on_playing">При воспроизведении</string>
+    <string name="settings_screen_on_playing">Когда играет</string>
     <string name="settings_screen_on_playing_description">Экран не выключается, пока в приложении что-то играет.</string>
     <string name="settings_screen_title">Настройки</string>
     <string name="settings_theme">Тема</string>

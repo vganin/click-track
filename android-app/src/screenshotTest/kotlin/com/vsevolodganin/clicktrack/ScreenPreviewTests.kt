@@ -211,6 +211,16 @@ fun FullSettingsScreen() = SettingsScreenPreview()
 fun DarkFullSettingsScreen() = SettingsScreenPreview()
 
 @PreviewTest
+@Preview(device = NARROW_SETTINGS_DEVICE)
+@Composable
+fun NarrowSettingsScreen() = SettingsScreenPreview()
+
+@PreviewTest
+@Preview(device = NARROW_SETTINGS_DEVICE, locale = "ru")
+@Composable
+fun RussianNarrowSettingsScreen() = SettingsScreenPreview()
+
+@PreviewTest
 @Preview(device = FULL_SETTINGS_DEVICE)
 @Composable
 fun ScreenOffSettingsScreen() = SettingsScreenOffPreview()
@@ -570,6 +580,7 @@ fun LandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 @Composable
 fun DarkLandscapeDeleteConfirmationDialog() = DeleteConfirmationDialogPreview()
 
+private const val NARROW_SETTINGS_DEVICE = "spec:width=360dp,height=1500dp,dpi=320"
 private const val FULL_SETTINGS_DEVICE = "spec:width=400dp,height=1500dp,dpi=320"
 private const val LANDSCAPE_FULL_SETTINGS_DEVICE = "spec:width=1100dp,height=1000dp,dpi=320"
 private const val DEVICE = "spec:width=400dp,height=800dp,dpi=320"

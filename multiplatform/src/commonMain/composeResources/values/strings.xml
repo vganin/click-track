@@ -232,7 +232,7 @@
     <string name="settings_playback_controls_system_player">System player</string>
     <string name="settings_playback_controls_system_player_description">The standard Android media player, with the tempo, the track’s shape and progress. It doesn’t show what’s next.</string>
     <string name="settings_screen_on">Keep screen on</string>
-    <string name="settings_screen_on_app_open">When the app is open</string>
+    <string name="settings_screen_on_app_open">App open</string>
     <string name="settings_screen_on_app_open_description">The screen stays on even when nothing plays.</string>
     <string name="settings_screen_on_off">Off</string>
     <string name="settings_screen_on_off_description">The screen turns off after your phone’s usual timeout.</string>
