@@ -174,8 +174,9 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onScreenOnModeChange(ScreenOnMode.OFF)
 
-        val state = viewModel.state.awaitValue { !it.areBeatEffectsAvailable }
-        assertEquals(BeatEffectsSettings(flash = false, vibrate = false), state.beatEffects)
+        viewModel.state.awaitValue {
+            !it.areBeatEffectsAvailable && it.beatEffects == BeatEffectsSettings(flash = false, vibrate = false)
+        }
         assertEquals(true, preferences.flashOnBeat.value)
         assertEquals(true, preferences.vibrateOnBeat.value)
     }
