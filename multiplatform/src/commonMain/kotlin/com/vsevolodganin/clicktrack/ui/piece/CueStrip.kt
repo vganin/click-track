@@ -97,19 +97,22 @@ fun CueStrip(
 }
 
 private fun DrawScope.drawFill(segment: CueStripSegment, left: Float, width: Float, filledWidth: Float, color: Color) {
-    val top = size.height * (1f - segment.fillLevel)
-    if (segment.fillLevel == segment.endFillLevel) {
-        drawRect(color = color, topLeft = Offset(left, top), size = Size(filledWidth, size.height - top))
-        return
-    }
-    val slope = Path().apply {
-        moveTo(left, top)
-        lineTo(left + width, size.height * (1f - segment.endFillLevel))
-        lineTo(left + width, size.height)
-        lineTo(left, size.height)
-        close()
-    }
-    clipRect(right = left + filledWidth) { drawPath(path = slope, color = color) }
+    val fill = tempoFillPath(
+        left = left,
+        right = left + width,
+        startTop = size.height * (1f - segment.fillLevel),
+        endTop = size.height * (1f - segment.endFillLevel),
+        bottom = size.height,
+    )
+    clipRect(right = left + filledWidth) { drawPath(path = fill, color = color) }
+}
+
+internal fun tempoFillPath(left: Float, right: Float, startTop: Float, endTop: Float, bottom: Float) = Path().apply {
+    moveTo(left, startTop)
+    lineTo(right, endTop)
+    lineTo(right, bottom)
+    lineTo(left, bottom)
+    close()
 }
 
 data class CueStripSegment(val start: Float, val end: Float, val fillLevel: Float, val endFillLevel: Float = fillLevel) {

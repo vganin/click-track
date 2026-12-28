@@ -66,7 +66,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -136,6 +135,7 @@ import com.vsevolodganin.clicktrack.ui.piece.description
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
 import com.vsevolodganin.clicktrack.ui.piece.plainTextFieldColors
 import com.vsevolodganin.clicktrack.ui.piece.tempoFillLevel
+import com.vsevolodganin.clicktrack.ui.piece.tempoFillPath
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_GRADUAL_TEMPO_CLICK_TRACK
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
@@ -658,13 +658,13 @@ private fun TempoCell(tempoCurve: TempoCurve, tempoRange: IntRange, isActive: Bo
             .clip(RoundedCornerShape(6.dp))
             .background(colors.controlContainer),
     ) {
-        val fill = Path().apply {
-            moveTo(0f, size.height * (1f - tempoFillLevel(tempoCurve.start.value, tempoRange)))
-            lineTo(size.width, size.height * (1f - tempoFillLevel(tempoCurve.end.value, tempoRange)))
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
+        val fill = tempoFillPath(
+            left = 0f,
+            right = size.width,
+            startTop = size.height * (1f - tempoFillLevel(tempoCurve.start.value, tempoRange)),
+            endTop = size.height * (1f - tempoFillLevel(tempoCurve.end.value, tempoRange)),
+            bottom = size.height,
+        )
         drawPath(path = fill, color = fillColor)
     }
 }
