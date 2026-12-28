@@ -27,7 +27,7 @@ class OpenedFileBackHandler(
     }
 
     private fun onBack() {
-        if (openedClickTracks.isFromOtherApp) activity.moveTaskToBack(false)
+        if (openedClickTracks.isFromOtherApp && !activity.moveTaskToBack(false)) activity.finish()
         navigation.navigate { stack -> stack - ScreenConfiguration.OpenedFile }
     }
 }

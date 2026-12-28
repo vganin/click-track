@@ -9,6 +9,7 @@ import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.mutableScreenStackOf
 import com.vsevolodganin.clicktrack.testutil.screenStackOf
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.assertEquals
@@ -35,12 +36,26 @@ class OpenedFileBackHandlerTest {
 
     @Test
     fun `given file opened from another app when going back then the screen closes and that app is shown`() {
+        every { activity.moveTaskToBack(false) } returns true
         openedClickTracks.open(clickTracks, isFromOtherApp = true)
         register()
 
         componentContext.backDispatcher.back()
 
         verify(exactly = 1) { activity.moveTaskToBack(false) }
+        verify(exactly = 0) { activity.finish() }
+        assertEquals(listOf(ScreenConfiguration.ClickTrackList, edit), navigation.stack)
+    }
+
+    @Test
+    fun `given file opened inside the window of another app when going back then the activity finishes`() {
+        every { activity.moveTaskToBack(false) } returns false
+        openedClickTracks.open(clickTracks, isFromOtherApp = true)
+        register()
+
+        componentContext.backDispatcher.back()
+
+        verify(exactly = 1) { activity.finish() }
         assertEquals(listOf(ScreenConfiguration.ClickTrackList, edit), navigation.stack)
     }
 
@@ -52,6 +67,7 @@ class OpenedFileBackHandlerTest {
         componentContext.backDispatcher.back()
 
         verify(exactly = 0) { activity.moveTaskToBack(any()) }
+        verify(exactly = 0) { activity.finish() }
         assertEquals(listOf(ScreenConfiguration.ClickTrackList, edit), navigation.stack)
     }
 
