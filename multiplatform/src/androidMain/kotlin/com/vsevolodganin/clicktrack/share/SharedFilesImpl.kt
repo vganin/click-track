@@ -1,7 +1,6 @@
 package com.vsevolodganin.clicktrack.share
 
 import android.content.ClipData
-import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.LabeledIntent
@@ -136,7 +135,7 @@ class SharedFilesImpl(
         val labeledSaveIntent = LabeledIntent(saveIntent, activity.packageName, R.string.save_file, R.drawable.ic_save_file)
         return Intent.createChooser(intent, null)
             .putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(labeledSaveIntent))
-            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(activity, OpenFileActivity::class.java)))
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(activity.componentName))
     }
 
     private companion object {

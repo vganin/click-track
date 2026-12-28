@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import com.vsevolodganin.clicktrack.di.component.MainControllerScope
 import com.vsevolodganin.clicktrack.export.InAppExport
@@ -26,9 +27,10 @@ class IntentProcessor(
     fun process(intent: Intent) {
         when (intent.action) {
             Intent.ACTION_CREATE_DOCUMENT -> intent.file()?.let(sharedFiles::save)
+            Intent.ACTION_SEND -> openFile(intent)
             Intent.ACTION_VIEW -> {
                 when (intent.getStringExtra(Extras.DESTINATION)) {
-                    null -> intent.file()?.let { sharedFiles.open(it.toString()) }
+                    null -> openFile(intent)
                     Extras.DESTINATION_OPENED_FILE -> navigate(ScreenConfiguration.OpenedFile)
                     Extras.DESTINATION_CLICK_TRACK -> navigate(ScreenConfiguration.PlayClickTrack(intent.clickTrackId()))
                     Extras.DESTINATION_EXPORT -> {
@@ -43,9 +45,14 @@ class IntentProcessor(
         }
     }
 
+    private fun openFile(intent: Intent) {
+        intent.file()?.let { sharedFiles.open(it.toString()) }
+    }
+
     private fun Intent.file(): Uri? {
         val isReopenedFromRecents = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        return data?.takeIf { !isReopenedFromRecents && it.scheme == ContentResolver.SCHEME_CONTENT }
+        val uri = if (action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java) else data
+        return uri?.takeIf { !isReopenedFromRecents && it.scheme == ContentResolver.SCHEME_CONTENT }
     }
 
     private fun navigate(configuration: ScreenConfiguration) {

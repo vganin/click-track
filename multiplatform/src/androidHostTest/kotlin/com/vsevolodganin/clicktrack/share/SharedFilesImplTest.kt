@@ -78,7 +78,7 @@ class SharedFilesImplTest : PlatformTest() {
         assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
         assertEquals("text", activity.contentResolver.openInputStream(uri)!!.reader().readText())
         val excluded = IntentCompat.getParcelableArrayExtra(chooser, Intent.EXTRA_EXCLUDE_COMPONENTS, ComponentName::class.java)!!
-        assertEquals(OpenFileActivity::class.java.name, (excluded.single() as ComponentName).className)
+        assertEquals<Any>(activity.componentName, excluded.single())
         val added = IntentCompat.getParcelableArrayExtra(chooser, Intent.EXTRA_INITIAL_INTENTS, Intent::class.java)!!.single() as Intent
         assertEquals(MainActivity::class.java.name, added.component?.className)
         assertEquals(uri, added.data)

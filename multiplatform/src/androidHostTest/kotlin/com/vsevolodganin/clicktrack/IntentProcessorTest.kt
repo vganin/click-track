@@ -146,12 +146,15 @@ class IntentProcessorTest : PlatformTest() {
     }
 
     @Test
-    fun `given file from another app when processing then it is opened`() {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fileUri))
+    fun `given files opened and shared from other apps when processing then they are opened`() {
+        val intents = listOf(
+            Intent(Intent.ACTION_VIEW, Uri.parse(fileUri)),
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, Uri.parse(fileUri)),
+        )
 
-        processor.process(intent)
+        intents.forEach(processor::process)
 
-        verify(exactly = 1) { sharedFiles.open(fileUri) }
+        verify(exactly = 2) { sharedFiles.open(fileUri) }
     }
 
     @Test
@@ -170,6 +173,7 @@ class IntentProcessorTest : PlatformTest() {
             Intent(Intent.ACTION_VIEW, Uri.parse(fileUri)).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY),
             Intent(Intent.ACTION_VIEW, Uri.parse("file:///data/data/com.vsevolodganin.clicktrack/databases/db")),
             Intent(Intent.ACTION_VIEW),
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "text"),
         )
 
         intents.forEach(processor::process)
