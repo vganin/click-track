@@ -44,6 +44,7 @@ class NowPlayingContentProviderTest {
         ),
         loop = false,
     )
+    private val gradualClickTrack = clickTrack.copy(cues = clickTrack.cues.map { if (it.name == "Bridge") it.copy(endBpm = 120.bpm) else it })
 
     private suspend fun content(track: ClickTrack, position: Duration): NowPlayingContent {
         val progress = flowOf(PlayProgress(position, isPaused = true))
@@ -118,17 +119,23 @@ class NowPlayingContentProviderTest {
     }
 
     @Test
-    fun `given track content when making activity state then strip is flattened to thousandths`() = runTest {
+    fun `given track content when making activity state then it has the cue and its remaining time`() = runTest {
         val content = content(clickTrack, position = 4.seconds)
 
         val state = content.toActivityState()
 
         val track = assertNotNull(state.track)
         assertEquals("Verse", state.title)
-        assertEquals(6, track.strip.size)
-        assertEquals(0, track.strip.first())
-        assertEquals(1000, track.strip[4])
         assertEquals(6.0, track.cueRemainingSeconds)
+    }
+
+    @Test
+    fun `given gradual tempo change when making activity state then strip has the end and both heights of each cue`() = runTest {
+        val content = content(gradualClickTrack, position = 4.seconds)
+
+        val state = content.toActivityState()
+
+        assertEquals(listOf(333, 1000, 1000, 1000, 400, 1000), assertNotNull(state.track).strip)
     }
 
     @Test

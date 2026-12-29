@@ -62,4 +62,16 @@ class TempoArtworkTest : PlatformTest() {
         assertTrue(bars[0].left + bars[0].width < bars[1].left)
         assertNotEquals(bars[0].fillColor, bars[1].fillColor)
     }
+
+    @Test
+    fun `given gradual tempo change when laying out bars then the fill of its cue is sloped`() = runTest {
+        val gradual = clickTrack.copy(cues = listOf(clickTrack.cues[0], clickTrack.cues[1].copy(endBpm = 120.bpm)))
+        val strip = assertNotNull(gradual.cueArtwork(cueIndex = 0).strip)
+
+        val bars = TempoArtworkDesign.stripBars(strip, side = 100.0)
+
+        assertEquals(bars[0].fillStartTop, bars[0].fillEndTop)
+        assertTrue(bars[1].fillStartTop > bars[1].fillEndTop)
+        assertEquals(bars[0].fillEndTop, bars[1].fillEndTop, absoluteTolerance = 0.01)
+    }
 }

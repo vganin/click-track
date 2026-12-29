@@ -69,7 +69,15 @@ private fun drawStrip(strip: TempoArtwork.Strip, side: Double) {
         CGContextSaveGState(UIGraphicsGetCurrentContext())
         shape.addClip()
         color(bar.fillColor).setFill()
-        UIBezierPath.bezierPathWithRect(CGRectMake(bar.left, bar.top + bar.height - bar.fillHeight, bar.width, bar.fillHeight)).fill()
+        val right = bar.left + bar.width
+        val bottom = bar.top + bar.height
+        UIBezierPath().apply {
+            moveToPoint(CGPointMake(bar.left, bar.fillStartTop))
+            addLineToPoint(CGPointMake(right, bar.fillEndTop))
+            addLineToPoint(CGPointMake(right, bottom))
+            addLineToPoint(CGPointMake(bar.left, bottom))
+            closePath()
+        }.fill()
         CGContextRestoreGState(UIGraphicsGetCurrentContext())
     }
 }
