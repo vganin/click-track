@@ -75,6 +75,19 @@ class ClickTrackRepository(
         return database.sqlClickTrackQueries.transactionWithResult { clickTracks.map(::insert) }
     }
 
+    fun duplicate(id: ClickTrackId.Database, name: String): ClickTrackId.Database? {
+        return database.sqlClickTrackQueries.run {
+            transactionWithResult {
+                val original = getById(id.value).executeAsOneOrNull()?.toCommon() ?: return@transactionWithResult null
+                val ordering = getAll().executeAsList().sortedBy { it.ordinal }.map { ClickTrackId.Database(it.id) }
+                val copyId = insert(original.value.copy(name = name))
+                val copyIndex = ordering.indexOf(id) + 1
+                updateOrdering(ordering.take(copyIndex) + copyId + ordering.drop(copyIndex))
+                copyId
+            }
+        }
+    }
+
     fun update(id: ClickTrackId.Database, clickTrack: ClickTrack) {
         database.sqlClickTrackQueries.update(
             id = id.value,

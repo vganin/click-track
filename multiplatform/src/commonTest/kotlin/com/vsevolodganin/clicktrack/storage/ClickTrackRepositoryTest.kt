@@ -107,6 +107,25 @@ class ClickTrackRepositoryTest {
     }
 
     @Test
+    fun `given stored click tracks when duplicating the first one then its copy is put right after it`() = runTest {
+        val firstId = repository.insert(first)
+        val secondId = repository.insert(second)
+
+        val copyId = repository.duplicate(firstId, name = "Copy")!!
+
+        val expected = listOf(firstId to first, copyId to first.copy(name = "Copy"), secondId to second)
+        assertEquals(expected.map { (id, clickTrack) -> ClickTrackWithSpecificId(id, clickTrack) }, repository.getAll().first())
+    }
+
+    @Test
+    fun `given missing click track when duplicating it then nothing is stored`() = runTest {
+        val copyId = repository.duplicate(ClickTrackId.Database(42), name = "Copy")
+
+        assertNull(copyId)
+        assertEquals(emptyList(), repository.getAll().first())
+    }
+
+    @Test
     fun `given fresh install when migrating then premade click tracks are inserted`() = runTest {
         val fromVersion = UserPreferencesRepository.Const.NO_APP_VERSION_CODE
 

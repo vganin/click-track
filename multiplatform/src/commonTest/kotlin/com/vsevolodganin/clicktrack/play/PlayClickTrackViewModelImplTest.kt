@@ -51,6 +51,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         playerServiceAccess = player,
         inAppExport = inAppExport,
         sharing = ClickTrackSharing(repository, ClickTrackFileFormat(), sharedFiles, TestStringResolver()),
+        stringResolver = TestStringResolver(),
     )
 
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
@@ -286,6 +287,26 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
         navigation.stackFlow.awaitValue { it == listOf(ScreenConfiguration.ClickTrackList) }
         assertNull(repository.getById(id).first())
+    }
+
+    @Test
+    fun `given click track when duplicating it then its copy replaces it on screen and opens for editing`() = runTest {
+        val viewModel = readyViewModel()
+
+        viewModel.onDuplicateClick()
+
+        navigation.stackFlow.awaitValue { it.last() is ScreenConfiguration.EditClickTrack }
+        val (original, copy) = repository.getAll().first()
+        assertEquals(clickTrack, original.value)
+        assertEquals(clickTrack.copy(name = "Track general_copy_suffix"), copy.value)
+        assertEquals(
+            listOf(
+                ScreenConfiguration.ClickTrackList,
+                ScreenConfiguration.PlayClickTrack(copy.id),
+                ScreenConfiguration.EditClickTrack(copy.id),
+            ),
+            navigation.stack,
+        )
     }
 
     @Test

@@ -135,6 +135,7 @@
     <string name="exports_not_opened_text">Your exports are in %1$s.</string>
     <string name="general_cancel">Cancel</string>
     <string name="general_change_sign">Change sign</string>
+    <string name="general_copy_suffix">(copy)</string>
     <string name="general_done">Done</string>
     <string name="general_menu">Open menu</string>
     <string name="general_metronome_click_track_title">Metronome</string>
@@ -195,6 +196,8 @@
     <string name="play_click_track_count_in">Count-in</string>
     <string name="play_click_track_delete">Delete click track</string>
     <string name="play_click_track_delete_description">You can undo this right after</string>
+    <string name="play_click_track_duplicate">Duplicate click track</string>
+    <string name="play_click_track_duplicate_description">Opens the copy for editing</string>
     <string name="play_click_track_edit">Edit</string>
     <string name="play_click_track_end">End of track</string>
     <string name="play_click_track_export_to_audio_file">Export as audio file</string>
