@@ -5,6 +5,8 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueSection
+import com.vsevolodganin.clicktrack.model.following
+import com.vsevolodganin.clicktrack.model.repeatedSection
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -27,12 +29,21 @@ data class EditCueState(
     val cue: Cue,
 )
 
+fun EditClickTrackState.withCues(
+    newCues: List<EditCueState>,
+    movedIds: Set<String> = emptySet(),
+    before: EditClickTrackState = this,
+) = copy(
+    cues = newCues,
+    section = before.section?.following(before.cues.map { it.id }, newCues.map { it.id }, movedIds),
+)
+
 fun ClickTrack.toEditState() = EditClickTrackState(
     name = name,
     loop = loop,
     tempoOffset = tempoOffset,
     cues = cues.map { EditCueState(cue = it) },
-    section = section,
+    section = repeatedSection,
 )
 
 fun EditClickTrackState.toClickTrack() = ClickTrack(

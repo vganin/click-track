@@ -90,6 +90,11 @@
     <string name="drawer_version">version %1$s</string>
     <string name="edit_click_track_add_cue">Add cue</string>
     <string name="edit_click_track_all_tempos">All tempos</string>
+    <plurals name="edit_click_track_repeated_cues">
+        <item quantity="one">Cue %1$s</item>
+        <item quantity="other">Cues %1$s</item>
+    </plurals>
+    <string name="edit_click_track_repeated_cue">Repeats</string>
     <string name="edit_click_track_cue_name">Cue name (optional)</string>
     <string name="edit_click_track_decrease_all_tempos">Decrease all tempos</string>
     <string name="edit_click_track_decrease_end_tempo">Decrease end tempo</string>

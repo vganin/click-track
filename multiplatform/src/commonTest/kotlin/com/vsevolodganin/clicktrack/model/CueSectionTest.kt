@@ -85,4 +85,49 @@ class CueSectionTest {
 
         assertEquals(CueSection(2, 2), picked.section)
     }
+
+    @Test
+    fun `given section when cues around it change then it follows its cues`() {
+        val before = listOf("a", "b", "c", "d")
+        val changes = listOf(
+            listOf("x", "a", "b", "c", "d"),
+            listOf("b", "c", "d"),
+            listOf("a", "b", "x", "c", "d"),
+            listOf("a", "c", "d"),
+            listOf("a", "d"),
+        )
+
+        val sections = changes.map { CueSection(1, 2).following(before, it) }
+
+        assertEquals(listOf(CueSection(2, 3), CueSection(0, 1), CueSection(1, 3), CueSection(1, 1), null), sections)
+    }
+
+    @Test
+    fun `given section when moving one of its cues then it leaves only when it is no longer next to the others`() {
+        val before = listOf("a", "b", "c", "d")
+        val changes = listOf(listOf("a", "c", "b", "d"), listOf("a", "c", "d", "b"), listOf("b", "a", "c", "d"))
+
+        val sections = changes.map { CueSection(1, 2).following(before, it, movedIds = setOf("b")) }
+
+        assertEquals(listOf(CueSection(1, 2), CueSection(1, 1), CueSection(2, 2)), sections)
+    }
+
+    @Test
+    fun `given section when moving another cue then it joins only between the others`() {
+        val before = listOf("a", "b", "c", "d")
+        val changes = listOf(listOf("b", "a", "c", "d"), listOf("b", "c", "a", "d"))
+
+        val sections = changes.map { CueSection(1, 2).following(before, it, movedIds = setOf("a")) }
+
+        assertEquals(listOf(CueSection(0, 2), CueSection(0, 1)), sections)
+    }
+
+    @Test
+    fun `given section when moving all of its cues then it moves with them`() {
+        val before = listOf("a", "b", "c", "d")
+
+        val section = CueSection(0, 1).following(before, listOf("c", "d", "a", "b"), movedIds = setOf("a", "b"))
+
+        assertEquals(CueSection(2, 3), section)
+    }
 }

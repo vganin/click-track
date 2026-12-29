@@ -109,6 +109,13 @@
     <string name="drawer_version">версия %1$s</string>
     <string name="edit_click_track_add_cue">Добавить часть</string>
     <string name="edit_click_track_all_tempos">Все темпы</string>
+    <plurals name="edit_click_track_repeated_cues">
+        <item quantity="one">Часть %1$s</item>
+        <item quantity="few">Части %1$s</item>
+        <item quantity="many">Части %1$s</item>
+        <item quantity="other">Части %1$s</item>
+    </plurals>
+    <string name="edit_click_track_repeated_cue">Повторяется</string>
     <string name="edit_click_track_cue_name">Название части (необязательно)</string>
     <string name="edit_click_track_decrease_all_tempos">Уменьшить все темпы</string>
     <string name="edit_click_track_decrease_end_tempo">Уменьшить конечный темп</string>
