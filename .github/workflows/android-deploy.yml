@@ -87,23 +87,23 @@ jobs:
       HUAWEI_CLIENT_ID: ${{ secrets.HUAWEI_CLIENT_ID }}
       HUAWEI_CLIENT_SECRET: ${{ secrets.HUAWEI_CLIENT_SECRET }}
     steps:
-      - name: Report missing AppGallery credentials
-        if: env.HUAWEI_CLIENT_ID == '' || env.HUAWEI_CLIENT_SECRET == ''
-        run: echo "::warning::Skipped AppGallery, because the HUAWEI_CLIENT_ID and HUAWEI_CLIENT_SECRET secrets are not both set"
+      - name: Check that the AppGallery credentials are set
+        run: |
+          if [ -z "$HUAWEI_CLIENT_ID" ] || [ -z "$HUAWEI_CLIENT_SECRET" ]; then
+            echo "::error::The HUAWEI_CLIENT_ID and HUAWEI_CLIENT_SECRET secrets are not both set, so the APK could not be uploaded to AppGallery"
+            exit 1
+          fi
       - name: Checkout
-        if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.google-play.outputs.release_commit }}
       - name: Setup JDK 21
-        if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
         uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
           cache: 'gradle'
       - name: Upload the Google Play APK to the AppGallery draft
-        if: env.HUAWEI_CLIENT_ID != '' && env.HUAWEI_CLIENT_SECRET != ''
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GPC_SERVICE_ACCOUNT_JSON }}
         run: ./gradlew :uploadAppGalleryDraft
