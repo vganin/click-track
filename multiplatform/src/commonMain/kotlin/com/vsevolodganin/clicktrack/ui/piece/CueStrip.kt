@@ -126,9 +126,7 @@ internal fun tempoFillPath(left: Float, right: Float, startTop: Float, endTop: F
     close()
 }
 
-data class CueStripSegment(val start: Float, val end: Float, val fillLevel: Float, val endFillLevel: Float = fillLevel) {
-    val averageFillLevel: Float get() = (fillLevel + endFillLevel) / 2
-}
+data class CueStripSegment(val start: Float, val end: Float, val fillLevel: Float, val endFillLevel: Float = fillLevel)
 
 internal fun ClickTrack.cueStripSegments(): List<CueStripSegment> {
     val total = durationInTime

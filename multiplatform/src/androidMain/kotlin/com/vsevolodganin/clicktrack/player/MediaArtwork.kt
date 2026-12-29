@@ -13,7 +13,6 @@ import android.os.Build
 import androidx.annotation.OptIn
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.withClip
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
@@ -144,7 +143,9 @@ private fun Canvas.drawStrip(strip: TempoArtwork.Strip, side: Double) {
         paint.color = TempoArtworkDesign.EMPTY_COLOR
         drawPath(shape, paint)
         paint.color = bar.fillColor
-        withClip(left, bottom - bar.fillHeight.toFloat(), right, bottom) { drawPath(shape, paint) }
+        val fill = tempoFillPath(left, right, bar.fillStartTop.toFloat(), bar.fillEndTop.toFloat(), bottom).asAndroidPath()
+        fill.op(shape, Path.Op.INTERSECT)
+        drawPath(fill, paint)
     }
 }
 

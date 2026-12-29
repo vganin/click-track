@@ -216,9 +216,10 @@ private struct CueStripView: View {
             let count = track.strip.count / 3
             let gap = min(2, size.width / CGFloat(max(count, 1)) / 4)
             for index in 0..<count {
-                let start = CGFloat(track.strip[index * 3]) / 1000
-                let end = CGFloat(track.strip[index * 3 + 1]) / 1000
-                let fill = CGFloat(track.strip[index * 3 + 2]) / 1000
+                let start = index == 0 ? 0 : CGFloat(track.strip[index * 3 - 3]) / 1000
+                let end = CGFloat(track.strip[index * 3]) / 1000
+                let startFill = CGFloat(track.strip[index * 3 + 1]) / 1000
+                let endFill = CGFloat(track.strip[index * 3 + 2]) / 1000
                 let width = (end - start) * size.width - (index == count - 1 ? 0 : gap)
                 guard width > 0 else { continue }
 
@@ -227,7 +228,13 @@ private struct CueStripView: View {
                 segment.clip(to: Path(roundedRect: frame, cornerRadius: min(4, width / 3)))
                 segment.fill(Path(frame), with: .color(.playbackText.opacity(0.12)))
                 segment.fill(
-                    Path(CGRect(x: frame.minX, y: size.height * (1 - fill), width: width, height: size.height * fill)),
+                    Path { path in
+                        path.move(to: CGPoint(x: frame.minX, y: size.height * (1 - startFill)))
+                        path.addLine(to: CGPoint(x: frame.maxX, y: size.height * (1 - endFill)))
+                        path.addLine(to: CGPoint(x: frame.maxX, y: size.height))
+                        path.addLine(to: CGPoint(x: frame.minX, y: size.height))
+                        path.closeSubpath()
+                    },
                     with: .color(.playbackCurrentCue.opacity(index == track.cueIndex ? 1 : 0.38))
                 )
             }
