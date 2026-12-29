@@ -1,5 +1,6 @@
 package com.vsevolodganin.clicktrack.player
 
+import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
@@ -8,7 +9,9 @@ import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class PlaybackPathTest {
@@ -83,5 +86,28 @@ class PlaybackPathTest {
         val events = clickTrack(1).toPlayerEvents()
 
         assertEquals(10, events.count())
+    }
+
+    @Test
+    fun `given vamp with gradual tempo when it repeats then every repetition starts at its first tempo`() {
+        val steady = clickTrack(1)
+        val track = steady.copy(cues = steady.cues.map { if (it.isVamp) it.copy(endBpm = 120.bpm) else it })
+
+        val path = track.playbackPath(startingAt = Duration.ZERO, section = null)
+
+        val beats = path.beats(count = 5).drop(1)
+        assertTrue(beats[0] > beats[1])
+        assertEquals(beats.take(2), beats.drop(2))
+        val repetition = path.segments.elementAt(1).range
+        assertTrue((beats[0] + beats[1] - (repetition.endExclusive - repetition.start)).absoluteValue < 1.milliseconds)
+    }
+
+    @Test
+    fun `given count in when playing from inside it then the rest of it precedes the track`() {
+        val countIn = List(4) { PlayerEvent(2.seconds, ClickSoundType.STRONG) }
+
+        val path = clickTrack(1).playbackPath(startingAt = (-4).seconds, section = null, countIn = countIn)
+
+        assertEquals(listOf(2.seconds, 2.seconds, 1.seconds), path.beats(count = 3))
     }
 }

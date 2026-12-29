@@ -21,12 +21,15 @@ import com.vsevolodganin.clicktrack.list.ClickTrackListViewModel
 import com.vsevolodganin.clicktrack.list.DockState
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.share.ClickTrackImporter
+import com.vsevolodganin.clicktrack.testutil.FakeBeatEffects
 import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -78,10 +81,16 @@ class DrawerMessagesTest {
         }
         val rootViewModel = object : RootViewModel {
             override val drawer = drawerViewModel
+            override val beatEffects = FakeBeatEffects()
+            override val isScreenKeptOn = MutableStateFlow(false)
             override val screens: ScreenStackState = MutableValue(
                 ChildStack(Child.Created(ScreenConfiguration.ClickTrackList, ScreenViewModel.ClickTrackList(listViewModel))),
             )
         }
-        composeRule.setContent { RootView(rootViewModel, FakeInAppExport()) }
+        val importer = mockk<ClickTrackImporter> {
+            every { messages } returns emptyFlow()
+            every { error } returns MutableStateFlow(null)
+        }
+        composeRule.setContent { RootView(rootViewModel, FakeInAppExport(), importer) }
     }
 }

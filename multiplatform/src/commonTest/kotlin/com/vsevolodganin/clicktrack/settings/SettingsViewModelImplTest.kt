@@ -1,6 +1,7 @@
 package com.vsevolodganin.clicktrack.settings
 
 import com.vsevolodganin.clicktrack.ScreenConfiguration
+import com.vsevolodganin.clicktrack.feedback.BeatEffectsSettings
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
 import com.vsevolodganin.clicktrack.player.PlaybackControls
@@ -65,6 +66,10 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
                 ignoreAudioFocus = false,
                 isIgnoreAudioFocusAvailable = defaultPlaybackControls.canPlayWithOtherAudio,
                 language = AppLanguage.SYSTEM,
+                screenOnMode = ScreenOnMode.WHEN_PLAYING,
+                beatEffects = BeatEffectsSettings(flash = false, vibrate = false),
+                areBeatEffectsAvailable = true,
+                countInBars = 0,
                 playbackControls = defaultPlaybackControls,
                 showCrashSimulationButtons = buildConfig.isDebug,
             ),
@@ -113,6 +118,16 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given settings when count in is changed then it is stored and shown`() = runTest {
+        val bars = 2
+
+        viewModel.onCountInBarsChange(bars)
+
+        viewModel.state.awaitValue { it.countInBars == 2 }
+        assertEquals(2, preferences.countInBars.value)
+    }
+
+    @Test
     fun `given settings when playback controls are changed then they are stored and shown`() = runTest {
         val controls = availablePlaybackControls.first { it != defaultPlaybackControls }
 
@@ -120,6 +135,61 @@ class SettingsViewModelImplTest : MainDispatcherTest() {
 
         viewModel.state.awaitValue { it.playbackControls == controls }
         assertEquals(controls, preferences.playbackControls.value)
+    }
+
+    @Test
+    fun `given settings when flash on beat is turned on then it is stored and shown`() = runTest {
+        val flash = true
+
+        viewModel.onFlashOnBeatChange(flash)
+
+        viewModel.state.awaitValue { it.beatEffects == BeatEffectsSettings(flash = true, vibrate = false) }
+        assertEquals(true, preferences.flashOnBeat.value)
+    }
+
+    @Test
+    fun `given settings when vibration on beat is turned on then it is stored and shown`() = runTest {
+        val vibrate = true
+
+        viewModel.onVibrateOnBeatChange(vibrate)
+
+        viewModel.state.awaitValue { it.beatEffects == BeatEffectsSettings(flash = false, vibrate = true) }
+        assertEquals(true, preferences.vibrateOnBeat.value)
+    }
+
+    @Test
+    fun `given settings when screen on mode is changed then it is stored and shown`() = runTest {
+        val mode = ScreenOnMode.WHEN_APP_IS_OPEN
+
+        viewModel.onScreenOnModeChange(mode)
+
+        viewModel.state.awaitValue { it.screenOnMode == mode && it.areBeatEffectsAvailable }
+        assertEquals(mode, preferences.screenOnMode.value)
+    }
+
+    @Test
+    fun `given beat effects on when keeping the screen on is turned off then they show as off but stay saved`() = runTest {
+        preferences.flashOnBeat.value = true
+        preferences.vibrateOnBeat.value = true
+
+        viewModel.onScreenOnModeChange(ScreenOnMode.OFF)
+
+        viewModel.state.awaitValue {
+            !it.areBeatEffectsAvailable && it.beatEffects == BeatEffectsSettings(flash = false, vibrate = false)
+        }
+        assertEquals(true, preferences.flashOnBeat.value)
+        assertEquals(true, preferences.vibrateOnBeat.value)
+    }
+
+    @Test
+    fun `given screen is not kept on when beat effects are turned on then nothing is stored`() {
+        preferences.screenOnMode.value = ScreenOnMode.OFF
+
+        viewModel.onFlashOnBeatChange(true)
+        viewModel.onVibrateOnBeatChange(true)
+
+        assertEquals(false, preferences.flashOnBeat.value)
+        assertEquals(false, preferences.vibrateOnBeat.value)
     }
 
     @Test

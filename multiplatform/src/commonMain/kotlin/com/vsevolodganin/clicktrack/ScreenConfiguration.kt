@@ -15,6 +15,9 @@ sealed interface ScreenConfiguration {
     data class EditClickTrack(val id: ClickTrackId.Database?) : ScreenConfiguration
 
     @Serializable
+    object OpenedFile : ScreenConfiguration
+
+    @Serializable
     object Metronome : ScreenConfiguration
 
     @Serializable

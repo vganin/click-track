@@ -4,6 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.pop
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ApplicationBuildConfig
+import com.vsevolodganin.clicktrack.feedback.beatEffects
+import com.vsevolodganin.clicktrack.feedback.beatEffectsFlow
 import com.vsevolodganin.clicktrack.language.AppLanguage
 import com.vsevolodganin.clicktrack.language.LanguageStore
 import com.vsevolodganin.clicktrack.player.PlaybackControls
@@ -49,12 +51,17 @@ class SettingsViewModelImpl(
         userPreferences.playsWithOtherAudioFlow,
         languageStore.appLanguage,
         userPreferences.playbackControls.flow,
-    ) { theme, ignoreAudioFocus, language, playbackControls ->
+        combine(userPreferences.screenOnMode.flow, userPreferences.beatEffectsFlow, userPreferences.countInBars.flow, ::Triple),
+    ) { theme, ignoreAudioFocus, language, playbackControls, (screenOnMode, beatEffects, countInBars) ->
         SettingsState(
             theme = theme,
             ignoreAudioFocus = ignoreAudioFocus,
             isIgnoreAudioFocusAvailable = playbackControls.orAvailable().canPlayWithOtherAudio,
             language = language,
+            screenOnMode = screenOnMode,
+            beatEffects = beatEffects,
+            areBeatEffectsAvailable = screenOnMode.allowsBeatEffects,
+            countInBars = countInBars,
             playbackControls = playbackControls.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         )
@@ -66,6 +73,10 @@ class SettingsViewModelImpl(
             ignoreAudioFocus = userPreferences.playsWithOtherAudio,
             isIgnoreAudioFocusAvailable = userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio,
             language = languageStore.appLanguage.value,
+            screenOnMode = userPreferences.screenOnMode.value,
+            beatEffects = userPreferences.beatEffects,
+            areBeatEffectsAvailable = userPreferences.screenOnMode.value.allowsBeatEffects,
+            countInBars = userPreferences.countInBars.value,
             playbackControls = userPreferences.playbackControls.value.orAvailable(),
             showCrashSimulationButtons = applicationBuildConfig.isDebug,
         ),
@@ -85,6 +96,22 @@ class SettingsViewModelImpl(
         if (userPreferences.playbackControls.value.orAvailable().canPlayWithOtherAudio) {
             userPreferences.ignoreAudioFocus.value = ignoreAudioFocus
         }
+    }
+
+    override fun onScreenOnModeChange(screenOnMode: ScreenOnMode) {
+        userPreferences.screenOnMode.value = screenOnMode
+    }
+
+    override fun onFlashOnBeatChange(flashOnBeat: Boolean) {
+        if (userPreferences.screenOnMode.value.allowsBeatEffects) userPreferences.flashOnBeat.value = flashOnBeat
+    }
+
+    override fun onVibrateOnBeatChange(vibrateOnBeat: Boolean) {
+        if (userPreferences.screenOnMode.value.allowsBeatEffects) userPreferences.vibrateOnBeat.value = vibrateOnBeat
+    }
+
+    override fun onCountInBarsChange(bars: Int) {
+        userPreferences.countInBars.value = bars
     }
 
     override fun onPlaybackControlsChange(playbackControls: PlaybackControls) {

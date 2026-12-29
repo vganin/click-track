@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 sealed interface AppLink {
     data class Playable(val id: PlayableId) : AppLink
 
+    data class File(val url: String) : AppLink
+
     data class Export(val id: ClickTrackId.Database, val fileName: String? = null) : AppLink
 }
 
@@ -32,9 +34,11 @@ class AppLinks {
     }
 }
 
-fun AppLink.toUrl(): String = SCHEME + when (this) {
-    is AppLink.Export -> listOfNotNull(EXPORT, id.value, fileName).joinToString("/")
-    is AppLink.Playable -> when (val id = id) {
+fun AppLink.toUrl(): String = when (this) {
+    is AppLink.File -> url
+    is AppLink.Export -> SCHEME + listOfNotNull(EXPORT, id.value, fileName).joinToString("/")
+    is AppLink.Playable -> SCHEME + when (val id = id) {
+        is ClickTrackId.Opened -> "$OPENED_FILE/${id.value}"
         is ClickTrackId.Database -> "$CLICK_TRACK/${id.value}"
         is ClickTrackId.Builtin -> METRONOME
         TwoLayerPolyrhythmId -> POLYRHYTHMS
@@ -42,12 +46,15 @@ fun AppLink.toUrl(): String = SCHEME + when (this) {
 }
 
 fun parseAppLink(url: String): AppLink? {
+    if (url.startsWith(FILE_SCHEME)) return AppLink.File(url)
     if (!url.startsWith(SCHEME)) return null
     val parts = url.removePrefix(SCHEME).split('/', limit = 3)
-    val id = parts.getOrNull(1)?.toLongOrNull()?.let(ClickTrackId::Database)
+    val number = parts.getOrNull(1)?.toLongOrNull()
+    val id = number?.let(ClickTrackId::Database)
     return when (parts.first()) {
         CLICK_TRACK -> id?.let(AppLink::Playable)
         EXPORT -> id?.let { AppLink.Export(it, fileName = parts.getOrNull(2)) }
+        OPENED_FILE -> number?.let { AppLink.Playable(ClickTrackId.Opened(it)) }
         METRONOME -> AppLink.Playable(ClickTrackId.Builtin.Metronome)
         POLYRHYTHMS -> AppLink.Playable(TwoLayerPolyrhythmId)
         else -> null
@@ -55,6 +62,8 @@ fun parseAppLink(url: String): AppLink? {
 }
 
 private const val SCHEME = "clicktrack://"
+private const val FILE_SCHEME = "file://"
+private const val OPENED_FILE = "opened-file"
 private const val CLICK_TRACK = "click-track"
 private const val EXPORT = "export"
 private const val METRONOME = "metronome"

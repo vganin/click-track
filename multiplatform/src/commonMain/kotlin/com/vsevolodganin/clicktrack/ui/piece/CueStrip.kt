@@ -15,14 +15,18 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.tempoRange
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import kotlin.math.min
@@ -64,34 +68,20 @@ fun CueStrip(
             val width = (segment.end - segment.start) * size.width - if (index == segments.lastIndex) 0f else gap
             if (width <= 0f) return@forEachIndexed
 
-            val fillTop = size.height * (1f - segment.fillLevel)
-            val fillSize = Size(width, size.height - fillTop)
             val radius = CornerRadius(min(SEGMENT_CORNER_RADIUS.toPx(), width / 3))
             val shape = Path().apply { addRoundRect(RoundRect(left, 0f, left + width, size.height, radius)) }
 
             clipPath(shape) {
                 val alpha = if (section == null || index in section.indices) 1f else OUTSIDE_SECTION_ALPHA
+                val fillColor = if (index == selectedCueIndex) activeFillColor else idleFillColor
                 drawRect(color = trackColor, topLeft = Offset(left, 0f), size = Size(width, size.height), alpha = alpha)
-                drawRect(
-                    color = if (index == selectedCueIndex) activeFillColor else idleFillColor,
-                    alpha = alpha,
-                    topLeft = Offset(left, fillTop),
-                    size = fillSize,
-                )
+                drawFill(segment, left, width, width, fillColor, alpha)
                 if (filledFraction != null) {
-                    drawRect(
-                        color = activeFillColor,
-                        topLeft = Offset(left, fillTop),
-                        size = fillSize.copy(width = (filledFraction * size.width - left).coerceIn(0f, width)),
-                    )
+                    drawFill(segment, left, width, (filledFraction * size.width - left).coerceIn(0f, width), activeFillColor)
                 }
                 if (current?.index == index && current.duration > Duration.ZERO) {
                     val playedFraction = (current.elapsed / current.duration).toFloat()
-                    drawRect(
-                        color = activeFillColor,
-                        topLeft = Offset(left, fillTop),
-                        size = fillSize.copy(width = width * playedFraction),
-                    )
+                    drawFill(segment, left, width, width * playedFraction, activeFillColor)
                 }
             }
         }
@@ -110,31 +100,59 @@ fun CueStrip(
     }
 }
 
-data class CueStripSegment(val start: Float, val end: Float, val fillLevel: Float)
+private fun DrawScope.drawFill(
+    segment: CueStripSegment,
+    left: Float,
+    width: Float,
+    filledWidth: Float,
+    color: Color,
+    alpha: Float = 1f,
+) {
+    val fill = tempoFillPath(
+        left = left,
+        right = left + width,
+        startTop = size.height * (1f - segment.fillLevel),
+        endTop = size.height * (1f - segment.endFillLevel),
+        bottom = size.height,
+    )
+    clipRect(right = left + filledWidth) { drawPath(path = fill, color = color, alpha = alpha) }
+}
+
+internal fun tempoFillPath(left: Float, right: Float, startTop: Float, endTop: Float, bottom: Float) = Path().apply {
+    moveTo(left, startTop)
+    lineTo(right, endTop)
+    lineTo(right, bottom)
+    lineTo(left, bottom)
+    close()
+}
+
+data class CueStripSegment(val start: Float, val end: Float, val fillLevel: Float, val endFillLevel: Float = fillLevel) {
+    val averageFillLevel: Float get() = (fillLevel + endFillLevel) / 2
+}
 
 internal fun ClickTrack.cueStripSegments(): List<CueStripSegment> {
     val total = durationInTime
     if (total <= Duration.ZERO) return emptyList()
 
-    val tempos = cues.map { (it.bpm + tempoOffset).value }
-    val slowest = tempos.min()
-    val fastest = tempos.max()
+    val tempoRange = tempoRange()
 
     var elapsed = Duration.ZERO
-    return cues.mapIndexed { index, cue ->
+    return cues.map { cue ->
         val start = elapsed
-        elapsed += cue.durationAsTimeWithBpmOffset(tempoOffset)
+        val tempoCurve = cue.tempoCurve(tempoOffset)
+        elapsed += tempoCurve.duration
         CueStripSegment(
             start = (start / total).toFloat(),
             end = (elapsed / total).toFloat(),
-            fillLevel = tempoFillLevel(tempo = tempos[index], slowest = slowest, fastest = fastest),
+            fillLevel = tempoFillLevel(tempoCurve.start.value, tempoRange),
+            endFillLevel = tempoFillLevel(tempoCurve.end.value, tempoRange),
         )
     }
 }
 
-internal fun tempoFillLevel(tempo: Int, slowest: Int, fastest: Int): Float {
-    val middle = (slowest + fastest) / 2f
-    val span = (fastest - slowest).coerceAtLeast(MIN_TEMPO_SPAN)
+internal fun tempoFillLevel(tempo: Int, tempoRange: IntRange): Float {
+    val middle = (tempoRange.first + tempoRange.last) / 2f
+    val span = (tempoRange.last - tempoRange.first).coerceAtLeast(MIN_TEMPO_SPAN)
     return MIDDLE_FILL_LEVEL + FILL_LEVEL_SPAN * (tempo - middle) / span
 }
 

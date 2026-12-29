@@ -7,10 +7,12 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.util.DisplayMetrics
 import androidx.annotation.ColorInt
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.ui.piece.cueStripSegments
+import com.vsevolodganin.clicktrack.ui.piece.tempoFillPath
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -40,7 +42,13 @@ fun cueStripBitmap(
 
         val radius = min(STRIP_CORNER_RADIUS_DP * metrics.density, (right - left) / 3)
         val shape = Path().apply { addRoundRect(RectF(left, 0f, right, height), radius, radius, Path.Direction.CW) }
-        val fill = Path().apply { addRect(left, height * (1f - segment.fillLevel), right, height, Path.Direction.CW) }
+        val fill = tempoFillPath(
+            left = left,
+            right = right,
+            startTop = height * (1f - segment.fillLevel),
+            endTop = height * (1f - segment.endFillLevel),
+            bottom = height,
+        ).asAndroidPath()
         fill.op(shape, Path.Op.INTERSECT)
 
         paint.color = trackColor

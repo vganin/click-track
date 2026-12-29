@@ -2,6 +2,7 @@ package com.vsevolodganin.clicktrack.model
 
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 import kotlin.time.ExperimentalTime
 import kotlin.time.TimeMark
@@ -27,6 +28,12 @@ data class PlayProgress(
                 .coerceAtLeast(notBefore ?: -Duration.INFINITE)
         }
 
+    fun timeUntil(target: Duration): Duration? {
+        if (isPaused || (notBefore != null && target < notBefore - POSITION_TOLERANCE)) return null
+        if (notAfter != null && target > notAfter) return Duration.INFINITE
+        return (target - position) / speed - emissionTime.elapsedNow()
+    }
+
     fun since(start: Duration): PlayProgress = copy(
         position = position - start,
         notBefore = notBefore?.minus(start),
@@ -41,6 +48,8 @@ data class PlayProgress(
             speed = speed * factor,
         )
 }
+
+private val POSITION_TOLERANCE = 1.milliseconds
 
 @Serializable
 data class PlayableProgressTimeMark(private val startedAtMillis: Long) : TimeMark {

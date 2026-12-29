@@ -7,15 +7,27 @@ import com.vsevolodganin.clicktrack.model.rangeOf
 import com.vsevolodganin.clicktrack.primitiveaudio.PlaybackSegment
 import kotlin.time.Duration
 
+val List<PlayerEvent>.duration: Duration get() = fold(Duration.ZERO) { total, event -> total + event.duration }
+
 class PlaybackPath(val segments: Sequence<PlaybackSegment>, val events: Sequence<PlayerEvent>)
 
-fun ClickTrack.playbackPath(startingAt: Duration, section: CueSection?, releasedCueIndex: Int? = null): PlaybackPath {
+fun ClickTrack.playbackPath(
+    startingAt: Duration,
+    section: CueSection?,
+    releasedCueIndex: Int? = null,
+    countIn: List<PlayerEvent> = emptyList(),
+): PlaybackPath {
     val played = section ?: CueSection(0, cues.lastIndex)
     val isLooped = loop || section != null
     val parts = parts(played, isLooped, cueAt(startingAt)?.index ?: 0, releasedCueIndex)
+    val events = parts.flatMap { part -> part.events() }
     return PlaybackPath(
         segments = parts.map(Part::segment),
-        events = parts.flatMap { part -> part.events() }.startingAt(startingAt - rangeOf(played).start),
+        events = if (startingAt.isNegative()) {
+            (countIn.asSequence() + events).startingAt(countIn.duration + startingAt)
+        } else {
+            events.startingAt(startingAt - rangeOf(played).start)
+        },
     )
 }
 

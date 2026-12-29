@@ -56,14 +56,14 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
     }
 
     fun positionAtSwap(): Duration? {
-        val position = stream?.position ?: return null
+        val stream = stream ?: return null
         positionReadFrame = sink.headFrame + swapDelayFrames
         val jump = jumps.firstOrNull { it.frame > positionReadFrame }
         if (jump != null) {
             return jump.from.range.endExclusive - convertFramesNumberToDuration(jump.frame - positionReadFrame, SAMPLE_RATE)
         }
         val framesAhead = (endFrame ?: (framesWritten + unwrittenSamples.size)) - positionReadFrame
-        return position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
+        return stream.position - convertFramesNumberToDuration(framesAhead.coerceAtLeast(0), SAMPLE_RATE)
     }
 
     fun clickAtSwap(delayFrames: Int): SharedClick? {
@@ -80,8 +80,9 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
         return delayFrames > 0
     }
 
-    fun letClickFinish(delayFrames: Int, sharedClick: SharedClick?): Boolean {
-        val frame = maxOf(sink.headFrame + delayFrames, sharedClick?.let { it.frame + 1 } ?: 0)
+    fun letClickFinish(delayFrames: Int, isContinued: Boolean, sharedClick: SharedClick?): Boolean {
+        val swapFrame = maxOf(sink.headFrame + delayFrames, if (isContinued) positionReadFrame else 0)
+        val frame = maxOf(swapFrame, sharedClick?.let { it.frame + 1 } ?: 0)
         while (clicks.isNotEmpty() && framesUntil(clicks.first().last) < 0) clicks.removeFirst()
         val index = clicks.indexOfLast { it.first < frame }
         val click = clicks.getOrNull(index) ?: return false

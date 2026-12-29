@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.player
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.CornerPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -10,12 +11,14 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.OptIn
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.vsevolodganin.clicktrack.ui.piece.tempoFillPath
 import java.io.ByteArrayOutputStream
 import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
@@ -73,10 +76,12 @@ private fun TempoArtwork.Strip.toBackdrop(side: Int): Bitmap {
         val right = left + width - if (index == segments.lastIndex) 0f else min(gap, width / 4)
         if (right <= left || segment.fillLevel <= 0) return@forEachIndexed
 
-        val top = side * (BACKDROP_BOTTOM - segment.fillLevel * BACKDROP_HEIGHT)
+        fun top(fillLevel: Float) = side * (BACKDROP_BOTTOM - fillLevel * BACKDROP_HEIGHT)
         val corner = min(radius, (right - left) / 3)
         paint.color = if (index == cueIndex) BACKDROP_CURRENT_COLOR else BACKDROP_OTHER_COLOR
-        canvas.drawRoundRect(left, top, right, side + corner, corner, corner, paint)
+        paint.pathEffect = CornerPathEffect(corner)
+        val shape = tempoFillPath(left, right, top(segment.fillLevel), top(segment.endFillLevel), bottom = side + corner)
+        canvas.drawPath(shape.asAndroidPath(), paint)
     }
     return bitmap
 }

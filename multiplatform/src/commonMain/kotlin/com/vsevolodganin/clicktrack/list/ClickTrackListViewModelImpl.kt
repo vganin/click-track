@@ -13,6 +13,8 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.fittedTo
 import com.vsevolodganin.clicktrack.model.interval
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
+import com.vsevolodganin.clicktrack.share.ClickTrackSharing
+import com.vsevolodganin.clicktrack.share.SharedFiles
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.storage.UserPreferencesRepository
 import com.vsevolodganin.clicktrack.utils.collection.immutable.move
@@ -42,6 +44,8 @@ class ClickTrackListViewModelImpl(
     private val clickTrackRemover: ClickTrackRemover,
     private val playerServiceAccess: PlayerServiceAccess,
     private val userPreferences: UserPreferencesRepository,
+    private val sharing: ClickTrackSharing,
+    private val sharedFiles: SharedFiles,
 ) : ClickTrackListViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -120,6 +124,8 @@ class ClickTrackListViewModelImpl(
 
     override fun onTrainingClick() = navigation.pushIfUnique(ScreenConfiguration.Training)
 
+    override fun onAddFromFileClick() = sharedFiles.choose()
+
     override fun onItemClick(id: ClickTrackId.Database) = navigation.pushIfUnique(ScreenConfiguration.PlayClickTrack(id = id))
 
     override fun onItemTogglePlay(id: ClickTrackId.Database) {
@@ -138,6 +144,14 @@ class ClickTrackListViewModelImpl(
     override fun onSelectionToggleAll() = selection.toggleAll(_state.value.items.map { it.id })
 
     override fun onSelectionClose() = selection.clear()
+
+    override fun onSelectionShare() {
+        val ids = selection.selected.value
+        selection.clear()
+        scope.launch {
+            sharing.share(ids)
+        }
+    }
 
     override fun onSelectionRemove() {
         remove(selection.selected.value)

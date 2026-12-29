@@ -65,6 +65,15 @@ class PlaybackStreamTest {
     }
 
     @Test
+    fun `given count in when rendering through it then position is negative until the first iteration`() {
+        val stream = stream((beats + beats).loop(true), startingAt = (-2).seconds)
+
+        stream.render(15)
+
+        assertEquals((-500).milliseconds, stream.position)
+    }
+
+    @Test
     fun `given events when rendering then frames of every click are listed`() {
         val stream = stream(beats)
 

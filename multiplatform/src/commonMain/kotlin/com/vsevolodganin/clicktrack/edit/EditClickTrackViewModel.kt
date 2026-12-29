@@ -60,6 +60,10 @@ interface EditClickTrackViewModel {
 
     fun onCueBpmChange(id: String, bpm: BeatsPerMinute)
 
+    fun onCueEndBpmChange(id: String, endBpm: BeatsPerMinute)
+
+    fun onCueGradualTempoToggle(id: String)
+
     fun onCueTimeSignatureChange(id: String, timeSignature: TimeSignature)
 
     fun onCueDurationChange(id: String, duration: CueDuration)

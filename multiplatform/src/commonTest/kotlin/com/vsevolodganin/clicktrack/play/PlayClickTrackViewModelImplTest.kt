@@ -10,13 +10,17 @@ import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.share.ClickTrackFileFormat
+import com.vsevolodganin.clicktrack.share.ClickTrackSharing
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.testutil.FakeInAppExport
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess.Call
+import com.vsevolodganin.clicktrack.testutil.FakeSharedFiles
 import com.vsevolodganin.clicktrack.testutil.MainDispatcherTest
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
+import com.vsevolodganin.clicktrack.testutil.TestStringResolver
 import com.vsevolodganin.clicktrack.testutil.awaitValue
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
@@ -37,6 +41,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     private val navigation = RecordingScreenNavigation(listOf(ScreenConfiguration.ClickTrackList, ScreenConfiguration.PlayClickTrack(id)))
     private val player = FakePlayerServiceAccess()
     private val inAppExport = FakeInAppExport()
+    private val sharedFiles = FakeSharedFiles()
 
     private fun viewModel(context: TestComponentContext = componentContext) = PlayClickTrackViewModelImpl(
         componentContext = context.context,
@@ -46,6 +51,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         clickTrackRemover = ClickTrackRemover(repository),
         playerServiceAccess = player,
         inAppExport = inAppExport,
+        sharing = ClickTrackSharing(repository, ClickTrackFileFormat(), sharedFiles, TestStringResolver()),
     )
 
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
@@ -158,8 +164,7 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
         playing(position = 15.seconds, seekCount = 1)
 
-        viewModel.state.awaitValue { (it?.playProgress?.realPosition ?: Duration.ZERO) >= 15.seconds }
-        assertEquals(20.seconds, viewModel.state.value?.pendingSeek)
+        viewModel.state.awaitValue { (it?.playProgress?.realPosition ?: Duration.ZERO) >= 15.seconds && it?.pendingSeek == 20.seconds }
     }
 
     @Test
@@ -433,5 +438,16 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         val viewModel = pausedViewModel()
 
         assertNull(viewModel.state.value?.heldCueIndex)
+    }
+
+    @Test
+    fun `given click track when sharing it then its file is shared`() = runTest {
+        val viewModel = readyViewModel()
+
+        viewModel.onShareClick()
+
+        val file = sharedFiles.shared.awaitValue { it != null }!!
+        assertEquals("Track.clicktrack.json", file.name)
+        assertEquals(ClickTrackFileFormat().encode(listOf(clickTrack)), file.text)
     }
 }

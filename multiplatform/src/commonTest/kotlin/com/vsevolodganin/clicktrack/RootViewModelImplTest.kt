@@ -4,7 +4,13 @@ import com.arkivanov.decompose.childContext
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.vsevolodganin.clicktrack.drawer.DrawerNavigationImpl
 import com.vsevolodganin.clicktrack.drawer.DrawerViewModelImpl
+import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.player.PlaybackState
+import com.vsevolodganin.clicktrack.settings.ScreenOnMode
+import com.vsevolodganin.clicktrack.testutil.FakeBeatEffects
 import com.vsevolodganin.clicktrack.testutil.FakeExportsFolder
+import com.vsevolodganin.clicktrack.testutil.FakePlayerServiceAccess
 import com.vsevolodganin.clicktrack.testutil.RecordingScreenNavigation
 import com.vsevolodganin.clicktrack.testutil.TestComponentContext
 import com.vsevolodganin.clicktrack.testutil.TestUserPreferences
@@ -16,10 +22,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 
 class RootViewModelImplTest {
+    private val preferences = TestUserPreferences().repository
+    private val player = FakePlayerServiceAccess()
     private val componentContext = TestComponentContext()
     private val screenBackPresses = mutableListOf<Unit>()
     private val screenBackCallback = BackCallback(isEnabled = false) { screenBackPresses += Unit }
@@ -42,6 +51,9 @@ class RootViewModelImplTest {
         drawerNavigation = drawerNavigation,
         screenStackNavigation = navigation.navigation,
         screenStackState = screenStack,
+        beatEffects = FakeBeatEffects(),
+        userPreferences = preferences,
+        playerServiceAccess = player,
     )
 
     private suspend fun openDrawer() {
@@ -112,5 +124,38 @@ class RootViewModelImplTest {
 
         assertFalse(drawerViewModel.state.value.isOpened)
         assertEquals(0, screenBackPresses.size)
+    }
+
+    private fun play(isPaused: Boolean = false) {
+        player.playbackState.value = PlaybackState(ClickTrackId.Builtin.Metronome, PlayProgress(Duration.ZERO, isPaused))
+    }
+
+    @Test
+    fun `given default settings when metronome plays and is paused then screen is kept on only while it plays`() = runTest {
+        play()
+        viewModel.isScreenKeptOn.awaitValue { it }
+
+        play(isPaused = true)
+
+        assertFalse(viewModel.isScreenKeptOn.awaitValue { !it })
+    }
+
+    @Test
+    fun `given metronome playing when keeping the screen on is turned off then it is not kept on`() = runTest {
+        play()
+        viewModel.isScreenKeptOn.awaitValue { it }
+
+        preferences.screenOnMode.value = ScreenOnMode.OFF
+
+        assertFalse(viewModel.isScreenKeptOn.awaitValue { !it })
+    }
+
+    @Test
+    fun `given nothing playing when screen is kept on for the open app then it is kept on`() = runTest {
+        val mode = ScreenOnMode.WHEN_APP_IS_OPEN
+
+        preferences.screenOnMode.value = mode
+
+        assertTrue(viewModel.isScreenKeptOn.awaitValue { it })
     }
 }

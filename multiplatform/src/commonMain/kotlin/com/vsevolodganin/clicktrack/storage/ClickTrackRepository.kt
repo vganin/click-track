@@ -71,6 +71,10 @@ class ClickTrackRepository(
         }.let(ClickTrackId::Database)
     }
 
+    fun insertAll(clickTracks: List<ClickTrack>): List<ClickTrackId.Database> {
+        return database.sqlClickTrackQueries.transactionWithResult { clickTracks.map(::insert) }
+    }
+
     fun update(id: ClickTrackId.Database, clickTrack: ClickTrack) {
         database.sqlClickTrackQueries.update(
             id = id.value,

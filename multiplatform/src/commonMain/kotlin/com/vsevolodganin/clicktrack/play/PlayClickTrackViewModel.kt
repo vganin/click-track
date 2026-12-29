@@ -31,5 +31,7 @@ interface PlayClickTrackViewModel {
 
     fun onRemoveClick()
 
+    fun onShareClick()
+
     fun onExportClick()
 }

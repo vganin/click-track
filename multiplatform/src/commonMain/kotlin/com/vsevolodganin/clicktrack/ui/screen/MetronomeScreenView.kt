@@ -68,6 +68,7 @@ import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
+import com.vsevolodganin.clicktrack.model.constantTempo
 import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
 import com.vsevolodganin.clicktrack.ui.piece.BpmWheel
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
@@ -350,7 +351,7 @@ private fun LandscapeSettingsLayout(
 @Composable
 private fun MetronomeBeatIndicator(viewModel: MetronomeViewModel, state: MetronomeState, modifier: Modifier = Modifier) {
     BeatIndicator(
-        bpm = state.bpm,
+        tempoCurve = constantTempo(state.bpm),
         timeSignature = state.timeSignature,
         pattern = state.pattern,
         accents = state.accents,

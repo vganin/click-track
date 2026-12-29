@@ -44,7 +44,7 @@ internal class AudioSwitcher(
             skippedClickStart = sharedClick?.expectedStart ?: IntRange.EMPTY,
         )
         output.load(stream)
-        replaceCurrentWith(output, swapDelay(), sharedClick.takeIf { stream.skippedClickFrame != null })
+        replaceCurrentWith(output, swapDelay(), readAt != null, sharedClick.takeIf { stream.skippedClickFrame != null })
         var isStartReported = output.isStarted
         if (isStartReported) reportProgress(PlayedPosition(startingAt, segments.first()))
         if (!output.fill()) return
@@ -62,10 +62,10 @@ internal class AudioSwitcher(
         }
     }
 
-    private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, sharedClick: AudioOutput.SharedClick?) {
+    private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, isContinued: Boolean, sharedClick: AudioOutput.SharedClick?) {
         val previous = current
         val isPreviousKept = previous != null &&
-            if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, sharedClick)
+            if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, isContinued, sharedClick)
         val isSwapImmediate = delayFrames == 0
         if (!isPreviousKept && isSwapImmediate) previous?.stop()
         next.start(delayFrames)

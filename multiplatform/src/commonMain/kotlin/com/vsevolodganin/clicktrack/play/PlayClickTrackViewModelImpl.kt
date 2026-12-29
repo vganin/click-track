@@ -18,6 +18,7 @@ import com.vsevolodganin.clicktrack.model.rangeOf
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlaybackState
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
+import com.vsevolodganin.clicktrack.share.ClickTrackSharing
 import com.vsevolodganin.clicktrack.storage.ClickTrackRepository
 import com.vsevolodganin.clicktrack.utils.decompose.consumeSavedState
 import com.vsevolodganin.clicktrack.utils.decompose.coroutineScope
@@ -49,6 +50,7 @@ class PlayClickTrackViewModelImpl(
     private val clickTrackRemover: ClickTrackRemover,
     private val playerServiceAccess: PlayerServiceAccess,
     override val inAppExport: InAppExport,
+    private val sharing: ClickTrackSharing,
 ) : PlayClickTrackViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -221,6 +223,12 @@ class PlayClickTrackViewModelImpl(
             withContext(Dispatchers.Main) {
                 navigation.pop()
             }
+        }
+    }
+
+    override fun onShareClick() {
+        scope.launch {
+            sharing.share(listOf(config.id))
         }
     }
 

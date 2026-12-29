@@ -7,6 +7,7 @@ import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.NoteEvent
+import com.vsevolodganin.clicktrack.model.TempoCurve
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.defaultBeatAccent
 import com.vsevolodganin.clicktrack.model.interval
@@ -17,6 +18,7 @@ import com.vsevolodganin.clicktrack.utils.math.compareTo
 import com.vsevolodganin.clicktrack.utils.math.over
 import com.vsevolodganin.clicktrack.utils.math.plus
 import com.vsevolodganin.clicktrack.utils.math.times
+import com.vsevolodganin.clicktrack.utils.math.toDouble
 import com.vsevolodganin.clicktrack.utils.math.toRational
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -24,10 +26,12 @@ import kotlin.time.Duration.Companion.milliseconds
 class PlayerEvent(
     val duration: Duration,
     val soundType: ClickSoundType?,
+    val isOnBeat: Boolean = false,
 ) {
     fun copy(duration: Duration = this.duration, soundType: ClickSoundType? = this.soundType) = PlayerEvent(
         duration = duration,
         soundType = soundType,
+        isOnBeat = isOnBeat,
     )
 }
 
@@ -35,31 +39,53 @@ fun ClickTrack.toPlayerEvents(): Sequence<PlayerEvent> {
     return cues.asSequence().flatMap { it.toPlayerEvents(tempoOffset) }
 }
 
+fun ClickTrack.countInEvents(bars: Int): List<PlayerEvent> {
+    val cue = cues.firstOrNull() ?: return emptyList()
+    val beatCount = cue.timeSignature.noteCount.coerceAtLeast(0)
+    val beatDuration = (cue.bpm + tempoOffset).interval
+    return List(bars * beatCount) { beat ->
+        PlayerEvent(beatDuration, if (beat % beatCount == 0) ClickSoundType.STRONG else ClickSoundType.WEAK, isOnBeat = true)
+    }
+}
+
 fun Cue.toPlayerEvents(tempoOffset: BeatsPerMinuteOffset): Sequence<PlayerEvent> {
-    val tempo = bpm + tempoOffset
+    val tempoCurve = tempoCurve(tempoOffset)
     val polyrhythm = AbstractPolyrhythm(
         pattern1 = listOf(NoteEvent(timeSignature.noteCount.toRational(), NoteEvent.Type.NOTE)),
         pattern2 = pattern.events,
     )
-    val bpmInterval = tempo.interval
 
     return sequence {
         if (polyrhythm.untilFirst > Rational.ZERO) {
-            yield(delayEvent(bpmInterval * polyrhythm.untilFirst))
+            yield(BeatEvent(polyrhythm.untilFirst, null))
         }
 
         var position = polyrhythm.untilFirst
         for (column in polyrhythm.columns) {
-            val duration = bpmInterval * column.untilNext
             val soundType = when (accents) {
                 null -> if (column.indices.contains(0)) ClickSoundType.STRONG else ClickSoundType.WEAK
                 else -> accentedSoundType(position, accents)
             }
 
-            yield(if (soundType != null) soundEvent(duration, soundType) else delayEvent(duration))
+            yield(BeatEvent(column.untilNext, soundType, isOnBeat = position.denominator == 1))
             position += column.untilNext
         }
-    }.withDuration(durationAsTimeWithBpmOffset(tempoOffset))
+    }.toRoundRobin().toPlayerEvents(tempoCurve).cutAt(tempoCurve.duration)
+}
+
+private class BeatEvent(val length: Rational, val soundType: ClickSoundType?, val isOnBeat: Boolean = false)
+
+private fun Sequence<BeatEvent>.toPlayerEvents(tempoCurve: TempoCurve): Sequence<PlayerEvent> {
+    return sequence {
+        var beats = 0.0
+        var time = Duration.ZERO
+        for (event in this@toPlayerEvents) {
+            beats += event.length.toDouble()
+            val nextTime = tempoCurve.timeAt(beats)
+            yield(PlayerEvent(nextTime - time, event.soundType, event.isOnBeat))
+            time = nextTime
+        }
+    }
 }
 
 fun TwoLayerPolyrhythm.toPlayerEvents(): Sequence<PlayerEvent> {
@@ -119,13 +145,13 @@ fun Sequence<PlayerEvent>.loop(loop: Boolean): Sequence<PlayerEvent> {
     return if (loop) toRoundRobin() else this
 }
 
-private fun Sequence<PlayerEvent>.withDuration(duration: Duration): Sequence<PlayerEvent> {
+private fun Sequence<PlayerEvent>.cutAt(duration: Duration): Sequence<PlayerEvent> {
     return sequence {
-        val soundEventsCycledIterator = toRoundRobin().iterator()
+        val events = iterator()
 
         var runningDuration = Duration.ZERO
         while (true) {
-            val next = soundEventsCycledIterator.next()
+            val next = events.next()
             runningDuration += next.duration
 
             if (runningDuration + Const.CLICK_MIN_DELTA >= duration) {

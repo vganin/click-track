@@ -49,6 +49,21 @@ class AudioSwitcherTest {
     }
 
     @Test
+    fun `given planned swaps on a busy device when changing tempo quickly then no click is lost`() {
+        val setup = Setup(
+            sinkCount = 6,
+            swapDelayFrames = 2867,
+            soundLength = 300.milliseconds,
+            allowedGap = 5.milliseconds,
+            writesPerStall = 20,
+        )
+
+        val problems = findProblems(setup)
+
+        assertEquals(emptyList(), problems)
+    }
+
+    @Test
     fun `given immediate swaps when sounds last until the next click then only the very end can be cut`() {
         val problems = findProblems(Setup(sinkCount = 3, swapDelayFrames = 0, soundLength = 600.milliseconds, allowedGap = 80.milliseconds))
 
@@ -100,6 +115,43 @@ class AudioSwitcherTest {
         assertTrue(positions.zip(expectedPositions).all { (actual, expected) -> (actual - expected).absoluteValue < 50.milliseconds })
         assertEquals(listOf(null, 3, 3), reported.take(3).map { it.segment.heldCueIndex })
         assertEquals(listOf(2L, 3L, 3L), reported.take(3).map { it.position.inWholeSeconds })
+    }
+
+    @Test
+    fun `given count in when reading position then it is negative until the first segment starts`() = runTest {
+        val mixer =
+            FakeMixer(Random(0), Setup(sinkCount = 3, swapDelayFrames = 0, soundLength = 30.milliseconds, allowedGap = 5.milliseconds))
+        mixer.scope = this
+        val provider = mockk<PrimitiveAudioProvider> {
+            every { get(source) } returns PrimitiveFloatAudioData(FloatArray(100) { 1f }, AudioSwitcher.SAMPLE_RATE, channelCount = 1)
+        }
+        val switcher = AudioSwitcher(
+            sinks = List(3) { lazyOf(mixer.Sink()) },
+            renderer = PrimitiveAudioMonoRenderer(AudioSwitcher.SAMPLE_RATE, provider),
+            logger = mockk(relaxed = true),
+            timeSource = mixer.timeSource,
+        )
+        val job = launch {
+            switcher.play(
+                startingAt = (-2).seconds,
+                segments = PlaybackSegment(Duration.ZERO..<100.milliseconds).repeated(),
+                playerEvents = sequence {
+                    repeat(2) { yield(PlayerEvent(1.seconds, ClickSoundType.STRONG)) }
+                    while (true) yield(PlayerEvent(100.milliseconds, ClickSoundType.STRONG))
+                },
+                reportProgress = {},
+                soundSourceProvider = sounds,
+            )
+        }
+
+        val positions = List(2) {
+            delay(1500)
+            switcher.playingPosition()!!
+        }
+
+        job.cancelAndJoin()
+        assertTrue((positions[0] - (-500).milliseconds).absoluteValue < 50.milliseconds)
+        assertTrue(positions[1] in Duration.ZERO..<101.milliseconds)
     }
 
     private fun findProblems(setup: Setup) = (0 until 20).flatMap { seed -> simulate(seed, setup).map { "seed $seed: $it" } }
@@ -157,7 +209,13 @@ class AudioSwitcherTest {
 
     private fun barDuration(bpm: Int) = 1.minutes / bpm * 4
 
-    private class Setup(val sinkCount: Int, val swapDelayFrames: Int, soundLength: Duration, allowedGap: Duration) {
+    private class Setup(
+        val sinkCount: Int,
+        val swapDelayFrames: Int,
+        soundLength: Duration,
+        allowedGap: Duration,
+        val writesPerStall: Int = 300,
+    ) {
         val soundFrames = convertDurationToFramesNumber(soundLength, AudioSwitcher.SAMPLE_RATE)
         val allowedGapFrames = convertDurationToFramesNumber(allowedGap, AudioSwitcher.SAMPLE_RATE)
     }
@@ -167,10 +225,9 @@ class AudioSwitcherTest {
         private val sinks = mutableListOf<Sink>()
         private val output = mutableListOf<Float>()
         private var busyFrames = 0
-        private val nowFrame: Int get() = (scope.currentTime * AudioSwitcher.SAMPLE_RATE / 1000).toInt() + busyFrames
-
-        val timeSource = object : AbstractLongTimeSource(DurationUnit.MICROSECONDS) {
-            override fun read() = nowFrame * 1_000_000L / AudioSwitcher.SAMPLE_RATE
+        private val currentFrame get() = (scope.currentTime * AudioSwitcher.SAMPLE_RATE / 1000).toInt() + busyFrames
+        val timeSource = object : AbstractLongTimeSource(DurationUnit.NANOSECONDS) {
+            override fun read() = convertFramesNumberToDuration(currentFrame, AudioSwitcher.SAMPLE_RATE).inWholeNanoseconds
         }
 
         inner class Sink : AudioSink {
@@ -199,7 +256,7 @@ class AudioSwitcherTest {
                 mixUntilNow()
                 val count = minOf(samples.size, CAPACITY - queue.size)
                 repeat(count) { queue += samples[it] }
-                if (random.nextInt(300) == 0) busyFrames += random.nextInt(400)
+                if (random.nextInt(setup.writesPerStall) == 0) busyFrames += random.nextInt(400)
                 return count
             }
 
@@ -234,7 +291,7 @@ class AudioSwitcherTest {
         }
 
         fun mixUntilNow() {
-            while (output.size + PERIOD <= nowFrame) {
+            while (output.size + PERIOD <= currentFrame) {
                 val period = FloatArray(PERIOD)
                 sinks.forEach { it.mixInto(period) }
                 output += period.asList()
