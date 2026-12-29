@@ -14,7 +14,7 @@ class AppGallery(private val clientId: String, clientSecret: String, private val
 
     fun uploadToDraft(packageName: String, apk: File, fileName: String) {
         val appId = appId(packageName)
-        val objectId = uploadFile(appId, apk, fileName)
+        val objectId = uploadFile(appId, apk, fileName, isForMainlandChina = "CN" in releaseCountries(appId))
         val packageId = addPackage(appId, objectId, fileName)
         awaitPackageParsed(appId, packageId)
     }
@@ -38,9 +38,18 @@ class AppGallery(private val clientId: String, clientSecret: String, private val
         return app?.get("value") as String? ?: throw GradleException("AppGallery Connect has no app with package name $packageName")
     }
 
-    private fun uploadFile(appId: String, file: File, fileName: String): String {
+    private fun releaseCountries(appId: String): List<String> {
+        val appInfo = request("GET", "app-info?appId=$appId")["appInfo"] as Map<*, *>?
+        val countries = appInfo?.get("publishCountry") as String?
+        if (countries.isNullOrEmpty()) throw GradleException("The AppGallery draft has no release countries saved")
+        return countries.split(",")
+    }
+
+    private fun uploadFile(appId: String, file: File, fileName: String, isForMainlandChina: Boolean): String {
         val sha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readBytes()))
-        val query = "appId=$appId&fileName=${encode(fileName)}&sha256=$sha256&contentLength=${file.length()}&chineseMainlandFlag=0"
+        val chineseMainlandFlag = if (isForMainlandChina) 1 else 0
+        val query = "appId=$appId&fileName=${encode(fileName)}&sha256=$sha256&contentLength=${file.length()}" +
+            "&chineseMainlandFlag=$chineseMainlandFlag"
         val urlInfo = request("GET", "upload-url/for-obs?$query")["urlInfo"] as Map<*, *>
         val upload = HttpRequest.newBuilder(URI(urlInfo["url"] as String)).PUT(HttpRequest.BodyPublishers.ofFile(file.toPath()))
         (urlInfo["headers"] as Map<*, *>?).orEmpty()
