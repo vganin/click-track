@@ -67,7 +67,8 @@ object TempoArtworkDesign {
         val top: Double,
         val width: Double,
         val height: Double,
-        val fillHeight: Double,
+        val fillStartTop: Double,
+        val fillEndTop: Double,
         val cornerRadius: Double,
         val fillColor: Int,
     )
@@ -76,6 +77,7 @@ object TempoArtworkDesign {
         val inset = side * INSET
         val stripWidth = side - inset * 2
         val height = side * STRIP_HEIGHT
+        val bottom = side - inset
         val gap = min(side * STRIP_GAP, stripWidth / strip.segments.size.coerceAtLeast(1) / 4)
 
         return strip.segments.mapIndexedNotNull { index, segment ->
@@ -83,10 +85,11 @@ object TempoArtworkDesign {
             if (width <= 0) return@mapIndexedNotNull null
             StripBar(
                 left = inset + segment.start * stripWidth,
-                top = side - inset - height,
+                top = bottom - height,
                 width = width,
                 height = height,
-                fillHeight = height * segment.averageFillLevel,
+                fillStartTop = bottom - height * segment.fillLevel,
+                fillEndTop = bottom - height * segment.endFillLevel,
                 cornerRadius = min(side * STRIP_CORNER_RADIUS, width / 3),
                 fillColor = if (index == strip.cueIndex) CURRENT_CUE_COLOR else OTHER_CUE_COLOR,
             )
