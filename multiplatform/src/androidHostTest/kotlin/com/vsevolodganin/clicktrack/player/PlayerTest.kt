@@ -628,9 +628,7 @@ class PlayerTest : PlatformTest() {
         assertEquals(1, state.heldCueIndex)
         assertEquals(
             listOf(Duration.ZERO..<8.seconds, 4.seconds..<8.seconds),
-            calls.value.single().segments.take(2).map {
-                it.range
-            }.toList(),
+            calls.awaitValue { it.size == 1 }.single().segments.take(2).map { it.range }.toList(),
         )
     }
 
