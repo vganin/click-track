@@ -6,6 +6,9 @@ sealed interface ClickTrackId : PlayableId {
     @Serializable
     data class Database(val value: Long) : ClickTrackId
 
+    @Serializable
+    data class Opened(val value: Long) : ClickTrackId
+
     sealed interface Builtin : ClickTrackId {
         @Serializable
         object Metronome : Builtin

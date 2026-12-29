@@ -12,5 +12,7 @@
     <string name="export_notification_try_again">Повторить</string>
     <string name="notification_channel_export">Экспорт</string>
     <string name="notification_channel_playing_now">Сейчас играет</string>
+    <string name="save_file">Сохранить в файл</string>
+    <string name="save_file_failed">Не удалось сохранить файл</string>
     <string name="shortcuts_metronome">Метроном</string>
 </resources>

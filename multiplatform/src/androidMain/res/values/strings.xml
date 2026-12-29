@@ -12,5 +12,7 @@
     <string name="general_app_name" translatable="false">Click Track</string>
     <string name="notification_channel_export">Export</string>
     <string name="notification_channel_playing_now">Playing Now</string>
+    <string name="save_file">Save to file</string>
+    <string name="save_file_failed">Couldn’t save the file</string>
     <string name="shortcuts_metronome">Metronome</string>
 </resources>

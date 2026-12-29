@@ -12,6 +12,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.utils.MultiplatformRes
 import com.vsevolodganin.clicktrack.utils.string
 import org.jetbrains.compose.resources.getString
@@ -89,7 +90,7 @@ private suspend fun ClickTrack.cueDescription(index: Int): String {
     return getString(
         MultiplatformRes.string.player_service_notification_cue,
         cue.name?.takeIf(String::isNotBlank) ?: getString(MultiplatformRes.string.cue_default_name, index + 1),
-        (cue.bpm + tempoOffset).value,
+        cue.tempoText(tempoOffset),
         cue.timeSignature.noteCount,
         cue.timeSignature.noteValue,
     )

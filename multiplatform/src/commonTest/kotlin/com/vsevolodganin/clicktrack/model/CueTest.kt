@@ -3,7 +3,6 @@ package com.vsevolodganin.clicktrack.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -136,19 +135,29 @@ class CueTest {
     }
 
     @Test
-    fun `given click track when serializing then legacy names are used`() {
-        val clickTrack = ClickTrack(
+    fun `given click track stored with the old names when deserializing then it is read`() {
+        val stored = """{"name":"Track","cues":[""" +
+            """{"name":"A","bpm":{"value":90},"timeSignature":{"noteCount":3,"noteDuration":8},""" +
+            """"duration":{"type":"com.vsevolodganin.clicktrack.lib.CueDuration.Time","value":1.25E10},"pattern":"TRIPLET_X2"},""" +
+            """{"bpm":{"value":90},"timeSignature":{"noteCount":3,"noteDuration":4},""" +
+            """"duration":{"type":"com.vsevolodganin.clicktrack.lib.CueDuration.Beats","value":0}},""" +
+            """{"name":null,"bpm":{"value":90},"timeSignature":{"noteCount":3,"noteDuration":4},""" +
+            """"duration":{"type":"com.vsevolodganin.clicktrack.lib.CueDuration.Measures","value":2}}""" +
+            """],"loop":true,"tempoDiff":{"value":5}}"""
+
+        val decoded = Json.decodeFromString<ClickTrack>(stored)
+
+        val expected = ClickTrack(
             name = "Track",
-            cues = listOf(Cue(name = "A", bpm = 90.bpm, timeSignature = TimeSignature(3, 4), duration = CueDuration.Time(2.seconds))),
+            cues = listOf(
+                Cue("A", 90.bpm, TimeSignature(3, 8), CueDuration.Time(12500.milliseconds), NotePattern.TRIPLET_X2),
+                Cue(null, 90.bpm, TimeSignature(3, 4), CueDuration.Beats(0)),
+                Cue(null, 90.bpm, TimeSignature(3, 4), CueDuration.Measures(2)),
+            ),
             loop = true,
             tempoOffset = BeatsPerMinuteOffset(5),
         )
-
-        val encoded = Json.encodeToString(clickTrack)
-
-        assertTrue("\"tempoDiff\"" in encoded)
-        assertTrue("\"noteDuration\"" in encoded)
-        assertTrue("com.vsevolodganin.clicktrack.lib.CueDuration.Time" in encoded)
+        assertEquals(expected, decoded)
     }
 
     @Test

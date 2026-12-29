@@ -9,10 +9,10 @@ import kotlin.time.DurationUnit
 val EDITABLE_COUNT_RANGE = 1..999
 val EDITABLE_TIME_RANGE = 1.seconds..10.hours
 
-fun CueDuration.convertedTo(type: CueDuration.Type, tempo: BeatsPerMinute, timeSignature: TimeSignature): CueDuration {
+fun CueDuration.convertedTo(type: CueDuration.Type, beatInterval: Duration, timeSignature: TimeSignature): CueDuration {
     if (type == this.type) return this
-    val time = asTimeGiven(tempo, timeSignature)
-    val beats = time / tempo.interval
+    val time = asTimeGiven(beatInterval, timeSignature)
+    val beats = time / beatInterval
     return when (type) {
         CueDuration.Type.BEATS -> CueDuration.Beats(beats.roundToInt().coerceIn(EDITABLE_COUNT_RANGE))
         CueDuration.Type.MEASURES -> CueDuration.Measures(

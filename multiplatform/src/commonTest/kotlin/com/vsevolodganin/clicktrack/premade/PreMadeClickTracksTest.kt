@@ -12,7 +12,7 @@ class PreMadeClickTracksTest {
 
         val names = data.map { it.name }.toSet()
 
-        assertEquals(3, names.size)
+        assertEquals(4, names.size)
     }
 
     @Test

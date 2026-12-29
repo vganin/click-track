@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
@@ -94,6 +95,7 @@ import clicktrack.multiplatform.generated.resources.general_stop
 import clicktrack.multiplatform.generated.resources.metronome_bpm_label
 import clicktrack.multiplatform.generated.resources.metronome_subdivision
 import clicktrack.multiplatform.generated.resources.play_click_track_bar_position
+import clicktrack.multiplatform.generated.resources.play_click_track_count_in
 import clicktrack.multiplatform.generated.resources.play_click_track_cue_position
 import clicktrack.multiplatform.generated.resources.play_click_track_delete
 import clicktrack.multiplatform.generated.resources.play_click_track_delete_description
@@ -111,8 +113,11 @@ import clicktrack.multiplatform.generated.resources.play_click_track_previous_cu
 import clicktrack.multiplatform.generated.resources.play_click_track_section
 import clicktrack.multiplatform.generated.resources.play_click_track_section_description
 import clicktrack.multiplatform.generated.resources.play_click_track_section_stop
+import clicktrack.multiplatform.generated.resources.play_click_track_share
+import clicktrack.multiplatform.generated.resources.play_click_track_share_description
 import com.vsevolodganin.clicktrack.export.ExportState
 import com.vsevolodganin.clicktrack.metronome.tempoMarking
+import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.CueBars
@@ -125,6 +130,8 @@ import com.vsevolodganin.clicktrack.model.nearestPositionIn
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.startOfBar
 import com.vsevolodganin.clicktrack.model.startOfCue
+import com.vsevolodganin.clicktrack.model.tempoAt
+import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.play.PlayClickTrackState
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModel
 import com.vsevolodganin.clicktrack.play.idlePosition
@@ -138,13 +145,14 @@ import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetContent
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
+import com.vsevolodganin.clicktrack.ui.piece.TempoText
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
+import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_GRADUAL_TEMPO_CLICK_TRACK
 import com.vsevolodganin.clicktrack.ui.preview.PreviewInAppExport
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
-import com.vsevolodganin.clicktrack.utils.compose.KeepScreenOn
 import com.vsevolodganin.clicktrack.utils.compose.isSystemInLandscape
 import com.vsevolodganin.clicktrack.utils.compose.sheetContentTransform
 import com.vsevolodganin.clicktrack.utils.time.toClockString
@@ -172,10 +180,6 @@ fun PlayClickTrackScreenView(viewModel: PlayClickTrackViewModel, modifier: Modif
     ) { paddingValues ->
         val currentState = state ?: return@Scaffold
         if (currentState.clickTrack.value.cues.isEmpty()) return@Scaffold
-
-        if (currentState.isSounding) {
-            KeepScreenOn()
-        }
 
         Content(
             viewModel = viewModel,
@@ -330,10 +334,11 @@ private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
     val cue = clickTrack.cues[cueIndex]
 
     BeatIndicator(
-        bpm = cue.bpm + clickTrack.tempoOffset,
+        tempoCurve = remember(cue, clickTrack.tempoOffset) { cue.tempoCurve(clickTrack.tempoOffset) },
         timeSignature = cue.timeSignature,
         pattern = cue.pattern,
         accents = cue.accents.orEmpty(),
+        areMarksVisible = !playback.isCountingIn,
         progress = remember(clickTrack, playback.progress, cueIndex) { playback.progress?.since(clickTrack.startOfCue(cueIndex)) },
         modifier = modifier.fillMaxWidth(),
     )
@@ -343,7 +348,10 @@ private fun Beats(playback: Playback, modifier: Modifier = Modifier) {
 private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifier = Modifier) {
     val clickTrack = playback.clickTrack
     val cueIndex = playback.cueIndex.value
-    val bpm = clickTrack.cues[cueIndex].bpm + clickTrack.tempoOffset
+    val cue = clickTrack.cues[cueIndex]
+    val bpm = playback.tempo.value
+    val isTempoConstant = cue.tempoCurve(clickTrack.tempoOffset).isConstant
+    val tempoDescription = if (isTempoConstant) bpm.tempoMarking.displayName else cue.tempoText(clickTrack.tempoOffset)
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -365,8 +373,8 @@ private fun CurrentCue(playback: Playback, tempoSize: TextUnit, modifier: Modifi
                 fontFeatureSettings = "tnum",
             ),
         )
-        Text(
-            text = "${stringResource(Res.string.metronome_bpm_label)} · ${bpm.tempoMarking.displayName}",
+        TempoText(
+            text = "${stringResource(Res.string.metronome_bpm_label)} · $tempoDescription",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -392,7 +400,8 @@ private fun NextCue(playback: Playback) {
     val cueIndex = playback.cueIndex.value
     val nextIndex = clickTrack.nextCueIndex(cueIndex, playback.section)
     val barsLeft = playback.barsLeft.value
-    val isSoon = nextIndex != null && playback.progress != null && !playback.isPreviewing && barsLeft == 1
+    val isPlayingCue = playback.progress != null && !playback.isCountingIn
+    val isSoon = nextIndex != null && isPlayingCue && !playback.isPreviewing && barsLeft == 1
 
     val containerColor by animateColorAsState(if (isSoon) colors.inverseSurface else colors.surfaceContainerHigh)
     val contentColor by animateColorAsState(if (isSoon) colors.inverseOnSurface else colors.onSurface)
@@ -412,7 +421,7 @@ private fun NextCue(playback: Playback) {
         ) {
             Text(
                 text = when {
-                    nextIndex == null || playback.progress == null -> stringResource(Res.string.play_click_track_next)
+                    !isPlayingCue || nextIndex == null -> stringResource(Res.string.play_click_track_next)
                     isSoon -> stringResource(Res.string.play_click_track_next_bar)
                     else -> pluralStringResource(Res.plurals.play_click_track_next_in_bars, barsLeft, barsLeft)
                 },
@@ -438,15 +447,17 @@ private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int
     val cue = clickTrack.cues[cueIndex]
     val next = clickTrack.cues[nextIndex]
     val isPatternChanged = next.pattern != cue.pattern
-    val bpm = next.bpm + clickTrack.tempoOffset
+    val isTempoChanged = next.bpm != cue.finalBpm || next.endBpm != null
     val timeSignature = next.timeSignature
+    val tempoText = next.tempoText(clickTrack.tempoOffset)
+    val tempo = if (next.finalBpm == next.bpm) stringResource(Res.string.bpm_value, tempoText) else tempoText
 
     val changes = listOfNotNull(
-        stringResource(Res.string.bpm_value, bpm.value).takeIf { !isPatternChanged || next.bpm != cue.bpm },
+        tempo.takeIf { !isPatternChanged || isTempoChanged },
         "${timeSignature.noteCount}/${timeSignature.noteValue}".takeIf { !isPatternChanged || timeSignature != cue.timeSignature },
     )
     if (changes.isNotEmpty()) {
-        Text(text = changes.joinToString(), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        TempoText(text = changes.joinToString(), style = MaterialTheme.typography.bodyLarge)
     }
 
     val icon = if (isPatternChanged) subdivisionIcon(next.pattern, timeSignature) else null
@@ -543,7 +554,11 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val texts = listOf(
                 shownSeconds.seconds.toClockString(),
-                stringResource(Res.string.play_click_track_cue_position, shownCueIndex + 1, clickTrack.cues.size),
+                if (playback.isCountingIn && dragged == null) {
+                    stringResource(Res.string.play_click_track_count_in)
+                } else {
+                    stringResource(Res.string.play_click_track_cue_position, shownCueIndex + 1, clickTrack.cues.size)
+                },
                 duration.toClockString(),
             )
             for (text in texts) {
@@ -803,6 +818,10 @@ private fun MoreSheet(
         ) { shownContent ->
             when (shownContent) {
                 MoreSheetContent.Options -> MoreOptions(
+                    onShare = {
+                        onDismiss()
+                        viewModel.onShareClick()
+                    },
                     onPickSection = { isPickingSection = true }.takeIf { clickTrack.value.cues.size > 1 },
                     onExport = onExport,
                     onDelete = {
@@ -833,8 +852,14 @@ private fun MoreSheet(
 }
 
 @Composable
-private fun MoreOptions(onPickSection: (() -> Unit)?, onExport: () -> Unit, onDelete: () -> Unit) {
-    Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun MoreOptions(
+    onPickSection: (() -> Unit)?,
+    onShare: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (onPickSection != null) {
             OptionRow(
                 icon = Icons.Default.Repeat,
@@ -843,6 +868,12 @@ private fun MoreOptions(onPickSection: (() -> Unit)?, onExport: () -> Unit, onDe
                 onClick = onPickSection,
             )
         }
+        OptionRow(
+            icon = Icons.Default.Share,
+            title = stringResource(Res.string.play_click_track_share),
+            description = stringResource(Res.string.play_click_track_share_description),
+            onClick = onShare,
+        )
         OptionRow(
             icon = Icons.Default.FileUpload,
             title = stringResource(Res.string.play_click_track_export_to_audio_file),
@@ -902,13 +933,16 @@ private class Playback(
     playedPosition: State<Duration>,
 ) {
     val heldPosition: Duration? by derivedStateOf { preview.position ?: pendingSeek }
-    val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value }
+    val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value.coerceAtLeast(Duration.ZERO) }
     val isPreviewing: Boolean by derivedStateOf { preview.position != null && !preview.isReleased }
+
+    val isCountingIn: Boolean by derivedStateOf { heldPosition == null && playedPosition.value.isNegative() }
 
     private val cue = derivedStateOf { checkNotNull(clickTrack.cueAt(position.value)) }
 
     val playedCueIndex: State<Int> = derivedStateOf { checkNotNull(clickTrack.cueAt(playedPosition.value)).index }
     val cueIndex: State<Int> = derivedStateOf { cue.value.index }
+    val tempo: State<BeatsPerMinute> = derivedStateOf { clickTrack.tempoAt(cue.value) }
     val bars: State<CueBars> = derivedStateOf { clickTrack.barsAt(cue.value) }
     val currentBar: State<Int> = derivedStateOf { bars.value.current }
     val barCount: State<Int> = derivedStateOf { bars.value.count }
@@ -960,12 +994,16 @@ private val SEEK_TIMEOUT = 500.milliseconds
 
 @Preview
 @Composable
-fun PlayClickTrackScreenPreview(position: Duration = 1200.milliseconds, section: CueSection? = null) = ClickTrackTheme {
+fun PlayClickTrackScreenPreview(
+    position: Duration = 1200.milliseconds,
+    clickTrack: ClickTrackWithDatabaseId = PREVIEW_CLICK_TRACK_1,
+    section: CueSection? = null,
+) = ClickTrackTheme {
     PlayClickTrackScreenView(
         viewModel = object : PlayClickTrackViewModel {
             override val state: StateFlow<PlayClickTrackState?> = MutableStateFlow(
                 PlayClickTrackState(
-                    clickTrack = PREVIEW_CLICK_TRACK_1,
+                    clickTrack = clickTrack,
                     playProgress = PlayProgress(position = position, isPaused = true),
                     section = section,
                 ),
@@ -992,6 +1030,8 @@ fun PlayClickTrackScreenPreview(position: Duration = 1200.milliseconds, section:
 
             override fun onRemoveClick() = Unit
 
+            override fun onShareClick() = Unit
+
             override fun onExportClick() = Unit
         },
     )
@@ -1003,10 +1043,13 @@ fun PlayClickTrackSectionScreenPreview() = PlayClickTrackScreenPreview(position 
 
 @Preview
 @Composable
-fun PlayClickTrackOptionsPreview() = ClickTrackTheme {
+fun PlayClickTrackMoreOptionsPreview() = ClickTrackTheme {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.padding(20.dp)) {
-            MoreOptions(onPickSection = {}, onExport = {}, onDelete = {})
-        }
+        MoreOptions(onPickSection = {}, onShare = {}, onExport = {}, onDelete = {}, modifier = Modifier.padding(20.dp))
     }
 }
+
+@Preview
+@Composable
+fun GradualTempoPlayClickTrackScreenPreview() =
+    PlayClickTrackScreenPreview(position = 7.seconds, clickTrack = PREVIEW_GRADUAL_TEMPO_CLICK_TRACK)

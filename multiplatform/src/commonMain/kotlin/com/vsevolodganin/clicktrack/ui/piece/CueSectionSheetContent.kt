@@ -33,6 +33,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_section_sto
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.CueSectionPicker
+import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
@@ -95,6 +96,7 @@ fun CueSectionSheetContent(
 private fun CueRow(clickTrack: ClickTrack, index: Int, isSelected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val cue = clickTrack.cues[index]
+    val tempoText = cue.tempoText(clickTrack.tempoOffset)
 
     Surface(
         selected = isSelected,
@@ -119,9 +121,9 @@ private fun CueRow(clickTrack: ClickTrack, index: Int, isSelected: Boolean, onCl
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            TempoText(
                 text = listOf(
-                    stringResource(Res.string.bpm_value, (cue.bpm + clickTrack.tempoOffset).value),
+                    if (cue.finalBpm == cue.bpm) stringResource(Res.string.bpm_value, tempoText) else tempoText,
                     "${cue.timeSignature.noteCount}/${cue.timeSignature.noteValue}",
                 ).joinToString(),
                 style = MaterialTheme.typography.bodyMedium,

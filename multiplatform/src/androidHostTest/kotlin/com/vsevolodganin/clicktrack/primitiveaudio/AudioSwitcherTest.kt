@@ -11,9 +11,11 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.time.AbstractLongTimeSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.DurationUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -40,6 +42,21 @@ class AudioSwitcherTest {
     fun `given planned swaps when changing tempo quickly then every click is heard once and to its end`() {
         val problems =
             findProblems(Setup(sinkCount = 6, swapDelayFrames = 2867, soundLength = 300.milliseconds, allowedGap = 5.milliseconds))
+
+        assertEquals(emptyList(), problems)
+    }
+
+    @Test
+    fun `given planned swaps on a busy device when changing tempo quickly then no click is lost`() {
+        val setup = Setup(
+            sinkCount = 6,
+            swapDelayFrames = 2867,
+            soundLength = 300.milliseconds,
+            allowedGap = 5.milliseconds,
+            writesPerStall = 20,
+        )
+
+        val problems = findProblems(setup)
 
         assertEquals(emptyList(), problems)
     }
@@ -78,6 +95,7 @@ class AudioSwitcherTest {
                 sinks = List(setup.sinkCount) { lazyOf(mixer.Sink()) },
                 renderer = renderer,
                 logger = mockk(relaxed = true),
+                timeSource = mixer.timeSource,
             )
             var bpm = 120
             var barDuration = barDuration(bpm)
@@ -113,7 +131,13 @@ class AudioSwitcherTest {
 
     private fun barDuration(bpm: Int) = 1.minutes / bpm * 4
 
-    private class Setup(val sinkCount: Int, val swapDelayFrames: Int, soundLength: Duration, allowedGap: Duration) {
+    private class Setup(
+        val sinkCount: Int,
+        val swapDelayFrames: Int,
+        soundLength: Duration,
+        allowedGap: Duration,
+        val writesPerStall: Int = 300,
+    ) {
         val soundFrames = convertDurationToFramesNumber(soundLength, AudioSwitcher.SAMPLE_RATE)
         val allowedGapFrames = convertDurationToFramesNumber(allowedGap, AudioSwitcher.SAMPLE_RATE)
     }
@@ -123,6 +147,10 @@ class AudioSwitcherTest {
         private val sinks = mutableListOf<Sink>()
         private val output = mutableListOf<Float>()
         private var busyFrames = 0
+        private val currentFrame get() = (scope.currentTime * AudioSwitcher.SAMPLE_RATE / 1000).toInt() + busyFrames
+        val timeSource = object : AbstractLongTimeSource(DurationUnit.NANOSECONDS) {
+            override fun read() = convertFramesNumberToDuration(currentFrame, AudioSwitcher.SAMPLE_RATE).inWholeNanoseconds
+        }
 
         inner class Sink : AudioSink {
             private val queue = ArrayDeque<Float>()
@@ -150,7 +178,7 @@ class AudioSwitcherTest {
                 mixUntilNow()
                 val count = minOf(samples.size, CAPACITY - queue.size)
                 repeat(count) { queue += samples[it] }
-                if (random.nextInt(300) == 0) busyFrames += random.nextInt(400)
+                if (random.nextInt(setup.writesPerStall) == 0) busyFrames += random.nextInt(400)
                 return count
             }
 
@@ -185,8 +213,7 @@ class AudioSwitcherTest {
         }
 
         fun mixUntilNow() {
-            val now = (scope.currentTime * AudioSwitcher.SAMPLE_RATE / 1000).toInt() + busyFrames
-            while (output.size + PERIOD <= now) {
+            while (output.size + PERIOD <= currentFrame) {
                 val period = FloatArray(PERIOD)
                 sinks.forEach { it.mixInto(period) }
                 output += period.asList()

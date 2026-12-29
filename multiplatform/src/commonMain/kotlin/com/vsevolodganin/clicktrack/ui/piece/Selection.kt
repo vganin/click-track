@@ -72,14 +72,7 @@ fun SelectionTopBar(
         },
         actions = {
             extraAction()
-            IconButton(onClick = onToggleAll) {
-                Icon(
-                    imageVector = Icons.Default.SelectAll,
-                    contentDescription = stringResource(
-                        if (isEverythingSelected) Res.string.selection_none else Res.string.selection_all,
-                    ),
-                )
-            }
+            SelectAllButton(isEverythingSelected = isEverythingSelected, onClick = onToggleAll)
             IconButton(onClick = onDeleteUnavailable ?: { isConfirmingDeletion = true }) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -95,6 +88,16 @@ fun SelectionTopBar(
             title = deleteConfirmation,
             onConfirm = onDelete,
             onDismiss = { isConfirmingDeletion = false },
+        )
+    }
+}
+
+@Composable
+fun SelectAllButton(isEverythingSelected: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = Icons.Default.SelectAll,
+            contentDescription = stringResource(if (isEverythingSelected) Res.string.selection_none else Res.string.selection_all),
         )
     }
 }

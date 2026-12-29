@@ -13,6 +13,7 @@ internal class AudioSwitcher(
     sinks: List<Lazy<AudioSink>>,
     private val renderer: PrimitiveAudioMonoRenderer,
     logger: Logger,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     private val outputs = sinks.map { sink -> lazy { AudioOutput(sink.value, logger) } }
     private var current: AudioOutput? = null
@@ -43,7 +44,7 @@ internal class AudioSwitcher(
             skippedClickStart = sharedClick?.expectedStart ?: IntRange.EMPTY,
         )
         output.load(stream, iteration)
-        replaceCurrentWith(output, swapDelay(), sharedClick.takeIf { stream.skippedClickFrame != null })
+        replaceCurrentWith(output, swapDelay(), readAt != null, sharedClick.takeIf { stream.skippedClickFrame != null })
         var isStartReported = output.isStarted
         if (isStartReported) reportProgress(startingAt)
         if (!output.fill()) return
@@ -61,10 +62,10 @@ internal class AudioSwitcher(
         }
     }
 
-    private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, sharedClick: AudioOutput.SharedClick?) {
+    private fun replaceCurrentWith(next: AudioOutput, delayFrames: Int, isContinued: Boolean, sharedClick: AudioOutput.SharedClick?) {
         val previous = current
         val isPreviousKept = previous != null &&
-            if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, sharedClick)
+            if (next.startsWithClick) previous.silenceAfter(delayFrames) else previous.letClickFinish(delayFrames, isContinued, sharedClick)
         val isSwapImmediate = delayFrames == 0
         if (!isPreviousKept && isSwapImmediate) previous?.stop()
         next.start(delayFrames)
@@ -82,7 +83,7 @@ internal class AudioSwitcher(
         ringing -= finished
     }
 
-    fun playingPosition(): Duration? = current?.positionAtSwap()?.also { swapPositionReadAt = TimeSource.Monotonic.markNow() }
+    fun playingPosition(): Duration? = current?.positionAtSwap()?.also { swapPositionReadAt = timeSource.markNow() }
 
     fun stop() {
         current?.stop()

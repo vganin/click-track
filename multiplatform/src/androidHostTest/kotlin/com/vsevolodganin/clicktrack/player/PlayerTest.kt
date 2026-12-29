@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.model.ClickSoundType
 import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
+import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
 import com.vsevolodganin.clicktrack.model.CueSection
@@ -15,6 +16,7 @@ import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.bpm
 import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
+import com.vsevolodganin.clicktrack.share.OpenedClickTracks
 import com.vsevolodganin.clicktrack.soundlibrary.SoundSourceProvider
 import com.vsevolodganin.clicktrack.soundlibrary.UserSelectedSounds
 import com.vsevolodganin.clicktrack.storage.ClickSoundsRepository
@@ -63,6 +65,7 @@ class PlayerTest : PlatformTest() {
     private val database = createTestDatabase()
     private val preferences = TestUserPreferences().repository
     private val clickTrackRepository = ClickTrackRepository(database, Json)
+    private val openedClickTracks = OpenedClickTracks()
     private val clickSoundsRepository = ClickSoundsRepository(database, Json)
     private val logger = mockk<Logger>(relaxed = true)
     private val calls = MutableStateFlow(emptyList<PlayCall>())
@@ -104,8 +107,9 @@ class PlayerTest : PlatformTest() {
         playerDispatcher = Dispatchers.Default,
         primitiveAudioPlayer = audioPlayer,
         clickSoundsRepository = clickSoundsRepository,
-        playableContentProvider = PlayableContentProvider(clickTrackRepository, preferences, TestStringResolver()),
+        playableContentProvider = PlayableContentProvider(clickTrackRepository, openedClickTracks, preferences, TestStringResolver()),
         userSelectedSounds = UserSelectedSounds(preferences, clickSoundsRepository),
+        userPreferences = preferences,
         latencyTracker = latencyTracker,
         logger = logger,
     )
@@ -127,6 +131,21 @@ class PlayerTest : PlatformTest() {
         assertEquals(Duration.ZERO, call.startingAt)
         assertEquals(4.seconds, call.iteration.endExclusive)
         assertEquals(5, call.events.count())
+    }
+
+    @Test
+    fun `given opened click track when its file is closed then playback ends`() = runTest {
+        suspendPlayback = true
+        openedClickTracks.open(listOf(clickTrack))
+        val playback = launch(Dispatchers.Default) {
+            player.play(MutableStateFlow(Player.Input(openedClickTracks.items.value.single().id, startAtProgress = null, soundsId = null)))
+        }
+        calls.awaitValue { it.size == 1 }
+
+        openedClickTracks.close()
+
+        playback.join()
+        player.playbackState().awaitValue { it == null }
     }
 
     @Test
@@ -577,6 +596,168 @@ class PlayerTest : PlatformTest() {
         playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(5, 6)))
 
         assertEquals(Duration.ZERO..<12.seconds, calls.value.single().iteration)
+    }
+
+    @Test
+    fun `given count in when playing stored click track from start then count in precedes it`() = runTest {
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack)
+
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
+
+        val call = calls.value.single()
+        assertEquals((-4).seconds, call.startingAt)
+        assertEquals(4.seconds, call.iteration.endExclusive)
+        assertEquals(9, call.events.count())
+    }
+
+    @Test
+    fun `given count in when playing looped click track then it counts in once`() = runTest {
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack.copy(cues = clickTrack.cues.map { it.copy(bpm = 120.bpm) }, loop = true))
+
+        playInput(Player.Input(id, startAtProgress = 0.0, soundsId = null))
+
+        val call = calls.value.single()
+        assertEquals((-2).seconds, call.startingAt)
+        assertEquals(100, call.events.take(100).count())
+    }
+
+    @Test
+    fun `given count in when playing from half progress then there is no count in`() = runTest {
+        preferences.countInBars.value = 2
+        val id = clickTrackRepository.insert(clickTrack)
+
+        playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null))
+
+        assertEquals(2.seconds, calls.value.single().startingAt)
+    }
+
+    @Test
+    fun `given count in when playing metronome then there is no count in`() = runTest {
+        preferences.countInBars.value = 2
+
+        playInput(Player.Input(ClickTrackId.Builtin.Metronome, startAtProgress = null, soundsId = null))
+
+        assertEquals(Duration.ZERO, calls.value.single().startingAt)
+    }
+
+    @Test
+    fun `given playing count in when pausing and resuming then it is shown at the start and counts in again`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+
+        pause()
+
+        assertEquals(Duration.ZERO, player.playbackState().awaitSettledPause())
+        resume()
+        calls.awaitValue { it.size == 2 }
+        assertEquals((-4).seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given playing count in when click track is edited then count in continues`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = (-1).seconds
+
+        clickTrackRepository.update(id, clickTrack.copy(loop = true))
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals((-1).seconds, calls.value[1].startingAt)
+        assertEquals(
+            listOf(ClickSoundType.WEAK, ClickSoundType.STRONG),
+            calls.value[1].events.filter { it.duration.isPositive() }.take(2).map { it.soundType }.toList(),
+        )
+    }
+
+    @Test
+    fun `given count in when click track is edited exactly at the start of an iteration then it does not count in again`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(clickTrack.copy(loop = true))
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = Duration.ZERO
+
+        clickTrackRepository.update(id, clickTrack.copy(loop = false))
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(Duration.ZERO, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given count in when playing section from the first cue then count in precedes it once`() = runTest {
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(threeCues)
+
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(0, 1)))
+
+        val call = calls.value.single()
+        assertEquals((-4).seconds, call.startingAt)
+        assertEquals(Duration.ZERO..<8.seconds, call.iteration)
+        assertEquals(100, call.events.take(100).count())
+    }
+
+    @Test
+    fun `given count in when playing section from a later cue then there is no count in`() = runTest {
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(threeCues)
+
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 1)))
+
+        assertEquals(4.seconds, calls.value.single().startingAt)
+    }
+
+    @Test
+    fun `given playing count in when choosing section with the first cue then count in continues`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(threeCues)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = (-1).seconds
+
+        input.update { it?.copy(startAtProgress = null, section = CueSection(0, 0)) }
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals((-1).seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given playing count in when choosing section with a later cue then playback jumps to it`() = runTest {
+        suspendPlayback = true
+        preferences.countInBars.value = 1
+        val id = clickTrackRepository.insert(threeCues)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        playingPosition.value = (-1).seconds
+
+        input.update { it?.copy(startAtProgress = null, section = CueSection(1, 1)) }
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(4.seconds, calls.value[1].startingAt)
+    }
+
+    @Test
+    fun `given section with gradual tempo when playing then every repetition lasts as long as the cue`() = runTest {
+        val gradualCue = threeCues.cues[1].copy(endBpm = 120.bpm)
+        val id = clickTrackRepository.insert(threeCues.copy(cues = listOf(threeCues.cues[0], gradualCue, threeCues.cues[2])))
+
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 1)))
+
+        val call = calls.value.single()
+        val cueDuration = call.iteration.endExclusive - call.iteration.start
+        val beats = call.events.filter { it.duration.isPositive() }.take(8).map { it.duration }.toList()
+        assertTrue(cueDuration < 4.seconds)
+        assertTrue((beats.take(4).fold(Duration.ZERO, Duration::plus) - cueDuration).absoluteValue < 1.milliseconds)
+        assertEquals(beats.take(4), beats.drop(4))
     }
 
     private suspend fun playInput(value: Player.Input) {

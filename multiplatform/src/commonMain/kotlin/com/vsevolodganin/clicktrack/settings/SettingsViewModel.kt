@@ -16,6 +16,14 @@ interface SettingsViewModel {
 
     fun onIgnoreAudioFocusChange(ignoreAudioFocus: Boolean)
 
+    fun onScreenOnModeChange(screenOnMode: ScreenOnMode)
+
+    fun onFlashOnBeatChange(flashOnBeat: Boolean)
+
+    fun onVibrateOnBeatChange(vibrateOnBeat: Boolean)
+
+    fun onCountInBarsChange(bars: Int)
+
     fun onPlaybackControlsChange(playbackControls: PlaybackControls)
 
     fun onKotlinExceptionClick()
