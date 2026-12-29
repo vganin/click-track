@@ -473,7 +473,7 @@ class Player(
         fun heardPosition(latency: Duration): Duration = when (stage) {
             Stage.PAUSED, Stage.WAITING -> position
             Stage.STARTING -> (realPosition - latency).coerceAtLeast(position)
-            Stage.RUNNING -> realPosition - latency
+            Stage.RUNNING -> (realPosition - latency).coerceAtLeast(segment?.range?.start ?: Duration.ZERO)
         }
     }
 

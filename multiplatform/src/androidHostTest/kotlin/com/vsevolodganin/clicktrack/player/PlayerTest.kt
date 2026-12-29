@@ -598,7 +598,7 @@ class PlayerTest : PlatformTest() {
         val id = clickTrackRepository.insert(section)
         backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
         calls.awaitValue { it.size == 1 }
-        lastReportProgress(7.99.seconds)
+        lastReportProgress(PlayedPosition(7.99.seconds, calls.value.single().segments.first()))
         playingPosition.value = 4.02.seconds
         waitInRealTime(100.milliseconds)
 
@@ -632,6 +632,32 @@ class PlayerTest : PlatformTest() {
                 it.range
             }.toList(),
         )
+    }
+
+    @Test
+    fun `given vamp that has just started over when pausing before it is heard then it is paused at the start of the vamp`() = runTest {
+        suspendPlayback = true
+        latency.value = 500.milliseconds
+        val id = clickTrackRepository.insert(vampInTheMiddle)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        lastReportProgress(PlayedPosition(4.seconds, calls.value.single().segments.elementAt(1)))
+
+        pause()
+
+        assertEquals(4.seconds, player.playbackState().awaitSettledPause())
+    }
+
+    @Test
+    fun `given opened click track with a vamp when playing then the vamp is played once`() = runTest {
+        suspendPlayback = true
+        openedClickTracks.open(listOf(vampInTheMiddle))
+        val id = openedClickTracks.items.value.single().id
+
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+
+        calls.awaitValue { it.size == 1 }
+        assertEquals(listOf(Duration.ZERO..<12.seconds), calls.value.single().segments.map { it.range }.toList())
     }
 
     @Test
