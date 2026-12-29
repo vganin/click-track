@@ -7,6 +7,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.nearestPlayedPosition
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.previousCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
@@ -169,7 +170,7 @@ class PlayerServiceAccessImpl(
 
                 override fun onNextCue() = seekToNextCue()
 
-                override fun onSeek(position: Duration) = seekInClickTrack { _, _ -> position }
+                override fun onSeek(position: Duration) = seekInClickTrack { clickTrack, _ -> clickTrack.nearestPlayedPosition(position) }
             },
         )
     }
@@ -190,7 +191,7 @@ class PlayerServiceAccessImpl(
     }
 
     private fun seekToPreviousCue() = seekInClickTrack { clickTrack, position ->
-        clickTrack.cueAt(position)?.previousCueIndex()?.let(clickTrack::startOfCue)
+        clickTrack.cueAt(position)?.let(clickTrack::previousCueIndex)?.let(clickTrack::startOfCue)
     }
 
     private fun seekToNextCue() = seekInClickTrack { clickTrack, position ->

@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.common.ClickTrackRemover
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.bpm
@@ -52,6 +53,8 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         inAppExport = inAppExport,
         sharing = ClickTrackSharing(repository, ClickTrackFileFormat(), sharedFiles, TestStringResolver()),
     )
+
+    private val PlayClickTrackState.section get() = clickTrack.value.section
 
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
 
@@ -250,12 +253,22 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given click track without loop when toggling loop then it is stored looped`() = runTest {
+    fun `given click track without loop when repeating the whole track then it is stored looped`() = runTest {
         val viewModel = readyViewModel()
 
-        viewModel.onToggleLoop()
+        viewModel.onLoopChange(true)
 
         viewModel.state.awaitValue { it?.clickTrack?.value?.loop == true }
+    }
+
+    @Test
+    fun `given section when repeating the whole track then the section ends`() = runTest {
+        repository.update(id, clickTrack.copy(section = CueSection(0, 1)))
+        val viewModel = readyViewModel()
+
+        viewModel.onLoopChange(true)
+
+        viewModel.state.awaitValue { it?.section == null && it?.clickTrack?.value?.loop == true }
     }
 
     @Test
@@ -305,6 +318,72 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         val recreated = viewModel(componentContext.recreate())
 
         assertEquals(clickTrack, recreated.state.value?.clickTrack?.value)
+    }
+
+    @Test
+    fun `given click track when choosing section then it is stored and does not change the loop`() = runTest {
+        val viewModel = readyViewModel()
+
+        viewModel.onSectionChange(CueSection(1, 2))
+
+        viewModel.state.awaitValue { it?.section != null }
+        assertEquals(clickTrack.copy(section = CueSection(1, 2)), repository.getById(id).first()?.value)
+    }
+
+    @Test
+    fun `given playing click track when choosing section then playback is not restarted`() = runTest {
+        playing()
+        val viewModel = playingViewModel()
+
+        viewModel.onSectionChange(CueSection(1, 1))
+
+        viewModel.state.awaitValue { it?.section == CueSection(1, 1) }
+        assertEquals(emptyList(), player.calls)
+    }
+
+    @Test
+    fun `given section when seeking outside it then position stays inside`() = runTest {
+        val viewModel = readyViewModel()
+        viewModel.onSectionChange(CueSection(1, 1))
+        viewModel.state.awaitValue { it?.section != null }
+
+        viewModel.onSeek(5.seconds)
+
+        viewModel.state.awaitValue { it?.playProgress?.realPosition == 10.seconds }
+    }
+
+    @Test
+    fun `given sought position outside the section when choosing it then the position is dropped`() = runTest {
+        val viewModel = readyViewModel()
+        viewModel.onSeek(5.seconds)
+        viewModel.state.awaitValue { it?.playProgress != null }
+
+        viewModel.onSectionChange(CueSection(1, 1))
+
+        val state = viewModel.state.awaitValue { it?.section != null && it.playProgress == null }!!
+        assertEquals(10.seconds, state.idlePosition)
+    }
+
+    @Test
+    fun `given last cue of the section when going to next cue then the section starts over`() = runTest {
+        repository.update(id, clickTrack.copy(section = CueSection(1, 2)))
+        playing(isPaused = true, position = 24.seconds)
+        val viewModel = pausedViewModel()
+
+        viewModel.onNextCue()
+
+        viewModel.state.awaitValue { it?.playProgress?.realPosition == 10.seconds }
+    }
+
+    @Test
+    fun `given chosen section when opening the click track again then it is still chosen`() = runTest {
+        val viewModel = readyViewModel()
+        viewModel.onSectionChange(CueSection(1, 1))
+        viewModel.state.awaitValue { it?.section != null }
+
+        val reopened = viewModel(TestComponentContext())
+
+        assertEquals(CueSection(1, 1), reopened.state.awaitValue { it != null }?.section)
     }
 
     @Test

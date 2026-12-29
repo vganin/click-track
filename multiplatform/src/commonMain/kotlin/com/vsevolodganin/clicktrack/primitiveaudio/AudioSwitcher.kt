@@ -22,7 +22,7 @@ internal class AudioSwitcher(
 
     suspend fun play(
         startingAt: Duration,
-        singleIterationDuration: Duration,
+        iteration: OpenEndRange<Duration>,
         playerEvents: Sequence<PlayerEvent>,
         reportProgress: (Duration) -> Unit,
         soundSourceProvider: SoundSourceProvider,
@@ -40,10 +40,10 @@ internal class AudioSwitcher(
             renderer = renderer,
             sampleRate = SAMPLE_RATE,
             startingAt = startingAt,
-            iterationDuration = singleIterationDuration,
+            iteration = iteration,
             skippedClickStart = sharedClick?.expectedStart ?: IntRange.EMPTY,
         )
-        output.load(stream, singleIterationDuration)
+        output.load(stream, iteration)
         replaceCurrentWith(output, swapDelay(), readAt != null, sharedClick.takeIf { stream.skippedClickFrame != null })
         var isStartReported = output.isStarted
         if (isStartReported) reportProgress(startingAt)

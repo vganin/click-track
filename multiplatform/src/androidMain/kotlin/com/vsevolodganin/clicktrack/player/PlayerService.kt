@@ -260,7 +260,7 @@ class PlayerService : Service() {
 
     private fun disposePlayer() = scope.cancel()
 
-    private fun seekToPreviousCue() = seekToCue { it.previousCueIndex() }
+    private fun seekToPreviousCue() = seekToCue { previousCueIndex(it) }
 
     private fun seekToNextCue() = seekToCue { nextCueIndex(it.index) }
 

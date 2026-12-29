@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -40,12 +38,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -70,6 +65,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -88,7 +84,6 @@ import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.bpm_value
 import clicktrack.multiplatform.generated.resources.delete_confirmation
-import clicktrack.multiplatform.generated.resources.edit_click_track_loop
 import clicktrack.multiplatform.generated.resources.general_pause
 import clicktrack.multiplatform.generated.resources.general_play
 import clicktrack.multiplatform.generated.resources.general_stop
@@ -110,6 +105,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
 import clicktrack.multiplatform.generated.resources.play_click_track_next_in_bars
 import clicktrack.multiplatform.generated.resources.play_click_track_position
 import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat
 import clicktrack.multiplatform.generated.resources.play_click_track_share
 import clicktrack.multiplatform.generated.resources.play_click_track_share_description
 import com.vsevolodganin.clicktrack.export.ExportState
@@ -118,17 +114,22 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackWithDatabaseId
 import com.vsevolodganin.clicktrack.model.CueBars
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.barsAt
 import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.model.cueStartNear
+import com.vsevolodganin.clicktrack.model.isRepeated
+import com.vsevolodganin.clicktrack.model.nearestPlayedPosition
 import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.repeatedSection
 import com.vsevolodganin.clicktrack.model.startOfBar
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.model.tempoAt
 import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.play.PlayClickTrackState
 import com.vsevolodganin.clicktrack.play.PlayClickTrackViewModel
+import com.vsevolodganin.clicktrack.play.idlePosition
 import com.vsevolodganin.clicktrack.play.isSounding
 import com.vsevolodganin.clicktrack.ui.piece.BarRing
 import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
@@ -138,6 +139,8 @@ import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetContent
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
+import com.vsevolodganin.clicktrack.ui.piece.RepeatSheet
+import com.vsevolodganin.clicktrack.ui.piece.SlidingBottomSheet
 import com.vsevolodganin.clicktrack.ui.piece.TempoText
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
@@ -184,7 +187,7 @@ fun PlayClickTrackScreenView(viewModel: PlayClickTrackViewModel, modifier: Modif
 
 @Composable
 private fun Content(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState, modifier: Modifier = Modifier) {
-    val playback = rememberPlayback(state.clickTrack.value, state.playProgress, state.pendingSeek)
+    val playback = rememberPlayback(state)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         if (isSystemInLandscape()) {
@@ -467,6 +470,7 @@ private fun NextCueChanges(clickTrack: ClickTrack, cueIndex: Int, nextIndex: Int
 private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripHeight: Dp) {
     val clickTrack = playback.clickTrack
     val duration = clickTrack.durationInTime
+    val section = playback.section
     val currentOnSeek by rememberUpdatedState(onSeek)
     val currentPreview by rememberUpdatedState(playback.preview)
     val hapticFeedback = LocalHapticFeedback.current
@@ -480,8 +484,11 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         CueStrip(
             clickTrack = clickTrack,
-            progress = heldPosition?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress ?: IDLE_PROGRESS,
+            progress =
+                heldPosition?.let { PlayProgress(position = it, isPaused = true) } ?: playback.progress
+                    ?: PlayProgress(position = playback.idlePosition, isPaused = true),
             isPlayheadVisible = true,
+            section = section,
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxWidth()
@@ -497,7 +504,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                         true
                     }
                 }
-                .pointerInput(clickTrack) {
+                .pointerInput(clickTrack, section) {
                     fun positionAt(x: Float) = duration * (x / size.width).toDouble().coerceIn(0.0, MAX_SEEK_FRACTION)
                     fun durationOf(width: Dp) = duration * (width.toPx() / size.width).toDouble()
 
@@ -508,8 +515,9 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                         var isDragging = false
 
                         fun moveTo(x: Float) {
-                            val position = positionAt(x)
+                            val position = clickTrack.nearestPlayedPosition(positionAt(x))
                             val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
+                                ?.takeIf { section == null || it in section.indices }
                             if (cueStart != null && cueStart != snappedCue) {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             }
@@ -629,7 +637,7 @@ private fun Controls(viewModel: PlayClickTrackViewModel, state: PlayClickTrackSt
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            LoopButton(isLooped = state.clickTrack.value.loop, onToggle = viewModel::onToggleLoop)
+            RepeatButton(viewModel, state)
             ControlButton(
                 icon = Icons.Default.SkipNext,
                 description = stringResource(Res.string.play_click_track_next_cue),
@@ -655,10 +663,22 @@ private fun ControlButton(icon: ImageVector, description: String, onClick: () ->
 }
 
 @Composable
-private fun LoopButton(isLooped: Boolean, onToggle: () -> Unit) {
+private fun RepeatButton(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState) {
+    val clickTrack = state.clickTrack.value
+    val section = clickTrack.repeatedSection
+    var isSheetOpened by rememberSaveable { mutableStateOf(false) }
+
     FilledIconToggleButton(
-        checked = isLooped,
-        onCheckedChange = { onToggle() },
+        checked = clickTrack.isRepeated,
+        onCheckedChange = {
+            if (clickTrack.cues.size >
+                1
+            ) {
+                isSheetOpened = true
+            } else {
+                viewModel.onLoopChange(!clickTrack.isRepeated)
+            }
+        },
         modifier = Modifier.size(CONTROL_BUTTON_SIZE),
         colors = IconButtonDefaults.filledIconToggleButtonColors(
             containerColor = MaterialTheme.colorScheme.controlContainer,
@@ -667,8 +687,32 @@ private fun LoopButton(isLooped: Boolean, onToggle: () -> Unit) {
             checkedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ),
     ) {
-        Icon(imageVector = Icons.Default.Repeat, contentDescription = stringResource(Res.string.edit_click_track_loop))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(imageVector = Icons.Default.Repeat, contentDescription = stringResource(Res.string.play_click_track_repeat))
+            if (section != null) {
+                Text(
+                    text = section.cueNumbers,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = with(LocalDensity.current) { 12.dp.toSp() },
+                        lineHeight = with(LocalDensity.current) { 14.dp.toSp() },
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
     }
+
+    RepeatSheet(
+        isOpened = isSheetOpened,
+        clickTrack = clickTrack,
+        section = section,
+        currentCueIndex = {
+            clickTrack.cueAt(state.pendingSeek ?: state.playProgress?.realPosition ?: state.idlePosition)?.index ?: 0
+        },
+        onLoopChange = viewModel::onLoopChange,
+        onSectionChange = viewModel::onSectionChange,
+        onDismiss = { isSheetOpened = false },
+    )
 }
 
 @Composable
@@ -735,7 +779,6 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreSheet(
     isOpened: Boolean,
@@ -745,63 +788,40 @@ private fun MoreSheet(
     onExport: () -> Unit,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
-) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-
-    var isShown by remember { mutableStateOf(isOpened) }
-
-    LaunchedEffect(isOpened) {
-        if (isOpened) {
-            isShown = true
-            sheetState.expand()
-        } else {
-            try {
-                sheetState.hide()
-            } finally {
-                isShown = false
-            }
-        }
-    }
-
-    if (!isOpened && !isShown) return
-
+) = SlidingBottomSheet(isOpened = isOpened, onDismiss = onDismiss) {
     val exports by viewModel.inAppExport.states.collectAsState()
-    var shownExport by remember { mutableStateOf<ExportState?>(null) }
+    var content by remember { mutableStateOf<MoreSheetContent>(MoreSheetContent.Options) }
     if (isOpened) {
-        shownExport = when {
-            isExporting -> exports[clickTrack.id] ?: shownExport ?: ExportState.InProgress(clickTrack.value, progress = 0f)
-            else -> null
+        content = when {
+            isExporting -> MoreSheetContent.Export(
+                exports[clickTrack.id]
+                    ?: (content as? MoreSheetContent.Export)?.state
+                    ?: ExportState.InProgress(clickTrack.value, progress = 0f),
+            )
+            else -> MoreSheetContent.Options
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        AnimatedContent(
-            targetState = shownExport,
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
-                .navigationBarsPadding(),
-            transitionSpec = { sheetContentTransform() },
-            contentKey = { export -> export?.let { it::class } },
-        ) { export ->
-            if (export == null) {
-                MoreOptions(
-                    onShare = {
-                        onDismiss()
-                        viewModel.onShareClick()
-                    },
-                    onExport = onExport,
-                    onDelete = {
-                        onDismiss()
-                        onDelete()
-                    },
-                )
-            } else {
+    AnimatedContent(
+        targetState = content,
+        transitionSpec = { sheetContentTransform() },
+        contentKey = { (it as? MoreSheetContent.Export)?.state?.let { export -> export::class } ?: it },
+    ) { shownContent ->
+        when (shownContent) {
+            MoreSheetContent.Options -> MoreOptions(
+                onShare = {
+                    onDismiss()
+                    viewModel.onShareClick()
+                },
+                onExport = onExport,
+                onDelete = {
+                    onDismiss()
+                    onDelete()
+                },
+            )
+            is MoreSheetContent.Export -> Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 ExportSheetContent(
-                    state = export,
+                    state = shownContent.state,
                     inAppExport = viewModel.inAppExport,
                     id = clickTrack.id,
                     onDismiss = onDismiss,
@@ -812,8 +832,13 @@ private fun MoreSheet(
 }
 
 @Composable
-private fun MoreOptions(onShare: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun MoreOptions(
+    onShare: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OptionRow(
             icon = Icons.Default.Share,
             title = stringResource(Res.string.play_click_track_share),
@@ -833,6 +858,12 @@ private fun MoreOptions(onShare: () -> Unit, onExport: () -> Unit, onDelete: () 
             onClick = onDelete,
         )
     }
+}
+
+private sealed interface MoreSheetContent {
+    data object Options : MoreSheetContent
+
+    data class Export(val state: ExportState) : MoreSheetContent
 }
 
 @Stable
@@ -864,10 +895,12 @@ private class SeekPreview {
 private class Playback(
     val clickTrack: ClickTrack,
     val progress: PlayProgress?,
+    val idlePosition: Duration,
     val preview: SeekPreview,
     pendingSeek: Duration?,
     playedPosition: State<Duration>,
 ) {
+    val section: CueSection? = clickTrack.repeatedSection
     val heldPosition: Duration? by derivedStateOf { preview.position ?: pendingSeek }
     val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value.coerceAtLeast(Duration.ZERO) }
     val isPreviewing: Boolean by derivedStateOf { preview.position != null && !preview.isReleased }
@@ -886,12 +919,15 @@ private class Playback(
 }
 
 @Composable
-private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?, pendingSeek: Duration?): Playback {
-    val playedPosition = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition ?: Duration.ZERO) }
+private fun rememberPlayback(state: PlayClickTrackState): Playback {
+    val clickTrack = state.clickTrack.value
+    val progress = state.playProgress
+    val pendingSeek = state.pendingSeek
+    val playedPosition = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition ?: state.idlePosition) }
     val preview = remember(clickTrack) { SeekPreview() }
     val currentProgress = rememberUpdatedState(progress to pendingSeek)
 
-    LaunchedEffect(clickTrack, progress) {
+    LaunchedEffect(playedPosition) {
         if (progress == null || progress.isPaused) return@LaunchedEffect
         while (true) {
             withFrameNanos { }
@@ -908,11 +944,10 @@ private fun rememberPlayback(clickTrack: ClickTrack, progress: PlayProgress?, pe
     }
 
     return remember(playedPosition, preview, pendingSeek) {
-        Playback(clickTrack, progress, preview, pendingSeek, playedPosition)
+        Playback(clickTrack, progress, state.idlePosition, preview, pendingSeek, playedPosition)
     }
 }
 
-private val IDLE_PROGRESS = PlayProgress(position = Duration.ZERO, isPaused = true)
 private val CONTROL_BUTTON_SIZE = 56.dp
 private val PORTRAIT_MAX_BEATS_HEIGHT = 112.dp
 private val PORTRAIT_MIN_BEATS_HEIGHT = 48.dp
@@ -930,12 +965,13 @@ private val SEEK_TIMEOUT = 500.milliseconds
 fun PlayClickTrackScreenPreview(
     position: Duration = 1200.milliseconds,
     clickTrack: ClickTrackWithDatabaseId = PREVIEW_CLICK_TRACK_1,
+    section: CueSection? = null,
 ) = ClickTrackTheme {
     PlayClickTrackScreenView(
         viewModel = object : PlayClickTrackViewModel {
             override val state: StateFlow<PlayClickTrackState?> = MutableStateFlow(
                 PlayClickTrackState(
-                    clickTrack = clickTrack,
+                    clickTrack = clickTrack.copy(value = clickTrack.value.copy(section = section)),
                     playProgress = PlayProgress(position = position, isPaused = true),
                 ),
             )
@@ -953,7 +989,9 @@ fun PlayClickTrackScreenPreview(
 
             override fun onNextCue() = Unit
 
-            override fun onToggleLoop() = Unit
+            override fun onLoopChange(isLooped: Boolean) = Unit
+
+            override fun onSectionChange(section: CueSection) = Unit
 
             override fun onEditClick() = Unit
 
@@ -965,6 +1003,10 @@ fun PlayClickTrackScreenPreview(
         },
     )
 }
+
+@Preview
+@Composable
+fun PlayClickTrackSectionScreenPreview() = PlayClickTrackScreenPreview(position = 5.seconds, section = CueSection(1, 2))
 
 @Preview
 @Composable

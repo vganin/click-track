@@ -14,6 +14,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
@@ -153,6 +154,15 @@ class PlayingNowNotificationTest : PlatformTest() {
         val content = clickTrackNotificationContent(clickTrack, cueIndex, isPaused = false)
 
         assertEquals("Then the end of the track", content.next)
+    }
+
+    @Test
+    fun `given repeated cue when creating content then the same cue comes next`() = runTest {
+        val repeating = clickTrack.copy(section = CueSection(0, 0))
+
+        val content = clickTrackNotificationContent(repeating, cueIndex = 0, isPaused = false)
+
+        assertEquals("Then Verse, 70 BPM, 3/4", content.next)
     }
 
     @Test

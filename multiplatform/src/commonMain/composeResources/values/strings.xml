@@ -89,6 +89,11 @@
     <string name="drawer_version">version %1$s</string>
     <string name="edit_click_track_add_cue">Add cue</string>
     <string name="edit_click_track_all_tempos">All tempos</string>
+    <plurals name="edit_click_track_repeated_cues">
+        <item quantity="one">Cue %1$s</item>
+        <item quantity="other">Cues %1$s</item>
+    </plurals>
+    <string name="edit_click_track_repeated_cue">Repeats</string>
     <string name="edit_click_track_cue_name">Cue name (optional)</string>
     <string name="edit_click_track_decrease_all_tempos">Decrease all tempos</string>
     <string name="edit_click_track_decrease_end_tempo">Decrease end tempo</string>
@@ -103,7 +108,6 @@
     <string name="edit_click_track_leave_description">If you don’t save, the changes to this click track will be lost.</string>
     <string name="edit_click_track_leave_discard">Don’t save</string>
     <string name="edit_click_track_leave_title">Save changes?</string>
-    <string name="edit_click_track_loop">Loop</string>
     <string name="edit_click_track_screen_title">Edit</string>
     <string name="edit_click_track_title_hint">Name your click track</string>
     <string name="edit_click_track_undo">Undo last change</string>
@@ -183,6 +187,10 @@
     <string name="opened_file_description">Listen first if you like. Nothing is kept in the app until you save it.</string>
     <string name="opened_file_duplicate">Already in your list</string>
     <string name="opened_file_nothing_selected">Nothing selected</string>
+    <plurals name="opened_file_played_cues">
+        <item quantity="one">Plays only cue %1$s</item>
+        <item quantity="other">Plays only cues %1$s</item>
+    </plurals>
     <string name="opened_file_save">Save click track</string>
     <plurals name="opened_file_save_count">
         <item quantity="one">Save %1$d click track</item>
@@ -209,6 +217,12 @@
     </plurals>
     <string name="play_click_track_position">Position in the click track</string>
     <string name="play_click_track_previous_cue">Previous cue</string>
+    <string name="play_click_track_repeat">Repeat</string>
+    <string name="play_click_track_repeat_off">Off</string>
+    <string name="play_click_track_repeat_track">Whole track</string>
+    <string name="play_click_track_repeat_cues">Chosen cues</string>
+    <string name="play_click_track_section_hint">Tap the first cue, then the last one.</string>
+    <string name="play_click_track_section_repeat">Repeat</string>
     <string name="play_click_track_share">Share click track</string>
     <string name="play_click_track_share_description">Sends a file that Click Track can open</string>
     <string name="player_service_notification_cue">%1$s, %2$s BPM, %3$d/%4$d</string>

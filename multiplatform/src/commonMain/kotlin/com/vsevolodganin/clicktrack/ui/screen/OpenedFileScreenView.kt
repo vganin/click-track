@@ -36,11 +36,14 @@ import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.opened_file_description
 import clicktrack.multiplatform.generated.resources.opened_file_duplicate
 import clicktrack.multiplatform.generated.resources.opened_file_nothing_selected
+import clicktrack.multiplatform.generated.resources.opened_file_played_cues
 import clicktrack.multiplatform.generated.resources.opened_file_save
 import clicktrack.multiplatform.generated.resources.opened_file_save_count
 import clicktrack.multiplatform.generated.resources.opened_file_title
 import com.vsevolodganin.clicktrack.model.ClickTrackId
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
+import com.vsevolodganin.clicktrack.model.repeatedSection
 import com.vsevolodganin.clicktrack.openedfile.OpenedFileState
 import com.vsevolodganin.clicktrack.openedfile.OpenedFileViewModel
 import com.vsevolodganin.clicktrack.ui.piece.ClickTrackPlayButton
@@ -141,6 +144,7 @@ private fun Content(
 
 @Composable
 private fun OpenedClickTrack(item: OpenedFileState.Item, isSelectable: Boolean, onTogglePlay: () -> Unit) {
+    val section = item.clickTrack.repeatedSection
     Row(
         modifier = Modifier.padding(start = if (isSelectable) 7.dp else 14.dp, top = 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -160,6 +164,16 @@ private fun OpenedClickTrack(item: OpenedFileState.Item, isSelectable: Boolean, 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (section != null) {
+                Text(
+                    text = pluralStringResource(
+                        Res.plurals.opened_file_played_cues,
+                        section.indices.count().coerceAtMost(2),
+                        section.cueNumbers,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             if (item.isDuplicate) DuplicateLabel()
         }
         ClickTrackPlayButton(
@@ -171,6 +185,7 @@ private fun OpenedClickTrack(item: OpenedFileState.Item, isSelectable: Boolean, 
     CueStrip(
         clickTrack = item.clickTrack,
         progress = item.progress,
+        section = section,
         modifier = Modifier.padding(14.dp).fillMaxWidth().height(44.dp),
     )
 }
@@ -241,7 +256,7 @@ fun OpenedFileScreenPreview() = OpenedFilePreview(
     ),
     OpenedFileState.Item(
         id = ClickTrackId.Opened(2),
-        clickTrack = PREVIEW_CLICK_TRACK_1.value.copy(name = "Preview 3"),
+        clickTrack = PREVIEW_CLICK_TRACK_1.value.copy(name = "Preview 3", section = CueSection(1, 2)),
         progress = null,
         isSelected = false,
         isDuplicate = true,

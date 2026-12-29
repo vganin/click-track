@@ -6,10 +6,14 @@ import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ClickTrackRemover
 import com.vsevolodganin.clicktrack.export.InAppExport
+import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CuePosition
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.nearestPlayedPosition
 import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.playedRange
 import com.vsevolodganin.clicktrack.model.previousCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.player.PlayerServiceAccess
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -115,6 +120,10 @@ class PlayClickTrackViewModelImpl(
 
     override fun onSeek(position: Duration) {
         val state = state.value ?: return
+        seekTo(state.clickTrack.value.nearestPlayedPosition(position), state)
+    }
+
+    private fun seekTo(position: Duration, state: PlayClickTrackState) {
         if (state.isSounding) {
             val seekCount = maxOf(heardSeekCount.value, pendingSeek.value?.seekCount ?: 0) + 1
             pendingSeek.value = PendingSeek(position, seekCount)
@@ -127,7 +136,7 @@ class PlayClickTrackViewModelImpl(
     override fun onPreviousCue() {
         val clickTrack = state.value?.clickTrack?.value ?: return
         val cue = currentCue() ?: return
-        onSeek(clickTrack.startOfCue(cue.previousCueIndex()))
+        onSeek(clickTrack.startOfCue(clickTrack.previousCueIndex(cue)))
     }
 
     override fun onNextCue() {
@@ -136,21 +145,29 @@ class PlayClickTrackViewModelImpl(
         onSeek(clickTrack.startOfCue(nextIndex))
     }
 
-    override fun onToggleLoop() {
+    override fun onLoopChange(isLooped: Boolean) = changeRepeat { it.copy(loop = isLooped, section = null) }
+
+    override fun onSectionChange(section: CueSection) = changeRepeat { it.copy(section = section) }
+
+    private fun changeRepeat(change: (ClickTrack) -> ClickTrack) {
+        val playedRange = change(state.value?.clickTrack?.value ?: return).playedRange
+        seekPosition.update { position -> position?.takeIf { it in playedRange } }
+        pendingSeek.value = null
         scope.launch {
-            val clickTrack = clickTrackRepository.getById(config.id).first()?.value ?: return@launch
-            clickTrackRepository.update(config.id, clickTrack.copy(loop = !clickTrack.loop))
+            val stored = clickTrackRepository.getById(config.id).first()?.value ?: return@launch
+            clickTrackRepository.update(config.id, change(stored))
         }
     }
 
     private fun startAt(position: Duration) {
-        val duration = state.value?.clickTrack?.value?.durationInTime?.takeIf(Duration::isPositive) ?: return
+        val state = state.value ?: return
+        val duration = state.clickTrack.value.durationInTime.takeIf(Duration::isPositive) ?: return
         playerServiceAccess.start(config.id, position / duration)
     }
 
     private fun currentCue(): CuePosition? {
         val state = state.value ?: return null
-        return state.clickTrack.value.cueAt(state.pendingSeek ?: state.playProgress?.realPosition ?: Duration.ZERO)
+        return state.clickTrack.value.cueAt(state.pendingSeek ?: state.playProgress?.realPosition ?: state.idlePosition)
     }
 
     private fun isPlayed(): Boolean = state.value?.playProgress != null

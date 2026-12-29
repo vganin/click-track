@@ -13,6 +13,7 @@ data class ClickTrack(
     val loop: Boolean,
     @JsonNames("tempoDiff")
     val tempoOffset: BeatsPerMinuteOffset = BeatsPerMinuteOffset.ZERO,
+    val section: CueSection? = null,
 ) {
     val durationInTime: Duration by lazy {
         cues.map { it.durationAsTimeWithBpmOffset(tempoOffset) }
