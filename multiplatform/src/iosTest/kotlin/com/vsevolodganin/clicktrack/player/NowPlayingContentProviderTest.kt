@@ -171,9 +171,9 @@ class NowPlayingContentProviderTest {
     @Test
     fun `given repeated cue when providing content then the same cue is next`() = runTest {
         val progress = flowOf(PlayProgress(15.seconds, isPaused = true))
-        val id = repository.insert(clickTrack)
+        val id = repository.insert(clickTrack.copy(section = CueSection(1, 1)))
 
-        val content = provider.content(id, isPaused = true, progress, section = CueSection(1, 1)).first()
+        val content = provider.content(id, isPaused = true, progress).first()
 
         assertEquals(true, content?.track?.hasNextCue)
         assertEquals(true, content?.track?.nextLabel?.contains("Bridge"))

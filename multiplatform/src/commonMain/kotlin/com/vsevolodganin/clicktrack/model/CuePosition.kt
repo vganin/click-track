@@ -32,16 +32,19 @@ fun ClickTrack.cueAt(position: Duration): CuePosition? {
     return null
 }
 
-fun ClickTrack.nextCueIndex(index: Int, section: CueSection? = null): Int? = when {
-    section != null -> if (index in section.first..<section.last) index + 1 else section.first
-    index < cues.lastIndex -> index + 1
-    loop -> 0
-    else -> null
+fun ClickTrack.nextCueIndex(index: Int): Int? {
+    val section = repeatedSection
+    return when {
+        section != null -> if (index in section.first..<section.last) index + 1 else section.first
+        index < cues.lastIndex -> index + 1
+        loop -> 0
+        else -> null
+    }
 }
 
-fun CuePosition.previousCueIndex(section: CueSection? = null): Int {
-    val firstIndex = section?.first ?: 0
-    return if (elapsed <= PREVIOUS_CUE_THRESHOLD && index > firstIndex) index - 1 else index
+fun ClickTrack.previousCueIndex(cue: CuePosition): Int {
+    val firstIndex = repeatedSection?.first ?: 0
+    return if (cue.elapsed <= PREVIOUS_CUE_THRESHOLD && cue.index > firstIndex) cue.index - 1 else cue.index
 }
 
 data class CueBars(val position: Double, val count: Int) {

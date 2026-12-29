@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -88,7 +86,6 @@ import clicktrack.multiplatform.generated.resources.edit_click_track_last_cue
 import clicktrack.multiplatform.generated.resources.edit_click_track_leave_description
 import clicktrack.multiplatform.generated.resources.edit_click_track_leave_discard
 import clicktrack.multiplatform.generated.resources.edit_click_track_leave_title
-import clicktrack.multiplatform.generated.resources.edit_click_track_loop
 import clicktrack.multiplatform.generated.resources.edit_click_track_screen_title
 import clicktrack.multiplatform.generated.resources.edit_click_track_title_hint
 import clicktrack.multiplatform.generated.resources.edit_click_track_undo
@@ -129,7 +126,6 @@ import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
 import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
 import com.vsevolodganin.clicktrack.ui.piece.Stepper
 import com.vsevolodganin.clicktrack.ui.piece.TempoText
-import com.vsevolodganin.clicktrack.ui.piece.ToggleChip
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.description
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
@@ -442,10 +438,10 @@ private fun CueList(
         }
 
         item {
-            Options(
+            TempoOffset(
                 viewModel = viewModel,
-                state = state,
-                tempoOffsetEditorState = tempoOffsetEditorState,
+                offset = state.tempoOffset.value,
+                editorState = tempoOffsetEditorState,
                 modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 10.dp),
             )
         }
@@ -502,39 +498,21 @@ private fun CueList(
 }
 
 @Composable
-private fun Options(
+private fun TempoOffset(
     viewModel: EditClickTrackViewModel,
-    state: EditClickTrackState,
-    tempoOffsetEditorState: NumberEditorState,
+    offset: Int,
+    editorState: NumberEditorState,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        ToggleChip(
-            text = stringResource(Res.string.edit_click_track_loop),
-            icon = Icons.Default.Repeat,
-            isOn = state.loop,
-            onToggle = viewModel::onToggleLoop,
-            modifier = Modifier.padding(end = 8.dp),
-        )
-        TempoOffset(viewModel, state.tempoOffset.value, tempoOffsetEditorState)
-    }
-}
-
-@Composable
-private fun TempoOffset(viewModel: EditClickTrackViewModel, offset: Int, editorState: NumberEditorState) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!editorState.isEditing) {
             Text(
                 text = stringResource(Res.string.edit_click_track_all_tempos),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -848,8 +826,6 @@ private fun previewViewModel(
     override fun onRemovedMessageDismiss() = Unit
 
     override fun onNameChange(name: String) = Unit
-
-    override fun onToggleLoop() = Unit
 
     override fun onTempoOffsetChange(offset: BeatsPerMinuteOffset) = Unit
 

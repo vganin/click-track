@@ -510,9 +510,9 @@ class PlayerTest : PlatformTest() {
 
     @Test
     fun `given section when playing then only its cues repeat`() = runTest {
-        val id = clickTrackRepository.insert(threeCues)
+        val id = clickTrackRepository.insert(threeCues.copy(section = CueSection(1, 2)))
 
-        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 2)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         val call = calls.value.single()
         assertEquals(4.seconds, call.startingAt)
@@ -522,9 +522,9 @@ class PlayerTest : PlatformTest() {
 
     @Test
     fun `given section when playing from the middle of it then it starts there`() = runTest {
-        val id = clickTrackRepository.insert(threeCues)
+        val id = clickTrackRepository.insert(threeCues.copy(section = CueSection(1, 1)))
 
-        playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null, section = CueSection(1, 1)))
+        playInput(Player.Input(id, startAtProgress = 0.5, soundsId = null))
 
         val call = calls.value.single()
         assertEquals(6.seconds, call.startingAt)
@@ -539,11 +539,10 @@ class PlayerTest : PlatformTest() {
         calls.awaitValue { it.size == 1 }
         playingPosition.value = 6.5.seconds
 
-        input.update { it?.copy(startAtProgress = null, section = CueSection(1, 1)) }
+        clickTrackRepository.update(id, threeCues.copy(section = CueSection(1, 1)))
 
         calls.awaitValue { it.size == 2 }
         assertEquals(6500, calls.value[1].startingAt.inWholeMilliseconds)
-        player.playbackState().awaitValue { it?.section == CueSection(1, 1) }
     }
 
     @Test
@@ -554,7 +553,7 @@ class PlayerTest : PlatformTest() {
         calls.awaitValue { it.size == 1 }
         playingPosition.value = 6.5.seconds
 
-        input.update { it?.copy(startAtProgress = null, section = CueSection(2, 2)) }
+        clickTrackRepository.update(id, threeCues.copy(section = CueSection(2, 2)))
 
         calls.awaitValue { it.size == 2 }
         assertEquals(8.seconds, calls.value[1].startingAt)
@@ -569,20 +568,19 @@ class PlayerTest : PlatformTest() {
         pause()
         endedCallCount.awaitValue { it == 1 }
 
-        input.update { it?.copy(startAtProgress = null, section = CueSection(2, 2)) }
+        clickTrackRepository.update(id, threeCues.copy(section = CueSection(2, 2)))
 
-        val state = player.playbackState().awaitValue { it?.section == CueSection(2, 2) }!!
+        val state = player.playbackState().awaitValue { it?.progress?.realPosition == 8.seconds }!!
         assertTrue(state.progress.isPaused)
-        assertEquals(8.seconds, state.progress.realPosition)
         assertEquals(1, calls.value.size)
     }
 
     @Test
     fun `given repeating section when its end is overdue then position does not leave it`() = runTest {
         suspendPlayback = true
-        val id = clickTrackRepository.insert(threeCues)
+        val id = clickTrackRepository.insert(threeCues.copy(section = CueSection(1, 1)))
         backgroundScope.launch(Dispatchers.Default) {
-            playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 1)))
+            playInput(Player.Input(id, startAtProgress = null, soundsId = null))
         }
         calls.awaitValue { it.size == 1 }
 
@@ -595,9 +593,9 @@ class PlayerTest : PlatformTest() {
 
     @Test
     fun `given section beyond the click track when playing then the whole click track is played`() = runTest {
-        val id = clickTrackRepository.insert(threeCues)
+        val id = clickTrackRepository.insert(threeCues.copy(section = CueSection(5, 6)))
 
-        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(5, 6)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         assertEquals(Duration.ZERO..<12.seconds, calls.value.single().segments.first().range)
     }
@@ -782,9 +780,9 @@ class PlayerTest : PlatformTest() {
     @Test
     fun `given count in when playing section from the first cue then count in precedes it once`() = runTest {
         preferences.countInBars.value = 1
-        val id = clickTrackRepository.insert(threeCues)
+        val id = clickTrackRepository.insert(threeCues.copy(section = CueSection(0, 1)))
 
-        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(0, 1)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         val call = calls.value.single()
         assertEquals((-4).seconds, call.startingAt)
@@ -795,9 +793,9 @@ class PlayerTest : PlatformTest() {
     @Test
     fun `given count in when playing section from a later cue then there is no count in`() = runTest {
         preferences.countInBars.value = 1
-        val id = clickTrackRepository.insert(threeCues)
+        val id = clickTrackRepository.insert(threeCues.copy(section = CueSection(1, 1)))
 
-        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 1)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         assertEquals(4.seconds, calls.value.single().startingAt)
     }
@@ -811,7 +809,7 @@ class PlayerTest : PlatformTest() {
         calls.awaitValue { it.size == 1 }
         playingPosition.value = (-1).seconds
 
-        input.update { it?.copy(startAtProgress = null, section = CueSection(0, 0)) }
+        clickTrackRepository.update(id, threeCues.copy(section = CueSection(0, 0)))
 
         calls.awaitValue { it.size == 2 }
         assertEquals((-1).seconds, calls.value[1].startingAt)
@@ -826,7 +824,7 @@ class PlayerTest : PlatformTest() {
         calls.awaitValue { it.size == 1 }
         playingPosition.value = (-1).seconds
 
-        input.update { it?.copy(startAtProgress = null, section = CueSection(1, 1)) }
+        clickTrackRepository.update(id, threeCues.copy(section = CueSection(1, 1)))
 
         calls.awaitValue { it.size == 2 }
         assertEquals(4.seconds, calls.value[1].startingAt)
@@ -835,9 +833,11 @@ class PlayerTest : PlatformTest() {
     @Test
     fun `given section with gradual tempo when playing then every repetition lasts as long as the cue`() = runTest {
         val gradualCue = threeCues.cues[1].copy(endBpm = 120.bpm)
-        val id = clickTrackRepository.insert(threeCues.copy(cues = listOf(threeCues.cues[0], gradualCue, threeCues.cues[2])))
+        val id = clickTrackRepository.insert(
+            threeCues.copy(cues = listOf(threeCues.cues[0], gradualCue, threeCues.cues[2]), section = CueSection(1, 1)),
+        )
 
-        playInput(Player.Input(id, startAtProgress = null, soundsId = null, section = CueSection(1, 1)))
+        playInput(Player.Input(id, startAtProgress = null, soundsId = null))
 
         val call = calls.value.single()
         val cueDuration = call.segments.first().range.endExclusive - call.segments.first().range.start

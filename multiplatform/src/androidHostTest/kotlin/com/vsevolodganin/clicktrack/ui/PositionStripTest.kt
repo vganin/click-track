@@ -113,10 +113,9 @@ class PositionStripTest {
             every { inAppExport } returns FakeInAppExport()
             every { state } returns MutableStateFlow(
                 PlayClickTrackState(
-                    ClickTrackWithDatabaseId(ClickTrackId.Database(1), clickTrack),
+                    ClickTrackWithDatabaseId(ClickTrackId.Database(1), clickTrack.copy(section = section)),
                     playProgress = playProgress,
                     pendingSeek = pendingSeek,
-                    section = section,
                 ),
             )
             every { onSeek(capture(seek)) } just Runs

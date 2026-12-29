@@ -26,12 +26,10 @@ import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.CuePosition
-import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.cueAt
-import com.vsevolodganin.clicktrack.model.fitted
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.previousCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
@@ -63,22 +61,13 @@ import kotlinx.serialization.json.Json
 @OptIn(UnstableApi::class)
 class PlayerService : Service() {
     companion object {
-        fun start(context: Context, id: PlayableId, atProgress: Double?, soundsId: ClickSoundsId?, section: CueSection?) {
-            val arguments = State(id, atProgress, soundsId, isPaused = false, section = section)
+        fun start(context: Context, id: PlayableId, atProgress: Double?, soundsId: ClickSoundsId?) {
+            val arguments = State(id, atProgress, soundsId, isPaused = false)
             val intent = serviceIntent(context).apply {
                 action = ACTION_START
                 putExtra(EXTRA_START_ARGUMENTS, Json.encodeToString(arguments))
             }
             context.startService(intent)
-        }
-
-        fun changeSection(context: Context, section: CueSection?) {
-            context.startService(
-                serviceIntent(context).apply {
-                    action = ACTION_CHANGE_SECTION
-                    putExtra(EXTRA_SECTION, Json.encodeToString(section))
-                },
-            )
         }
 
         fun continuePastVamp(context: Context) {
@@ -122,9 +111,7 @@ class PlayerService : Service() {
         private fun serviceIntent(context: Context): Intent = Intent(context, PlayerService::class.java)
 
         private const val EXTRA_START_ARGUMENTS = "start_arguments"
-        private const val EXTRA_SECTION = "section"
         private const val ACTION_START = "start"
-        private const val ACTION_CHANGE_SECTION = "change_section"
         private const val ACTION_CONTINUE_PAST_VAMP = "continue_past_vamp"
         private const val ACTION_STOP = "stop"
         private const val ACTION_PAUSE = "pause"
@@ -146,7 +133,6 @@ class PlayerService : Service() {
         val soundsId: ClickSoundsId?,
         val isPaused: Boolean,
         val seekCount: Int = 0,
-        val section: CueSection? = null,
         val continueCount: Int = 0,
     )
 
@@ -257,10 +243,6 @@ class PlayerService : Service() {
                     )
                 }
             }
-            ACTION_CHANGE_SECTION -> {
-                val section = intent.getStringExtra(EXTRA_SECTION)?.let { Json.decodeFromString<CueSection?>(it) }
-                state.update { it?.copy(section = section, startAtProgress = null) }
-            }
             ACTION_CONTINUE_PAST_VAMP -> state.update { it?.copy(continueCount = it.continueCount + 1, startAtProgress = null) }
             ACTION_STOP -> state.value = null
             ACTION_PAUSE -> state.update { it?.copy(isPaused = true) }
@@ -292,19 +274,17 @@ class PlayerService : Service() {
 
     private fun disposePlayer() = scope.cancel()
 
-    private fun seekToPreviousCue() = seekToCue { cue, section -> cue.previousCueIndex(section) }
+    private fun seekToPreviousCue() = seekToCue { previousCueIndex(it) }
 
-    private fun seekToNextCue() = seekToCue { cue, section -> nextCueIndex(cue.index, section) }
+    private fun seekToNextCue() = seekToCue { nextCueIndex(it.index) }
 
-    private fun seekToCue(selectCue: ClickTrack.(CuePosition, CueSection?) -> Int?) {
+    private fun seekToCue(selectCue: ClickTrack.(CuePosition) -> Int?) {
         val id = state.value?.id as? ClickTrackId ?: return
         scope.launch {
             val clickTrack = playableContentProvider.clickTrackFlow(id).first() ?: return@launch
             val duration = clickTrack.durationInTime.takeIf(Duration::isPositive) ?: return@launch
             val currentPosition = progressOf(id).first()?.realPosition ?: return@launch
-            val cueIndex = clickTrack.cueAt(currentPosition)
-                ?.let { clickTrack.selectCue(it, clickTrack.fitted(state.value?.section)) }
-                ?: return@launch
+            val cueIndex = clickTrack.cueAt(currentPosition)?.let { clickTrack.selectCue(it) } ?: return@launch
             state.update { current ->
                 if (current?.id == id) {
                     current.copy(
@@ -348,7 +328,7 @@ class PlayerService : Service() {
             if (id == null || tapIntent == null) {
                 stopForeground()
             } else {
-                notificationContent(id, args.isPaused, args.section)
+                notificationContent(id, args.isPaused)
                     .distinctUntilChanged()
                     .collectLatest { content -> startForeground(content, tapIntent, controls) }
             }
@@ -364,11 +344,7 @@ class PlayerService : Service() {
     }
 
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
-    private fun notificationContent(
-        id: PlayableId,
-        isPaused: Boolean,
-        section: CueSection?,
-    ): Flow<PlayingNowNotificationContent> = when (id) {
+    private fun notificationContent(id: PlayableId, isPaused: Boolean): Flow<PlayingNowNotificationContent> = when (id) {
         ClickTrackId.Builtin.Metronome ->
             playableContentProvider.clickTrackFlow(ClickTrackId.Builtin.Metronome)
                 .filterNotNull()
@@ -378,7 +354,7 @@ class PlayerService : Service() {
                 .filterNotNull()
                 .flatMapLatest { clickTrack ->
                     clickTrack.currentCueIndex(progressOf(id))
-                        .map { clickTrackNotificationContent(clickTrack, it, isPaused, clickTrack.fitted(section)) }
+                        .map { clickTrackNotificationContent(clickTrack, it, isPaused) }
                 }
         TwoLayerPolyrhythmId ->
             playableContentProvider.twoLayerPolyrhythmFlow()
@@ -387,7 +363,7 @@ class PlayerService : Service() {
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, section, continueCount)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, continueCount)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay && requestAudioFocus()) {

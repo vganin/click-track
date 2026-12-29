@@ -5,7 +5,6 @@ import com.vsevolodganin.clicktrack.model.ClickSounds
 import com.vsevolodganin.clicktrack.model.ClickSoundsId
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
-import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.PlayableProgressTimeMark
@@ -13,9 +12,9 @@ import com.vsevolodganin.clicktrack.model.PlayableProgressTimeSource
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
 import com.vsevolodganin.clicktrack.model.cueAt
-import com.vsevolodganin.clicktrack.model.fitted
 import com.vsevolodganin.clicktrack.model.lastPosition
 import com.vsevolodganin.clicktrack.model.rangeOf
+import com.vsevolodganin.clicktrack.model.repeatedSection
 import com.vsevolodganin.clicktrack.primitiveaudio.PlaybackSegment
 import com.vsevolodganin.clicktrack.primitiveaudio.PlayedPosition
 import com.vsevolodganin.clicktrack.primitiveaudio.PrimitiveAudioPlayer
@@ -72,7 +71,6 @@ class Player(
         val soundsId: ClickSoundsId?,
         val seekCount: Int = 0,
         val isPaused: Boolean = false,
-        val section: CueSection? = null,
         val continueCount: Int = 0,
     )
 
@@ -128,16 +126,15 @@ class Player(
                             if (id is ClickTrackId.Opened) onEnd()
                             return@inner
                         }
-                        val section = clickTrack.fitted(input.section)
                         if (index == 0) updateReleasedCue(input, clickTrack)
                         pausable(
                             id = id,
                             duration = clickTrack.durationInTime,
                             startAt = if (index == 0) input.startAtProgress else null,
                             seekCount = input.seekCount,
-                            loop = section?.let { Loop(it, clickTrack.rangeOf(it)) },
+                            loop = clickTrack.repeatedLoop(),
                         ) { progress, onHeard ->
-                            play(id, clickTrack, section, progress, sounds, input.seekCount, onHeard)
+                            play(id, clickTrack, progress, sounds, input.seekCount, onHeard)
                             onEnd()
                         }
                     }
@@ -270,7 +267,6 @@ class Player(
     private suspend fun play(
         id: ClickTrackId,
         clickTrack: ClickTrack,
-        section: CueSection?,
         atProgress: Double?,
         sounds: ClickSounds?,
         seekCount: Int,
@@ -287,14 +283,13 @@ class Player(
             val soundSourceProvider = SoundSourceProvider(MutableStateFlow(sounds))
             primitiveAudioPlayer.prepare(soundSourceProvider)
 
-            val loop = section?.let { Loop(it, clickTrack.rangeOf(it)) }
+            val loop = clickTrack.repeatedLoop()
             val countIn = if (id is ClickTrackId.Database) clickTrack.countInEvents(userPreferences.countInBars.value) else emptyList()
             val countInDuration = countIn.duration
             val startAt = startPosition(id, duration, atProgress, seekCount, countInDuration, loop)
             currentRun = Run(id, duration, countInDuration)
 
             clickTrack.play(
-                section = section,
                 startAt = startAt,
                 countIn = countIn,
                 reportProgress = {
@@ -363,12 +358,12 @@ class Player(
         .shareIn(GlobalScope, SharingStarted.Eagerly, 1)
 
     private suspend fun ClickTrack.play(
-        section: CueSection?,
         startAt: Duration,
         countIn: List<PlayerEvent>,
         reportProgress: (PlayedPosition) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     ) {
+        val section = repeatedSection
         val range = rangeOf(section)
         val isLooped = loop || section != null
         val startingAt = if (startAt >= range.endExclusive) {
@@ -435,14 +430,15 @@ class Player(
         },
         seekCount = seekCount,
         duration = duration,
-        section = loop?.section,
         heldCueIndex = segment?.heldCueIndex,
         continueCount = continueCount,
     )
 
-    private class Loop(val section: CueSection, val range: OpenEndRange<Duration>) {
+    private class Loop(val range: OpenEndRange<Duration>) {
         operator fun contains(position: Duration): Boolean = position in range || (position.isNegative() && range.start == Duration.ZERO)
     }
+
+    private fun ClickTrack.repeatedLoop(): Loop? = repeatedSection?.let { Loop(rangeOf(it)) }
 
     private class Run(val id: PlayableId, val duration: Duration, private val countInDuration: Duration = Duration.ZERO) {
         fun progressAt(position: Duration): Double = position / if (position.isNegative()) countInDuration else duration

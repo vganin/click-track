@@ -126,8 +126,9 @@ import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.barsAt
 import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.model.cueStartNear
-import com.vsevolodganin.clicktrack.model.nearestPositionIn
+import com.vsevolodganin.clicktrack.model.nearestPlayedPosition
 import com.vsevolodganin.clicktrack.model.nextCueIndex
+import com.vsevolodganin.clicktrack.model.repeatedSection
 import com.vsevolodganin.clicktrack.model.startOfBar
 import com.vsevolodganin.clicktrack.model.startOfCue
 import com.vsevolodganin.clicktrack.model.tempoAt
@@ -439,7 +440,7 @@ private fun NextCue(playback: Playback, onContinue: () -> Unit) {
 @Composable
 private fun ContinueButton(playback: Playback, onClick: () -> Unit) {
     val clickTrack = playback.clickTrack
-    val nextIndex = clickTrack.nextCueIndex(playback.cueIndex.value, playback.section)
+    val nextIndex = clickTrack.nextCueIndex(playback.cueIndex.value)
 
     Surface(
         onClick = onClick,
@@ -513,7 +514,7 @@ private fun NextCueInfo(playback: Playback) {
     val colors = MaterialTheme.colorScheme
     val clickTrack = playback.clickTrack
     val cueIndex = playback.cueIndex.value
-    val nextIndex = clickTrack.nextCueIndex(cueIndex, playback.section)
+    val nextIndex = clickTrack.nextCueIndex(cueIndex)
     val barsLeft = playback.barsLeft.value
     val isPlayingCue = playback.progress != null && !playback.isCountingIn
     val isSoon = nextIndex != null && isPlayingCue && !playback.isPreviewing && barsLeft == 1
@@ -622,7 +623,7 @@ private fun PositionStrip(playback: Playback, onSeek: (Duration) -> Unit, stripH
                         var isDragging = false
 
                         fun moveTo(x: Float) {
-                            val position = clickTrack.nearestPositionIn(section, positionAt(x))
+                            val position = clickTrack.nearestPlayedPosition(positionAt(x))
                             val cueStart = clickTrack.cueStartNear(position, durationOf(CUE_SNAP_DISTANCE))
                                 ?.takeIf { section == null || it in section.indices }
                             if (cueStart != null && cueStart != snappedCue) {
@@ -772,12 +773,20 @@ private fun ControlButton(icon: ImageVector, description: String, onClick: () ->
 @Composable
 private fun RepeatButton(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState) {
     val clickTrack = state.clickTrack.value
-    val section = state.section
+    val section = clickTrack.repeatedSection
     var isSheetOpened by rememberSaveable { mutableStateOf(false) }
 
     FilledIconToggleButton(
         checked = clickTrack.loop || section != null,
-        onCheckedChange = { if (clickTrack.cues.size > 1) isSheetOpened = true else viewModel.onLoopChange(!clickTrack.loop) },
+        onCheckedChange = {
+            if (clickTrack.cues.size >
+                1
+            ) {
+                isSheetOpened = true
+            } else {
+                viewModel.onLoopChange(section == null && !clickTrack.loop)
+            }
+        },
         modifier = Modifier.size(CONTROL_BUTTON_SIZE),
         colors = IconButtonDefaults.filledIconToggleButtonColors(
             containerColor = MaterialTheme.colorScheme.controlContainer,
@@ -993,7 +1002,6 @@ private class SeekPreview {
 
 private class Playback(
     val clickTrack: ClickTrack,
-    val section: CueSection?,
     val progress: PlayProgress?,
     val idlePosition: Duration,
     heldCueIndex: Int?,
@@ -1001,6 +1009,7 @@ private class Playback(
     pendingSeek: Duration?,
     playedPosition: State<Duration>,
 ) {
+    val section: CueSection? = clickTrack.repeatedSection
     val heldPosition: Duration? by derivedStateOf { preview.position ?: pendingSeek }
     val position: State<Duration> = derivedStateOf { heldPosition ?: playedPosition.value.coerceAtLeast(Duration.ZERO) }
     val isPreviewing: Boolean by derivedStateOf { preview.position != null && !preview.isReleased }
@@ -1028,10 +1037,9 @@ private class Playback(
 @Composable
 private fun rememberPlayback(state: PlayClickTrackState): Playback {
     val clickTrack = state.clickTrack.value
-    val section = state.section
     val progress = state.playProgress
     val pendingSeek = state.pendingSeek
-    val playedPosition = remember(clickTrack, progress, section) { mutableStateOf(progress?.realPosition ?: state.idlePosition) }
+    val playedPosition = remember(clickTrack, progress) { mutableStateOf(progress?.realPosition ?: state.idlePosition) }
     val preview = remember(clickTrack) { SeekPreview() }
     val currentProgress = rememberUpdatedState(progress to pendingSeek)
 
@@ -1052,7 +1060,7 @@ private fun rememberPlayback(state: PlayClickTrackState): Playback {
     }
 
     return remember(playedPosition, preview, pendingSeek, state.heldCueIndex) {
-        Playback(clickTrack, section, progress, state.idlePosition, state.heldCueIndex, preview, pendingSeek, playedPosition)
+        Playback(clickTrack, progress, state.idlePosition, state.heldCueIndex, preview, pendingSeek, playedPosition)
     }
 }
 
@@ -1082,9 +1090,8 @@ fun PlayClickTrackScreenPreview(
         viewModel = object : PlayClickTrackViewModel {
             override val state: StateFlow<PlayClickTrackState?> = MutableStateFlow(
                 PlayClickTrackState(
-                    clickTrack = clickTrack,
+                    clickTrack = clickTrack.copy(value = clickTrack.value.copy(section = section)),
                     playProgress = PlayProgress(position = position, isPaused = true),
-                    section = section,
                     heldCueIndex = heldCueIndex,
                 ),
             )
@@ -1104,7 +1111,7 @@ fun PlayClickTrackScreenPreview(
 
             override fun onLoopChange(isLooped: Boolean) = Unit
 
-            override fun onSectionChange(section: CueSection?) = Unit
+            override fun onSectionChange(section: CueSection) = Unit
 
             override fun onContinue() = Unit
 

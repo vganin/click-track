@@ -54,10 +54,12 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
         sharing = ClickTrackSharing(repository, ClickTrackFileFormat(), sharedFiles, TestStringResolver()),
     )
 
+    private val PlayClickTrackState.section get() = clickTrack.value.section
+
     private suspend fun readyViewModel() = viewModel().also { it.state.awaitValue { state -> state != null } }
 
-    private fun playing(isPaused: Boolean = false, position: Duration = 1.seconds, seekCount: Int = 0, section: CueSection? = null) {
-        player.playbackState.value = PlaybackState(id, PlayProgress(position, isPaused = isPaused), seekCount, section = section)
+    private fun playing(isPaused: Boolean = false, position: Duration = 1.seconds, seekCount: Int = 0) {
+        player.playbackState.value = PlaybackState(id, PlayProgress(position, isPaused = isPaused), seekCount)
     }
 
     private suspend fun playingViewModel() = viewModel().also { it.state.awaitValue { state -> state?.isSounding == true } }
@@ -260,15 +262,13 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given player repeating a section when repeating the whole track then the section ends`() = runTest {
-        playing(section = CueSection(0, 1))
-        val viewModel = viewModel()
-        viewModel.state.awaitValue { it?.section == CueSection(0, 1) }
+    fun `given section when repeating the whole track then the section ends`() = runTest {
+        repository.update(id, clickTrack.copy(section = CueSection(0, 1)))
+        val viewModel = readyViewModel()
 
         viewModel.onLoopChange(true)
 
         viewModel.state.awaitValue { it?.section == null && it?.clickTrack?.value?.loop == true }
-        assertEquals(listOf<Call>(Call.ChangeSection(null)), player.calls)
     }
 
     @Test
@@ -321,58 +321,24 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given stopped click track when choosing section then playback starts with it`() = runTest {
+    fun `given click track when choosing section then it is stored and does not change the loop`() = runTest {
         val viewModel = readyViewModel()
+
         viewModel.onSectionChange(CueSection(1, 2))
-        viewModel.state.awaitValue { it?.section == CueSection(1, 2) }
 
-        viewModel.onTogglePlay()
-
-        assertEquals(listOf<Call>(Call.Start(id, null, null, CueSection(1, 2))), player.calls)
+        viewModel.state.awaitValue { it?.section != null }
+        assertEquals(clickTrack.copy(section = CueSection(1, 2)), repository.getById(id).first()?.value)
     }
 
     @Test
-    fun `given playing click track when choosing section then player is told and the choice is shown at once`() = runTest {
+    fun `given playing click track when choosing section then playback is not restarted`() = runTest {
         playing()
         val viewModel = playingViewModel()
 
         viewModel.onSectionChange(CueSection(1, 1))
 
         viewModel.state.awaitValue { it?.section == CueSection(1, 1) }
-        assertEquals(listOf<Call>(Call.ChangeSection(CueSection(1, 1))), player.calls)
-    }
-
-    @Test
-    fun `given section change when player reports the old one then the choice stays`() = runTest {
-        playing()
-        val viewModel = playingViewModel()
-        viewModel.onSectionChange(CueSection(1, 1))
-
-        playing(position = 2.seconds)
-
-        viewModel.state.awaitValue { (it?.playProgress?.realPosition ?: Duration.ZERO) >= 2.seconds }
-        assertEquals(CueSection(1, 1), viewModel.state.value?.section)
-    }
-
-    @Test
-    fun `given player repeating a section when creating view model then it is shown`() = runTest {
-        playing(section = CueSection(0, 1))
-
-        val viewModel = viewModel()
-
-        viewModel.state.awaitValue { it?.section == CueSection(0, 1) }
-    }
-
-    @Test
-    fun `given section when playback stops then section stays`() = runTest {
-        playing(section = CueSection(0, 1))
-        val viewModel = viewModel()
-        viewModel.state.awaitValue { it?.section == CueSection(0, 1) }
-
-        player.playbackState.value = null
-
-        viewModel.state.awaitValue { it != null && it.playProgress == null }
-        assertEquals(CueSection(0, 1), viewModel.state.value?.section)
+        assertEquals(emptyList(), player.calls)
     }
 
     @Test
@@ -400,7 +366,8 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
 
     @Test
     fun `given last cue of the section when going to next cue then the section starts over`() = runTest {
-        playing(isPaused = true, position = 24.seconds, section = CueSection(1, 2))
+        repository.update(id, clickTrack.copy(section = CueSection(1, 2)))
+        playing(isPaused = true, position = 24.seconds)
         val viewModel = pausedViewModel()
 
         viewModel.onNextCue()
@@ -409,14 +376,14 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given section when recreating view model then it is restored`() = runTest {
+    fun `given chosen section when opening the click track again then it is still chosen`() = runTest {
         val viewModel = readyViewModel()
         viewModel.onSectionChange(CueSection(1, 1))
         viewModel.state.awaitValue { it?.section != null }
 
-        val recreated = viewModel(componentContext.recreate())
+        val reopened = viewModel(TestComponentContext())
 
-        assertEquals(CueSection(1, 1), recreated.state.value?.section)
+        assertEquals(CueSection(1, 1), reopened.state.awaitValue { it != null }?.section)
     }
 
     @Test

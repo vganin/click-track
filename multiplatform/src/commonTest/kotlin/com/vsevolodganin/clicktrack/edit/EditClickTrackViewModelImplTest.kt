@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -28,7 +29,12 @@ import kotlinx.serialization.json.Json
 class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     private val componentContext = TestComponentContext()
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
-    private val clickTrack = ClickTrack("Track", listOf(DefaultCue.copy(name = "First"), DefaultCue.copy(name = "Second")), loop = false)
+    private val clickTrack = ClickTrack(
+        name = "Track",
+        cues = listOf(DefaultCue.copy(name = "First"), DefaultCue.copy(name = "Second")),
+        loop = false,
+        section = CueSection(1, 1),
+    )
     private val id = repository.insert(clickTrack)
 
     private fun viewModel(
@@ -115,10 +121,9 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         val viewModel = loadedViewModel()
 
         viewModel.onNameChange(" Renamed ")
-        viewModel.onToggleLoop()
         viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(-7))
 
-        val expected = clickTrack.copy(name = "Renamed", loop = true, tempoOffset = BeatsPerMinuteOffset(-7))
+        val expected = clickTrack.copy(name = "Renamed", tempoOffset = BeatsPerMinuteOffset(-7))
         assertEquals(expected, viewModel.clickTrack)
     }
 
@@ -266,7 +271,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         val viewModel = loadedViewModel()
         viewModel.onCueRemove(viewModel.cueId(0))
 
-        viewModel.onToggleLoop()
+        viewModel.onNameChange("Renamed")
 
         assertNull(viewModel.removedCues.value)
     }
@@ -287,7 +292,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     fun `given several changes when undoing all then original click track is back`() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onNameChange("Renamed")
-        viewModel.onToggleLoop()
+        viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(-7))
         viewModel.onItemMove(1, 0)
         viewModel.onItemMoveFinished()
         viewModel.onAddCueClick()
