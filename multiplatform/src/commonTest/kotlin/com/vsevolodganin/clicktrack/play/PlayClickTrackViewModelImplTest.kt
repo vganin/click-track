@@ -251,12 +251,24 @@ class PlayClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `given click track without loop when toggling loop then it is stored looped`() = runTest {
+    fun `given click track without loop when repeating the whole track then it is stored looped`() = runTest {
         val viewModel = readyViewModel()
 
-        viewModel.onToggleLoop()
+        viewModel.onLoopChange(true)
 
         viewModel.state.awaitValue { it?.clickTrack?.value?.loop == true }
+    }
+
+    @Test
+    fun `given player repeating a section when repeating the whole track then the section ends`() = runTest {
+        playing(section = CueSection(0, 1))
+        val viewModel = viewModel()
+        viewModel.state.awaitValue { it?.section == CueSection(0, 1) }
+
+        viewModel.onLoopChange(true)
+
+        viewModel.state.awaitValue { it?.section == null && it?.clickTrack?.value?.loop == true }
+        assertEquals(listOf<Call>(Call.ChangeSection(null)), player.calls)
     }
 
     @Test

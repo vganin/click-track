@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -43,12 +41,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -73,6 +68,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -91,7 +87,6 @@ import androidx.compose.ui.unit.sp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.bpm_value
 import clicktrack.multiplatform.generated.resources.delete_confirmation
-import clicktrack.multiplatform.generated.resources.edit_click_track_loop
 import clicktrack.multiplatform.generated.resources.general_pause
 import clicktrack.multiplatform.generated.resources.general_play
 import clicktrack.multiplatform.generated.resources.general_stop
@@ -114,9 +109,7 @@ import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
 import clicktrack.multiplatform.generated.resources.play_click_track_next_in_bars
 import clicktrack.multiplatform.generated.resources.play_click_track_position
 import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
-import clicktrack.multiplatform.generated.resources.play_click_track_section
-import clicktrack.multiplatform.generated.resources.play_click_track_section_description
-import clicktrack.multiplatform.generated.resources.play_click_track_section_stop
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat
 import clicktrack.multiplatform.generated.resources.play_click_track_share
 import clicktrack.multiplatform.generated.resources.play_click_track_share_description
 import com.vsevolodganin.clicktrack.export.ExportState
@@ -142,13 +135,14 @@ import com.vsevolodganin.clicktrack.play.idlePosition
 import com.vsevolodganin.clicktrack.play.isSounding
 import com.vsevolodganin.clicktrack.ui.piece.BarRing
 import com.vsevolodganin.clicktrack.ui.piece.BeatIndicator
-import com.vsevolodganin.clicktrack.ui.piece.CueSectionSheetContent
 import com.vsevolodganin.clicktrack.ui.piece.CueStrip
 import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetContent
 import com.vsevolodganin.clicktrack.ui.piece.OptionRow
 import com.vsevolodganin.clicktrack.ui.piece.PlayPauseIcon
+import com.vsevolodganin.clicktrack.ui.piece.RepeatSheet
+import com.vsevolodganin.clicktrack.ui.piece.SlidingBottomSheet
 import com.vsevolodganin.clicktrack.ui.piece.TempoText
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.subdivisionIcon
@@ -699,11 +693,7 @@ private fun Controls(viewModel: PlayClickTrackViewModel, state: PlayClickTrackSt
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            LoopButton(
-                isLooped = state.clickTrack.value.loop,
-                isSectionLooped = state.section != null,
-                onToggle = { if (state.section != null) viewModel.onSectionChange(null) else viewModel.onToggleLoop() },
-            )
+            RepeatButton(viewModel, state)
             ControlButton(
                 icon = Icons.Default.SkipNext,
                 description = stringResource(Res.string.play_click_track_next_cue),
@@ -729,12 +719,14 @@ private fun ControlButton(icon: ImageVector, description: String, onClick: () ->
 }
 
 @Composable
-private fun LoopButton(isLooped: Boolean, isSectionLooped: Boolean, onToggle: () -> Unit) {
-    val description = if (isSectionLooped) Res.string.play_click_track_section_stop else Res.string.edit_click_track_loop
+private fun RepeatButton(viewModel: PlayClickTrackViewModel, state: PlayClickTrackState) {
+    val clickTrack = state.clickTrack.value
+    val section = state.section
+    var isSheetOpened by rememberSaveable { mutableStateOf(false) }
 
     FilledIconToggleButton(
-        checked = isLooped || isSectionLooped,
-        onCheckedChange = { onToggle() },
+        checked = clickTrack.loop || section != null,
+        onCheckedChange = { if (clickTrack.cues.size > 1) isSheetOpened = true else viewModel.onLoopChange(!clickTrack.loop) },
         modifier = Modifier.size(CONTROL_BUTTON_SIZE),
         colors = IconButtonDefaults.filledIconToggleButtonColors(
             containerColor = MaterialTheme.colorScheme.controlContainer,
@@ -743,8 +735,32 @@ private fun LoopButton(isLooped: Boolean, isSectionLooped: Boolean, onToggle: ()
             checkedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ),
     ) {
-        Icon(imageVector = Icons.Default.Repeat, contentDescription = stringResource(description))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(imageVector = Icons.Default.Repeat, contentDescription = stringResource(Res.string.play_click_track_repeat))
+            if (section != null) {
+                Text(
+                    text = setOf(section.first + 1, section.last + 1).joinToString("–"),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = with(LocalDensity.current) { 12.dp.toSp() },
+                        lineHeight = with(LocalDensity.current) { 14.dp.toSp() },
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
     }
+
+    RepeatSheet(
+        isOpened = isSheetOpened,
+        clickTrack = clickTrack,
+        section = section,
+        currentCueIndex = {
+            clickTrack.cueAt(state.pendingSeek ?: state.playProgress?.realPosition ?: state.idlePosition)?.index ?: 0
+        },
+        onLoopChange = viewModel::onLoopChange,
+        onSectionChange = viewModel::onSectionChange,
+        onDismiss = { isSheetOpened = false },
+    )
 }
 
 @Composable
@@ -800,10 +816,6 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
             viewModel.inAppExport.closeSheet()
         },
         onDelete = { isConfirmingDeletion = true },
-        section = state.section,
-        currentCueIndex = {
-            state.clickTrack.value.cueAt(state.pendingSeek ?: state.playProgress?.realPosition ?: state.idlePosition)?.index ?: 0
-        },
     )
 
     if (isConfirmingDeletion) {
@@ -815,7 +827,6 @@ private fun TopBar(viewModel: PlayClickTrackViewModel, state: PlayClickTrackStat
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreSheet(
     isOpened: Boolean,
@@ -825,33 +836,8 @@ private fun MoreSheet(
     onExport: () -> Unit,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
-    section: CueSection?,
-    currentCueIndex: () -> Int,
-) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-
-    var isShown by remember { mutableStateOf(isOpened) }
-
-    LaunchedEffect(isOpened) {
-        if (isOpened) {
-            isShown = true
-            sheetState.expand()
-        } else {
-            try {
-                sheetState.hide()
-            } finally {
-                isShown = false
-            }
-        }
-    }
-
-    if (!isOpened && !isShown) return
-
+) = SlidingBottomSheet(isOpened = isOpened, onDismiss = onDismiss) {
     val exports by viewModel.inAppExport.states.collectAsState()
-    var isPickingSection by rememberSaveable { mutableStateOf(false) }
     var content by remember { mutableStateOf<MoreSheetContent>(MoreSheetContent.Options) }
     if (isOpened) {
         content = when {
@@ -860,50 +846,34 @@ private fun MoreSheet(
                     ?: (content as? MoreSheetContent.Export)?.state
                     ?: ExportState.InProgress(clickTrack.value, progress = 0f),
             )
-            isPickingSection -> MoreSheetContent.Section
             else -> MoreSheetContent.Options
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        AnimatedContent(
-            targetState = content,
-            modifier = Modifier
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
-                .navigationBarsPadding(),
-            transitionSpec = { sheetContentTransform() },
-            contentKey = { (it as? MoreSheetContent.Export)?.state?.let { export -> export::class } ?: it },
-        ) { shownContent ->
-            when (shownContent) {
-                MoreSheetContent.Options -> MoreOptions(
-                    onShare = {
-                        onDismiss()
-                        viewModel.onShareClick()
-                    },
-                    onPickSection = { isPickingSection = true }.takeIf { clickTrack.value.cues.size > 1 },
-                    onExport = onExport,
-                    onDelete = {
-                        onDismiss()
-                        onDelete()
-                    },
+    AnimatedContent(
+        targetState = content,
+        transitionSpec = { sheetContentTransform() },
+        contentKey = { (it as? MoreSheetContent.Export)?.state?.let { export -> export::class } ?: it },
+    ) { shownContent ->
+        when (shownContent) {
+            MoreSheetContent.Options -> MoreOptions(
+                onShare = {
+                    onDismiss()
+                    viewModel.onShareClick()
+                },
+                onExport = onExport,
+                onDelete = {
+                    onDismiss()
+                    onDelete()
+                },
+            )
+            is MoreSheetContent.Export -> Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                ExportSheetContent(
+                    state = shownContent.state,
+                    inAppExport = viewModel.inAppExport,
+                    id = clickTrack.id,
+                    onDismiss = onDismiss,
                 )
-                MoreSheetContent.Section -> CueSectionSheetContent(
-                    clickTrack = clickTrack.value,
-                    section = section,
-                    currentCueIndex = remember { currentCueIndex() },
-                    onSectionChange = {
-                        viewModel.onSectionChange(it)
-                        onDismiss()
-                    },
-                )
-                is MoreSheetContent.Export -> Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    ExportSheetContent(
-                        state = shownContent.state,
-                        inAppExport = viewModel.inAppExport,
-                        id = clickTrack.id,
-                        onDismiss = onDismiss,
-                    )
-                }
             }
         }
     }
@@ -911,21 +881,12 @@ private fun MoreSheet(
 
 @Composable
 private fun MoreOptions(
-    onPickSection: (() -> Unit)?,
     onShare: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (onPickSection != null) {
-            OptionRow(
-                icon = Icons.Default.Repeat,
-                title = stringResource(Res.string.play_click_track_section),
-                description = stringResource(Res.string.play_click_track_section_description),
-                onClick = onPickSection,
-            )
-        }
         OptionRow(
             icon = Icons.Default.Share,
             title = stringResource(Res.string.play_click_track_share),
@@ -949,8 +910,6 @@ private fun MoreOptions(
 
 private sealed interface MoreSheetContent {
     data object Options : MoreSheetContent
-
-    data object Section : MoreSheetContent
 
     data class Export(val state: ExportState) : MoreSheetContent
 }
@@ -1084,7 +1043,7 @@ fun PlayClickTrackScreenPreview(
 
             override fun onNextCue() = Unit
 
-            override fun onToggleLoop() = Unit
+            override fun onLoopChange(isLooped: Boolean) = Unit
 
             override fun onSectionChange(section: CueSection?) = Unit
 
@@ -1109,7 +1068,7 @@ fun PlayClickTrackSectionScreenPreview() = PlayClickTrackScreenPreview(position 
 @Composable
 fun PlayClickTrackMoreOptionsPreview() = ClickTrackTheme {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        MoreOptions(onPickSection = {}, onShare = {}, onExport = {}, onDelete = {}, modifier = Modifier.padding(20.dp))
+        MoreOptions(onShare = {}, onExport = {}, onDelete = {}, modifier = Modifier.padding(20.dp))
     }
 }
 

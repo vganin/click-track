@@ -21,7 +21,7 @@ interface PlayClickTrackViewModel {
 
     fun onNextCue()
 
-    fun onToggleLoop()
+    fun onLoopChange(isLooped: Boolean)
 
     fun onSectionChange(section: CueSection?)
 

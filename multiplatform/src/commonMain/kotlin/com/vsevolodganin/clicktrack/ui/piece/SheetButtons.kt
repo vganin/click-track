@@ -21,8 +21,8 @@ fun SheetButtonRow(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-fun PrimarySheetButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier.heightIn(min = BUTTON_HEIGHT), shape = MaterialTheme.shapes.medium) {
+fun PrimarySheetButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(onClick = onClick, modifier = modifier.heightIn(min = BUTTON_HEIGHT), enabled = enabled, shape = MaterialTheme.shapes.medium) {
         Text(text)
     }
 }

@@ -12,13 +12,13 @@ import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
 import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
 import com.vsevolodganin.clicktrack.ui.piece.BeatFlashPreview
-import com.vsevolodganin.clicktrack.ui.piece.CueSectionSheetPreview
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFailedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFinishedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetInProgressPreview
 import com.vsevolodganin.clicktrack.ui.piece.MistakeInFileDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.OpenFileErrorDialogPreview
+import com.vsevolodganin.clicktrack.ui.piece.RepeatSheetPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.AddOptionsPreview
@@ -26,9 +26,9 @@ import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
-import com.vsevolodganin.clicktrack.ui.screen.GradualTempoPlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.GradualTempoEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.GradualTempoEditCuePreview
+import com.vsevolodganin.clicktrack.ui.screen.GradualTempoPlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.LongNameEditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.LongNamesEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
@@ -722,22 +722,42 @@ fun DarkLandscapePlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPrev
 @PreviewTest
 @Preview(device = DEVICE)
 @Composable
-fun CueSectionSheet() = CueSectionSheetPreview()
+fun RepeatSheet() = RepeatSheetPreview()
 
 @PreviewTest
 @Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun DarkCueSectionSheet() = CueSectionSheetPreview()
+fun DarkRepeatSheet() = RepeatSheetPreview()
 
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE)
 @Composable
-fun LandscapeCueSectionSheet() = CueSectionSheetPreview()
+fun LandscapeRepeatSheet() = RepeatSheetPreview()
 
 @PreviewTest
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun DarkLandscapeCueSectionSheet() = CueSectionSheetPreview()
+fun DarkLandscapeRepeatSheet() = RepeatSheetPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun RepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkRepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeRepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeRepeatSheetOff() = RepeatSheetPreview(section = null)
 
 @PreviewTest
 @Preview(device = DEVICE)
