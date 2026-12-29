@@ -245,7 +245,7 @@ class Player(
     }
 
     private fun isPlayingOutside(loop: Loop?, id: PlayableId, duration: Duration): Boolean {
-        val progress = playbackState.value?.takeIf { it.id == id }?.let { it.realPosition / it.duration }
+        val progress = playbackState.value?.takeIf { it.id == id }?.let { it.playedPosition / it.duration }
         return loop != null && progress != null && duration * progress !in loop
     }
 

@@ -592,6 +592,23 @@ class PlayerTest : PlatformTest() {
     }
 
     @Test
+    fun `given repeating section when its end is overdue and click track is edited then playback continues`() = runTest {
+        suspendPlayback = true
+        val section = threeCues.copy(section = CueSection(1, 1))
+        val id = clickTrackRepository.insert(section)
+        backgroundScope.launch(Dispatchers.Default) { playInput(Player.Input(id, startAtProgress = null, soundsId = null)) }
+        calls.awaitValue { it.size == 1 }
+        lastReportProgress(7.99.seconds)
+        playingPosition.value = 4.02.seconds
+        waitInRealTime(100.milliseconds)
+
+        clickTrackRepository.update(id, section.copy(name = "Renamed"))
+
+        calls.awaitValue { it.size == 2 }
+        assertEquals(4020, calls.value[1].startingAt.inWholeMilliseconds)
+    }
+
+    @Test
     fun `given section beyond the click track when playing then the whole click track is played`() = runTest {
         val id = clickTrackRepository.insert(threeCues.copy(section = CueSection(5, 6)))
 
