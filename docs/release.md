@@ -17,7 +17,7 @@ Android and iOS have separate versions and can be released separately. Skip the 
 
 ## 2. Deploy test builds
 
-- [ ] Run [Android Deploy](https://github.com/vganin/click-track/actions/workflows/android-deploy.yml) and [iOS Deploy](https://github.com/vganin/click-track/actions/workflows/ios-deploy.yml) from `main`, with the new version name. They upload to Google Play's internal track and to TestFlight, and create a draft GitHub release with the APK or IPA.
+- [ ] Run [Android Deploy](https://github.com/vganin/click-track/actions/workflows/android-deploy.yml) and [iOS Deploy](https://github.com/vganin/click-track/actions/workflows/ios-deploy.yml) from `main`, with the new version name. They upload to Google Play's internal track and to TestFlight, and create a draft GitHub release with the APK or IPA. Android Deploy also puts the APK in the AppGallery draft.
 - [ ] Install both builds on real devices, over the previous public version, so that migrations and saved state are tested too.
 - [ ] Check playback in the background and with the phone locked, export, and any new features.
 
@@ -58,6 +58,9 @@ Check the current requirements before making new images: [App Store](https://dev
 - [ ] Promote the internal release to production, add the release notes and choose a staged rollout.
 - [ ] Update the store listing and App content if they changed, and send everything for review.
 
+**Huawei AppGallery**
+- [ ] Check that the draft has the new version, add the release notes, update the store listing if it changed, and submit it for review.
+
 **App Store**
 - [ ] Create the version, select the build, and fill in What's New, the screenshots and the videos.
 - [ ] Update the notes in App Review Information: what the app does, how to reach the main features, and what's new.
@@ -68,7 +71,7 @@ If Apple asks for more information, reply in App Store Connect first and press *
 
 ## 6. Release
 
-- [ ] Release the approved iOS version, and check that both store pages show the new versions.
+- [ ] Release the approved iOS version, and check that all store pages show the new versions.
 - [ ] Publish the GitHub release drafts. This creates the version tags.
 - [ ] Update the website in [vganin/vsevolodganin.com](https://github.com/vganin/vsevolodganin.com). Merging to `main` publishes it.
   - Promo page: texts and supported versions in `website-src/pages/click-track/index.tsx`, screenshots in `website-src/public/click-track/screens` (plain iPhone screens without a frame or caption, 660 × 1434 WebP)
