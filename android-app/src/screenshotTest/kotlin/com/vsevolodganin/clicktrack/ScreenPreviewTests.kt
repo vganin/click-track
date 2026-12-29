@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.Density
 import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
+import com.vsevolodganin.clicktrack.player.TempoArtworkPreview
+import com.vsevolodganin.clicktrack.player.VampPlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
 import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
 import com.vsevolodganin.clicktrack.ui.piece.BeatFlashPreview
@@ -18,6 +20,7 @@ import com.vsevolodganin.clicktrack.ui.piece.ExportSheetFinishedPreview
 import com.vsevolodganin.clicktrack.ui.piece.ExportSheetInProgressPreview
 import com.vsevolodganin.clicktrack.ui.piece.MistakeInFileDialogPreview
 import com.vsevolodganin.clicktrack.ui.piece.OpenFileErrorDialogPreview
+import com.vsevolodganin.clicktrack.ui.piece.RepeatSheetPreview
 import com.vsevolodganin.clicktrack.ui.piece.TimeSignatureEditDialogPreview
 import com.vsevolodganin.clicktrack.ui.screen.AboutScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.AddOptionsPreview
@@ -25,16 +28,19 @@ import com.vsevolodganin.clicktrack.ui.screen.ClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.EditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.EmptyClickTrackListScreenPreview
-import com.vsevolodganin.clicktrack.ui.screen.GradualTempoPlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.GradualTempoEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.GradualTempoEditCuePreview
+import com.vsevolodganin.clicktrack.ui.screen.GradualTempoPlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.LongNameEditCuePreview
 import com.vsevolodganin.clicktrack.ui.screen.LongNamesEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.MetronomeScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.OpenedFileScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackMoreOptionsPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackSectionScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackVampScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.RepeatingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingSoundLibraryScreenPreview
@@ -527,6 +533,16 @@ fun DarkLandscapeGradualTempoEditCueScreen() = GradualTempoEditCuePreview()
 fun PlayingNowNotification() = PlayingNowNotificationPreview()
 
 @PreviewTest
+@Preview
+@Composable
+fun TempoArtwork() = TempoArtworkPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun VampPlayingNowNotification() = VampPlayingNowNotificationPreview()
+
+@PreviewTest
 @Preview(device = DEVICE)
 @Composable
 fun ExportNotification() = ExportNotificationPreview()
@@ -695,6 +711,91 @@ fun LandscapeLongNameEditCueScreen() = LongNameEditCuePreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeLongNameEditCueScreen() = LongNameEditCuePreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackSectionScreen() = PlayClickTrackSectionScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun RepeatSheet() = RepeatSheetPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkRepeatSheet() = RepeatSheetPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeRepeatSheet() = RepeatSheetPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeRepeatSheet() = RepeatSheetPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun RepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkRepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeRepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeRepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = SMALL_DEVICE, locale = "ru")
+@Composable
+fun RussianSmallPlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
 
 private const val NARROW_SETTINGS_DEVICE = "spec:width=360dp,height=1500dp,dpi=320"
 private const val FULL_SETTINGS_DEVICE = "spec:width=400dp,height=1500dp,dpi=320"
@@ -891,3 +992,23 @@ fun LandscapeMistakeInFileDialog() = MistakeInFileDialogPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeMistakeInFileDialog() = MistakeInFileDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun RepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkRepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeRepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeRepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()

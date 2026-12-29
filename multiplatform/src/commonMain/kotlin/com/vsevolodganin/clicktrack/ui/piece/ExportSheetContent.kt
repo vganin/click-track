@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,7 +52,6 @@ import com.vsevolodganin.clicktrack.export.exportTexts
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
-import com.vsevolodganin.clicktrack.ui.theme.controlContainer
 import com.vsevolodganin.clicktrack.utils.time.toClockString
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
@@ -110,7 +106,7 @@ private fun InProgress(state: ExportState.InProgress, onCancel: () -> Unit) {
     )
     ExportStrip(state, filledFraction = progress)
     Details(stringResource(Res.string.export_in_progress_hint))
-    SecondaryButton(stringResource(Res.string.general_cancel), onCancel, Modifier.fillMaxWidth())
+    SecondarySheetButton(stringResource(Res.string.general_cancel), onCancel, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -126,7 +122,7 @@ private fun Finished(state: ExportState.Finished, onListenToggle: () -> Unit, on
                 ),
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = onListenToggle, shape = MaterialTheme.shapes.medium, colors = secondaryButtonColors()) {
+            Button(onClick = onListenToggle, shape = MaterialTheme.shapes.medium, colors = secondarySheetButtonColors()) {
                 Icon(
                     imageVector = if (state.isListening) Icons.Default.Stop else Icons.Default.PlayArrow,
                     contentDescription = null,
@@ -139,9 +135,9 @@ private fun Finished(state: ExportState.Finished, onListenToggle: () -> Unit, on
     }
     ExportStrip(state, filledFraction = 1f)
     Details(exportFinishedHint())
-    ButtonRow {
-        SecondaryButton(stringResource(exportTexts.showInFiles), onShowInFiles, Modifier.weight(1f))
-        PrimaryButton(stringResource(Res.string.export_share), onShare, Modifier.weight(1f))
+    SheetButtonRow {
+        SecondarySheetButton(stringResource(exportTexts.showInFiles), onShowInFiles, Modifier.weight(1f))
+        PrimarySheetButton(stringResource(Res.string.export_share), onShare, Modifier.weight(1f))
     }
 }
 
@@ -151,9 +147,9 @@ private fun Missing(state: ExportState.Missing, onRetry: () -> Unit, onDismiss: 
         title = stringResource(exportTexts.missing, state.clickTrack.name),
         text = stringResource(Res.string.export_missing_text),
     )
-    ButtonRow {
-        SecondaryButton(stringResource(Res.string.export_close), onDismiss, Modifier.weight(1f))
-        PrimaryButton(stringResource(Res.string.export_again), onRetry, Modifier.weight(1f))
+    SheetButtonRow {
+        SecondarySheetButton(stringResource(Res.string.export_close), onDismiss, Modifier.weight(1f))
+        PrimarySheetButton(stringResource(Res.string.export_again), onRetry, Modifier.weight(1f))
     }
 }
 
@@ -168,9 +164,9 @@ private fun Failed(state: ExportState.Failed, onRetry: () -> Unit, onDismiss: ()
             },
         ),
     )
-    ButtonRow {
-        SecondaryButton(stringResource(Res.string.export_close), onDismiss, Modifier.weight(1f))
-        PrimaryButton(stringResource(Res.string.export_try_again), onRetry, Modifier.weight(1f))
+    SheetButtonRow {
+        SecondarySheetButton(stringResource(Res.string.export_close), onDismiss, Modifier.weight(1f))
+        PrimarySheetButton(stringResource(Res.string.export_try_again), onRetry, Modifier.weight(1f))
     }
 }
 
@@ -205,38 +201,6 @@ private fun ExportStrip(state: ExportState, filledFraction: Float) {
         filledFraction = filledFraction,
     )
 }
-
-@Composable
-private fun ButtonRow(content: @Composable RowScope.() -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
-}
-
-@Composable
-private fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier.heightIn(min = BUTTON_HEIGHT), shape = MaterialTheme.shapes.medium) {
-        Text(text)
-    }
-}
-
-@Composable
-private fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = BUTTON_HEIGHT),
-        shape = MaterialTheme.shapes.medium,
-        colors = secondaryButtonColors(),
-    ) {
-        Text(text)
-    }
-}
-
-@Composable
-private fun secondaryButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.controlContainer,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-)
-
-private val BUTTON_HEIGHT = 48.dp
 
 @Composable
 private fun ExportSheetPreview(state: ExportState) = ClickTrackTheme {

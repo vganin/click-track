@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythmId
@@ -46,8 +47,9 @@ class NowPlayingContentProviderTest {
     )
 
     private suspend fun content(track: ClickTrack, position: Duration): NowPlayingContent {
-        val progress = flowOf(PlayProgress(position, isPaused = true))
-        return assertNotNull(provider.content(repository.insert(track), isPaused = true, progress).first())
+        val id = repository.insert(track)
+        val playback = flowOf(PlaybackState(id, PlayProgress(position, isPaused = true)))
+        return assertNotNull(provider.content(id, isPaused = true, playback).first())
     }
 
     @Test
@@ -88,11 +90,11 @@ class NowPlayingContentProviderTest {
     @Test
     fun `given count in when it ends then content is provided again from the start of the track`() = runTest {
         val id = repository.insert(clickTrack)
-        val progress = flowOf(PlayProgress((-1).seconds))
+        val playback = flowOf(PlaybackState(id, PlayProgress((-1).seconds)))
 
-        val contents = provider.content(id, isPaused = false, progress).filterNotNull().distinctUntilChanged().take(2).toList()
+        val contents = provider.content(id, isPaused = false, playback).filterNotNull().distinctUntilChanged().take(2).toList()
 
-        val remaining = contents.map { assertNotNull(it.track).cueRemaining }
+        val remaining = contents.map { assertNotNull(it.track?.cueRemaining) }
         assertEquals(listOf(Duration.ZERO, Duration.ZERO), contents.map { assertNotNull(it.track).position })
         assertTrue(remaining.first() > 10.seconds)
         assertTrue(remaining.last() <= remaining.first())
@@ -118,17 +120,24 @@ class NowPlayingContentProviderTest {
     }
 
     @Test
-    fun `given track content when making activity state then strip is flattened to thousandths`() = runTest {
+    fun `given track content when making activity state then it has the cue and its remaining time`() = runTest {
         val content = content(clickTrack, position = 4.seconds)
 
         val state = content.toActivityState()
 
         val track = assertNotNull(state.track)
         assertEquals("Verse", state.title)
-        assertEquals(6, track.strip.size)
-        assertEquals(0, track.strip.first())
-        assertEquals(1000, track.strip[4])
         assertEquals(6.0, track.cueRemainingSeconds)
+    }
+
+    @Test
+    fun `given gradual tempo change when making activity state then strip has the end and both heights of each cue`() = runTest {
+        val gradual = clickTrack.copy(cues = listOf(clickTrack.cues[0], clickTrack.cues[1].copy(endBpm = 120.bpm)))
+        val content = content(gradual, position = 4.seconds)
+
+        val state = content.toActivityState()
+
+        assertEquals(listOf(333, 1000, 1000, 1000, 400, 1000), assertNotNull(state.track).strip)
     }
 
     @Test
@@ -165,5 +174,36 @@ class NowPlayingContentProviderTest {
             listOf(PlayingNowAction.SLOWER, PlayingNowAction.PAUSE, PlayingNowAction.FASTER, PlayingNowAction.STOP),
             state.buttons.map { it.action },
         )
+    }
+
+    @Test
+    fun `given repeated cue when providing content then the same cue is next`() = runTest {
+        val content = content(clickTrack.copy(section = CueSection(1, 1)), position = 15.seconds)
+
+        assertEquals(true, content.track?.hasNextCue)
+        assertEquals(true, content.track?.nextLabel?.contains("Bridge"))
+    }
+
+    @Test
+    fun `given held vamp when providing content then nothing is counted down to the next cue`() = runTest {
+        val id = repository.insert(clickTrack)
+        val playback = flowOf(PlaybackState(id, PlayProgress(4.seconds), heldCueIndex = 0))
+
+        val content = assertNotNull(provider.content(id, isPaused = false, playback).first())
+
+        assertNull(content.track?.cueRemaining)
+        assertNull(content.toActivityState().track?.cueRemainingSeconds)
+        assertEquals(true, content.track?.nextLabel?.contains("Bridge"))
+        assertEquals(true, content.track?.nextLabel != content(clickTrack, position = 4.seconds).track?.nextLabel)
+    }
+
+    @Test
+    fun `given vamp further ahead when providing content then the current cue is still counted down`() = runTest {
+        val id = repository.insert(clickTrack)
+        val playback = flowOf(PlaybackState(id, PlayProgress(4.seconds), heldCueIndex = 1))
+
+        val content = assertNotNull(provider.content(id, isPaused = false, playback).first())
+
+        assertNotNull(content.track?.cueRemaining)
     }
 }

@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -28,7 +29,12 @@ import kotlinx.serialization.json.Json
 class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     private val componentContext = TestComponentContext()
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
-    private val clickTrack = ClickTrack("Track", listOf(DefaultCue.copy(name = "First"), DefaultCue.copy(name = "Second")), loop = false)
+    private val clickTrack = ClickTrack(
+        name = "Track",
+        cues = listOf(DefaultCue.copy(name = "First"), DefaultCue.copy(name = "Second")),
+        loop = false,
+        section = CueSection(1, 1),
+    )
     private val id = repository.insert(clickTrack)
 
     private fun viewModel(
@@ -115,10 +121,9 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         val viewModel = loadedViewModel()
 
         viewModel.onNameChange(" Renamed ")
-        viewModel.onToggleLoop()
         viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(-7))
 
-        val expected = clickTrack.copy(name = "Renamed", loop = true, tempoOffset = BeatsPerMinuteOffset(-7))
+        val expected = clickTrack.copy(name = "Renamed", tempoOffset = BeatsPerMinuteOffset(-7))
         assertEquals(expected, viewModel.clickTrack)
     }
 
@@ -132,6 +137,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         viewModel.onCueTimeSignatureChange(cueId, TimeSignature(5, 8))
         viewModel.onCueDurationChange(cueId, CueDuration.Measures(8))
         viewModel.onCuePatternChange(cueId, NotePattern.STRAIGHT_X4)
+        viewModel.onCueVampChange(cueId, true)
 
         val expected = DefaultCue.copy(
             name = "Intro",
@@ -139,6 +145,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
             timeSignature = TimeSignature(5, 8),
             duration = CueDuration.Measures(8),
             pattern = NotePattern.STRAIGHT_X4,
+            isVamp = true,
         )
         assertEquals(listOf(clickTrack.cues[0], expected), viewModel.clickTrack.cues)
     }
@@ -274,7 +281,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         val viewModel = loadedViewModel()
         viewModel.onCueRemove(viewModel.cueId(0))
 
-        viewModel.onToggleLoop()
+        viewModel.onNameChange("Renamed")
 
         assertNull(viewModel.removedCues.value)
     }
@@ -295,7 +302,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     fun `given several changes when undoing all then original click track is back`() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onNameChange("Renamed")
-        viewModel.onToggleLoop()
+        viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(-7))
         viewModel.onItemMove(1, 0)
         viewModel.onItemMoveFinished()
         viewModel.onAddCueClick()
@@ -538,6 +545,55 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given repeated cue when dragging another one across it and back then the same cue repeats`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onAddCueClick()
+
+        viewModel.onItemMoveStarted(viewModel.cueId(0))
+        viewModel.onItemMove(0, 1)
+        val sectionWhileDragging = viewModel.clickTrack.section
+        viewModel.onItemMove(1, 2)
+        viewModel.onItemMove(2, 0)
+        viewModel.onItemMoveFinished()
+
+        assertEquals(CueSection(0, 0), sectionWhileDragging)
+        assertEquals(CueSection(1, 1), viewModel.clickTrack.section)
+    }
+
+    @Test
+    fun `given repeated cue when choosing the whole track then it repeats and undo returns the cue`() = runTest {
+        val viewModel = loadedViewModel()
+
+        viewModel.onLoopChange(true)
+
+        assertEquals(clickTrack.copy(loop = true, section = null), viewModel.clickTrack)
+        viewModel.onUndoClick()
+        assertEquals(clickTrack, viewModel.clickTrack)
+    }
+
+    @Test
+    fun `given chosen cues when done is clicked then they are stored`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onSectionChange(CueSection(0, 1))
+
+        viewModel.onDoneClick()
+
+        assertEquals(clickTrack.copy(section = CueSection(0, 1)), storedClickTrack())
+    }
+
+    @Test
+    fun `given repeated cue when removing it and undoing then it repeats again`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onCueRemove(viewModel.cueId(1))
+        val sectionAfterRemoval = viewModel.clickTrack.section
+
+        viewModel.onUndoClick()
+
+        assertNull(sectionAfterRemoval)
+        assertEquals(CueSection(1, 1), viewModel.clickTrack.section)
+    }
+
+    @Test
     fun `given selected cues when dragging one of them then all move together as one step`() = runTest {
         val viewModel = loadedViewModel()
         repeat(2) { viewModel.onAddCueClick() }
@@ -554,5 +610,15 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         assertEquals(setOf(ids[0], ids[2]), viewModel.selectionIds.value)
         viewModel.onUndoClick()
         assertEquals(ids, viewModel.state.value!!.cues.map { it.id })
+    }
+
+    @Test
+    fun `given vamp at the end when adding cue then the new one is not a vamp`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onCueVampChange(viewModel.cueId(1), true)
+
+        viewModel.onAddCueClick()
+
+        assertEquals(listOf(false, true, false), viewModel.clickTrack.cues.map { it.isVamp })
     }
 }

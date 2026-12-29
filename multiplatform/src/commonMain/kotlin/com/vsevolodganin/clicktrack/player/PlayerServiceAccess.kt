@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.Flow
 interface PlayerServiceAccess {
     fun start(id: PlayableId, atProgress: Double? = null, soundsId: ClickSoundsId? = null)
 
+    fun continuePastVamp()
+
     fun pause()
 
     fun resume()

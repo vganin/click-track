@@ -19,12 +19,19 @@ import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 
 @Preview
 @Composable
-fun PlayingNowNotificationPreview() = ClickTrackTheme {
+fun PlayingNowNotificationPreview() = PlayingNowNotificationPreview(next = "Then Cue 2, 120 BPM, 5/4")
+
+@Preview
+@Composable
+fun VampPlayingNowNotificationPreview() = PlayingNowNotificationPreview(next = "Repeats, then Cue 2, 120 BPM, 5/4")
+
+@Composable
+private fun PlayingNowNotificationPreview(next: String) = ClickTrackTheme {
     val content = PlayingNowNotificationContent(
         title = PREVIEW_CLICK_TRACK_1.value.name,
         text = "Cue 1, 60 BPM, 3/4",
         status = null,
-        next = "Then Cue 2, 120 BPM, 5/4",
+        next = next,
         track = PlayingNowNotificationContent.Track(PREVIEW_CLICK_TRACK_1.value, cueIndex = 0),
         buttons = emptyList(),
         artwork = PlayerArtwork(

@@ -60,14 +60,14 @@ class PlayerServiceAccessImplTest : PlatformTest() {
 
     @Test
     fun `given access when pausing resuming and stopping then matching commands are sent`() {
-        val commands = listOf(access::pause, access::resume, access::stop)
+        val commands = listOf(access::pause, access::resume, access::stop, access::continuePastVamp)
 
         val actions = commands.map { command ->
             command()
             nextServiceIntent().action
         }
 
-        assertEquals(listOf("pause", "resume", "stop"), actions)
+        assertEquals(listOf("pause", "resume", "stop", "continue_past_vamp"), actions)
     }
 
     @Test

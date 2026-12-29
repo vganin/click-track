@@ -241,4 +241,22 @@ class BeatEffectsImplTest {
         delay(300.milliseconds)
         assertEquals(emptyList(), vibrations.value)
     }
+
+    @Test
+    fun `given repeated section when it starts over then the beat after it does not vibrate`() = runBlocking {
+        preferences.vibrateOnBeat.value = true
+        val metronome = PlaybackState(
+            id = ClickTrackId.Builtin.Metronome,
+            progress = PlayProgress(position = 900.milliseconds, notAfter = 999.milliseconds),
+            duration = 2.seconds,
+        )
+
+        player.playbackState.value = metronome
+        delay(300.milliseconds)
+        player.playbackState.value = metronome.copy(progress = PlayProgress(position = 480.milliseconds, notAfter = 999.milliseconds))
+
+        vibrations.awaitValue { it.isNotEmpty() }
+        delay(200.milliseconds)
+        assertEquals(1, vibrations.value.size)
+    }
 }

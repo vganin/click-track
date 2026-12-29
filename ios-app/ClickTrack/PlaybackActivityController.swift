@@ -118,8 +118,8 @@ final class PlaybackActivityController: PlaybackActivity {
     }
 
     private func staleDate(_ state: PlaybackActivityState) -> Date? {
-        guard !state.isPaused, let track = state.track else { return nil }
-        return Date().addingTimeInterval(track.cueRemainingSeconds + Self.staleDelay)
+        guard !state.isPaused, let remaining = state.track?.cueRemainingSeconds?.doubleValue else { return nil }
+        return Date().addingTimeInterval(remaining + Self.staleDelay)
     }
 
     private static let staleDelay: TimeInterval = 2
@@ -140,14 +140,14 @@ final class PlaybackActivityController: PlaybackActivity {
             url: state.url,
             track: state.track.map { track in
                 let now = Date()
-                let cueEnd = now.addingTimeInterval(track.cueRemainingSeconds)
+                let remaining = track.cueRemainingSeconds?.doubleValue
+                let cueEnd = remaining.map { now.addingTimeInterval($0) }
                 return PlaybackActivityAttributes.ContentState.Track(
                     strip: track.strip.map(\.intValue),
                     cueIndex: Int(track.cueIndex),
                     nextLabel: track.nextLabel,
-                    cueStart: min(now, cueEnd.addingTimeInterval(-track.cueDurationSeconds)),
-                    cueEnd: cueEnd,
-                    pausedRemainingSeconds: state.isPaused ? Int(track.cueRemainingSeconds.rounded(.up)) : nil
+                    countdown: cueEnd.map { min(now, $0.addingTimeInterval(-track.cueDurationSeconds))...$0 },
+                    pausedRemainingSeconds: state.isPaused ? remaining.map { Int($0.rounded(.up)) } : nil
                 )
             }
         )

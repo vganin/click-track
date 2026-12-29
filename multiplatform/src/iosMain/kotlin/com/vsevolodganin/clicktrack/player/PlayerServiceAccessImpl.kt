@@ -7,6 +7,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.PlayableId
 import com.vsevolodganin.clicktrack.model.cueAt
+import com.vsevolodganin.clicktrack.model.nearestPlayedPosition
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.previousCueIndex
 import com.vsevolodganin.clicktrack.model.startOfCue
@@ -60,6 +61,7 @@ class PlayerServiceAccessImpl(
         val soundsId: ClickSoundsId?,
         val isPaused: Boolean,
         val seekCount: Int = 0,
+        val continueCount: Int = 0,
     )
 
     private val state = MutableStateFlow<State?>(null)
@@ -83,8 +85,13 @@ class PlayerServiceAccessImpl(
                 soundsId = soundsId,
                 isPaused = false,
                 seekCount = if (atProgress == null) previous?.seekCount ?: seekCount else ++seekCount,
+                continueCount = previous?.continueCount ?: 0,
             )
         }
+    }
+
+    override fun continuePastVamp() {
+        state.update { it?.copy(continueCount = it.continueCount + 1, startAtProgress = null) }
     }
 
     override fun pause() {
@@ -133,7 +140,7 @@ class PlayerServiceAccessImpl(
             .map { state -> state?.let { NowPlayingItem(it.id, it.isPaused) } }
             .distinctUntilChanged()
             .flatMapLatest { item ->
-                if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, progressOf(item.id))
+                if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, playbackOf(item.id))
             }
             .combine(isSessionActive) { content, isSessionActive -> content.takeIf { isSessionActive } }
             .combine(displaySettings(), ::Pair)
@@ -169,7 +176,7 @@ class PlayerServiceAccessImpl(
 
                 override fun onNextCue() = seekToNextCue()
 
-                override fun onSeek(position: Duration) = seekInClickTrack { _, _ -> position }
+                override fun onSeek(position: Duration) = seekInClickTrack { clickTrack, _ -> clickTrack.nearestPlayedPosition(position) }
             },
         )
     }
@@ -190,7 +197,7 @@ class PlayerServiceAccessImpl(
     }
 
     private fun seekToPreviousCue() = seekInClickTrack { clickTrack, position ->
-        clickTrack.cueAt(position)?.previousCueIndex()?.let(clickTrack::startOfCue)
+        clickTrack.cueAt(position)?.let(clickTrack::previousCueIndex)?.let(clickTrack::startOfCue)
     }
 
     private fun seekToNextCue() = seekInClickTrack { clickTrack, position ->
@@ -221,13 +228,13 @@ class PlayerServiceAccessImpl(
         }
     }
 
-    private fun progressOf(id: PlayableId): Flow<PlayProgress?> {
-        return player.playbackState().map { playbackState -> playbackState?.takeIf { it.id == id }?.progress }
-    }
+    private fun playbackOf(id: PlayableId): Flow<PlaybackState?> = player.playbackState().map { it?.takeIf { it.id == id } }
+
+    private fun progressOf(id: PlayableId): Flow<PlayProgress?> = playbackOf(id).map { it?.progress }
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, continueCount)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay) {

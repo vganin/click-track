@@ -19,6 +19,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -66,6 +67,7 @@ class EditClickTrackViewModelImpl(
     )
     private var savedClickTrack: ClickTrack? = stateKeeper.consume(SAVED_CLICK_TRACK_KEY, ClickTrack.serializer())
     private var isSaved = false
+    private var move: Move? = null
     private val lengthConverter = CueLengthConverter()
 
     override val state: StateFlow<EditClickTrackState?> = _state
@@ -156,12 +158,16 @@ class EditClickTrackViewModelImpl(
         copy(name = name)
     }
 
-    override fun onToggleLoop() = edit(EditChange.Single) {
-        copy(loop = !loop)
-    }
-
     override fun onTempoOffsetChange(offset: BeatsPerMinuteOffset) = edit(EditChange.TempoOffset) {
         copy(tempoOffset = offset)
+    }
+
+    override fun onLoopChange(isLooped: Boolean) = edit(EditChange.Single) {
+        copy(loop = isLooped, section = null)
+    }
+
+    override fun onSectionChange(section: CueSection) = edit(EditChange.Single) {
+        copy(section = section)
     }
 
     override fun onAddCueClick() = edit(EditChange.Single) {
@@ -190,8 +196,7 @@ class EditClickTrackViewModelImpl(
         edit(EditChange.Single) {
             val remainingCues = cues - removedCues.toSet()
             val previousCue = cues.take(selectedCueIndex).lastOrNull { it.id !in ids }
-            copy(
-                cues = remainingCues,
+            withCues(remainingCues).copy(
                 selectedCueId = if (selectedCue?.id in ids) (previousCue ?: remainingCues.first()).id else selectedCueId,
             )
         }
@@ -211,7 +216,7 @@ class EditClickTrackViewModelImpl(
                 val index = cues.indexOfFirst { it.id == id }
                 if (index < 0) return@edit this
                 val duplicate = EditCueState(cue = cue.copy(name = copyName))
-                copy(cues = cues.toMutableList().apply { add(index + 1, duplicate) }, selectedCueId = duplicate.id)
+                withCues(cues.toMutableList().apply { add(index + 1, duplicate) }).copy(selectedCueId = duplicate.id)
             }
         }
     }
@@ -259,19 +264,29 @@ class EditClickTrackViewModelImpl(
         copy(pattern = pattern)
     }
 
-    override fun onItemMoveStarted(id: String) = selection.startMove(id)
+    override fun onCueVampChange(id: String, isVamp: Boolean) = editCue(id, EditChange.Single) {
+        copy(isVamp = isVamp)
+    }
+
+    override fun onItemMoveStarted(id: String) {
+        selection.startMove(id)
+        val current = _state.value ?: return
+        move = Move(before = current, ids = if (selection.stackLead.value != null) selection.selected.value else setOf(id))
+    }
 
     override fun onItemMove(from: Int, to: Int) = edit(EditChange.Move) {
-        copy(cues = selection.move(cues, from, to) { it.id })
+        val move = move ?: Move(before = this, ids = setOf(cues[from].id))
+        withCues(selection.move(cues, from, to) { it.id }, move.ids, move.before)
     }
 
     override fun onItemMoveFinished() {
         if (selection.stackLead.value != null) onItemMove(0, 0)
         selection.finishMove()
+        move = null
         history.finishMove()
     }
 
-    private fun Cue.followingCue() = copy(name = null, bpm = finalBpm, endBpm = null)
+    private fun Cue.followingCue() = copy(name = null, bpm = finalBpm, endBpm = null, isVamp = false)
 
     private fun editCue(id: String, change: EditChange, transform: Cue.() -> Cue) = edit(change) {
         copy(cues = cues.replace(cues.indexOfFirst { it.id == id }) { it.copy(cue = it.cue.transform()) })
@@ -308,6 +323,8 @@ class EditClickTrackViewModelImpl(
             loop = true,
         )
     }
+
+    private class Move(val before: EditClickTrackState, val ids: Set<String>)
 
     private companion object {
         val DEFAULT_TEMPO_CHANGE = BeatsPerMinuteOffset(20)

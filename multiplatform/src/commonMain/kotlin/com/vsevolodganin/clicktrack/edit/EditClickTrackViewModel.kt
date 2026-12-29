@@ -3,6 +3,7 @@ package com.vsevolodganin.clicktrack.edit
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
 import kotlinx.coroutines.flow.StateFlow
@@ -36,9 +37,11 @@ interface EditClickTrackViewModel {
 
     fun onNameChange(name: String)
 
-    fun onToggleLoop()
-
     fun onTempoOffsetChange(offset: BeatsPerMinuteOffset)
+
+    fun onLoopChange(isLooped: Boolean)
+
+    fun onSectionChange(section: CueSection)
 
     fun onAddCueClick()
 
@@ -71,6 +74,8 @@ interface EditClickTrackViewModel {
     fun onCueDurationTypeChange(id: String, durationType: CueDuration.Type)
 
     fun onCuePatternChange(id: String, pattern: NotePattern)
+
+    fun onCueVampChange(id: String, isVamp: Boolean)
 
     fun onItemMoveStarted(id: String)
 

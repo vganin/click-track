@@ -11,6 +11,8 @@ class FakePlayerServiceAccess : PlayerServiceAccess {
     sealed interface Call {
         data class Start(val id: PlayableId, val atProgress: Double?, val soundsId: ClickSoundsId?) : Call
 
+        data object ContinuePastVamp : Call
+
         data object Pause : Call
 
         data object Resume : Call
@@ -23,6 +25,10 @@ class FakePlayerServiceAccess : PlayerServiceAccess {
 
     override fun start(id: PlayableId, atProgress: Double?, soundsId: ClickSoundsId?) {
         calls += Call.Start(id, atProgress, soundsId)
+    }
+
+    override fun continuePastVamp() {
+        calls += Call.ContinuePastVamp
     }
 
     override fun pause() {
