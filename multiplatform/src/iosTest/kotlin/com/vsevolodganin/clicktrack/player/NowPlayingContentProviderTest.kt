@@ -44,7 +44,6 @@ class NowPlayingContentProviderTest {
         ),
         loop = false,
     )
-    private val gradualClickTrack = clickTrack.copy(cues = clickTrack.cues.map { if (it.name == "Bridge") it.copy(endBpm = 120.bpm) else it })
 
     private suspend fun content(track: ClickTrack, position: Duration): NowPlayingContent {
         val progress = flowOf(PlayProgress(position, isPaused = true))
@@ -131,7 +130,8 @@ class NowPlayingContentProviderTest {
 
     @Test
     fun `given gradual tempo change when making activity state then strip has the end and both heights of each cue`() = runTest {
-        val content = content(gradualClickTrack, position = 4.seconds)
+        val gradual = clickTrack.copy(cues = listOf(clickTrack.cues[0], clickTrack.cues[1].copy(endBpm = 120.bpm)))
+        val content = content(gradual, position = 4.seconds)
 
         val state = content.toActivityState()
 
