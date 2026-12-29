@@ -12,9 +12,9 @@ class AppGallery(private val clientId: String, clientSecret: String, private val
     private val client = HttpClient.newHttpClient()
     private val accessToken = accessToken(clientSecret)
 
-    fun uploadToDraft(packageName: String, apk: File, fileName: String) {
+    fun uploadToDraft(packageName: String, apk: File, fileName: String, isForMainlandChina: Boolean) {
         val appId = appId(packageName)
-        val objectId = uploadFile(appId, apk, fileName, isForMainlandChina = "CN" in releaseCountries(appId))
+        val objectId = uploadFile(appId, apk, fileName, isForMainlandChina)
         val packageId = addPackage(appId, objectId, fileName)
         awaitPackageParsed(appId, packageId)
     }
@@ -36,13 +36,6 @@ class AppGallery(private val clientId: String, clientSecret: String, private val
         val response = request("GET", "appid-list?packageName=${encode(packageName)}")
         val app = (response["appids"] as List<*>?)?.firstOrNull() as Map<*, *>?
         return app?.get("value") as String? ?: throw GradleException("AppGallery Connect has no app with package name $packageName")
-    }
-
-    private fun releaseCountries(appId: String): List<String> {
-        val appInfo = request("GET", "app-info?appId=$appId")["appInfo"] as Map<*, *>?
-        val countries = appInfo?.get("publishCountry") as String?
-        if (countries.isNullOrEmpty()) throw GradleException("The AppGallery draft has no release countries saved")
-        return countries.split(",")
     }
 
     private fun uploadFile(appId: String, file: File, fileName: String, isForMainlandChina: Boolean): String {

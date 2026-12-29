@@ -225,11 +225,13 @@ tasks.register("uploadAppGalleryDraft") {
     val serviceAccountJson = providers.environmentVariable("PLAY_SERVICE_ACCOUNT_JSON")
     val clientId = providers.environmentVariable("HUAWEI_CLIENT_ID")
     val clientSecret = providers.environmentVariable("HUAWEI_CLIENT_SECRET")
+    val isForMainlandChina = providers.environmentVariable("HUAWEI_MAINLAND_CHINA").map(String::toBooleanStrict)
     doLast {
         val apk = apkFile.get().asFile
         val appGallery = AppGallery(clientId.get(), clientSecret.get())
         PlayGeneratedApks.downloadUniversalApk(serviceAccountJson.get(), ReleaseDraft.ANDROID_PACKAGE_NAME, versionCode.get(), apk)
-        appGallery.uploadToDraft(ReleaseDraft.ANDROID_PACKAGE_NAME, apk, "click-track-v${versionName.get()}.apk")
+        val fileName = "click-track-v${versionName.get()}.apk"
+        appGallery.uploadToDraft(ReleaseDraft.ANDROID_PACKAGE_NAME, apk, fileName, isForMainlandChina.get())
         println("Uploaded version ${versionName.get()} (${versionCode.get()}) to the AppGallery draft")
     }
 }
