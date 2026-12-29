@@ -10,6 +10,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.player.TempoArtworkPreview
+import com.vsevolodganin.clicktrack.player.VampPlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
 import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
 import com.vsevolodganin.clicktrack.ui.piece.BeatFlashPreview
@@ -37,6 +38,7 @@ import com.vsevolodganin.clicktrack.ui.screen.OpenedFileScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackMoreOptionsPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackSectionScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackVampScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.RepeatingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
@@ -538,6 +540,11 @@ fun TempoArtwork() = TempoArtworkPreview()
 @PreviewTest
 @Preview(device = DEVICE)
 @Composable
+fun VampPlayingNowNotification() = VampPlayingNowNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
 fun ExportNotification() = ExportNotificationPreview()
 
 @PreviewTest
@@ -764,6 +771,31 @@ fun LandscapeRepeatSheetOff() = RepeatSheetPreview(section = null)
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeRepeatSheetOff() = RepeatSheetPreview(section = null)
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun PlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkPlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
+@PreviewTest
+@Preview(device = SMALL_DEVICE, locale = "ru")
+@Composable
+fun RussianSmallPlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
 
 private const val NARROW_SETTINGS_DEVICE = "spec:width=360dp,height=1500dp,dpi=320"
 private const val FULL_SETTINGS_DEVICE = "spec:width=400dp,height=1500dp,dpi=320"

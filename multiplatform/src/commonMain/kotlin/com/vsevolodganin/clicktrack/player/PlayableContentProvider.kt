@@ -34,7 +34,7 @@ class PlayableContentProvider(
                 clickTrackRepository.getById(id).map { it?.value }
             }
             is ClickTrackId.Opened -> {
-                openedClickTracks.items.map { items -> items.firstOrNull { it.id == id }?.value }.distinctUntilChanged()
+                openedClickTracks.items.map { items -> items.firstOrNull { it.id == id }?.value?.withoutVamps() }.distinctUntilChanged()
             }
             is ClickTrackId.Builtin.ClickSoundsTest -> {
                 flowOf(soundTestClickTrack())
@@ -45,6 +45,8 @@ class PlayableContentProvider(
             }
         }
     }
+
+    private fun ClickTrack.withoutVamps() = copy(cues = cues.map { it.copy(isVamp = false) })
 
     private fun metronomeFlow(name: String): Flow<ClickTrack> = combine(
         userPreferences.metronomeBpm.flow,

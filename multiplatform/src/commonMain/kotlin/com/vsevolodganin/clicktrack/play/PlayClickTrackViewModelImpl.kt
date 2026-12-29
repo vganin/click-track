@@ -67,13 +67,16 @@ class PlayClickTrackViewModelImpl(
     private val seekPosition = MutableStateFlow<Duration?>(null)
     private val pendingSeek = MutableStateFlow<PendingSeek?>(null)
     private val heardSeekCount = MutableStateFlow(0)
+    private val pendingContinueCount = MutableStateFlow(0)
+    private var heardContinueCount = 0
 
     override val state: StateFlow<PlayClickTrackState?> = combine(
         clickTrackRepository.getById(config.id).filterNotNull(),
         playerServiceAccess.playbackState(),
         seekPosition,
         pendingSeek,
-    ) { clickTrack, playbackState, seekPosition, pendingSeek ->
+        pendingContinueCount,
+    ) { clickTrack, playbackState, seekPosition, pendingSeek, pendingContinueCount ->
         val progress = grabIf(playbackState?.id == clickTrack.id) { playbackState?.progress }
         PlayClickTrackState(
             clickTrack = clickTrack,
@@ -85,6 +88,8 @@ class PlayClickTrackViewModelImpl(
             pendingSeek = pendingSeek
                 ?.takeIf { progress != null && playbackState != null && playbackState.seekCount < it.seekCount }
                 ?.position,
+            heldCueIndex = playbackState?.heldCueIndex
+                ?.takeIf { progress?.isPaused == false && playbackState.continueCount >= pendingContinueCount },
         )
     }.stateIn(scope, SharingStarted.Eagerly, consumeSavedState())
 
@@ -94,7 +99,11 @@ class PlayClickTrackViewModelImpl(
         scope.launch {
             playerServiceAccess.playbackState().collect { playbackState ->
                 heardSeekCount.value = playbackState?.seekCount ?: 0
-                if (playbackState?.id != config.id) pendingSeek.value = null
+                heardContinueCount = playbackState?.continueCount ?: 0
+                if (playbackState?.id != config.id) {
+                    pendingSeek.value = null
+                    pendingContinueCount.value = 0
+                }
                 if (playbackState?.id == config.id && !playbackState.progress.isPaused) seekPosition.value = null
             }
         }
@@ -157,6 +166,12 @@ class PlayClickTrackViewModelImpl(
             val stored = clickTrackRepository.getById(config.id).first()?.value ?: return@launch
             clickTrackRepository.update(config.id, change(stored))
         }
+    }
+
+    override fun onContinue() {
+        if (state.value?.heldCueIndex == null) return
+        pendingContinueCount.value = heardContinueCount + 1
+        playerServiceAccess.continuePastVamp()
     }
 
     private fun startAt(position: Duration) {

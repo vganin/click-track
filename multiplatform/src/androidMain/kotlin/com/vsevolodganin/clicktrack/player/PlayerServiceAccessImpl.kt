@@ -56,6 +56,8 @@ class PlayerServiceAccessImpl(
     override fun start(id: PlayableId, atProgress: Double?, soundsId: ClickSoundsId?) =
         PlayerService.start(activity, id, atProgress, soundsId)
 
+    override fun continuePastVamp() = PlayerService.continuePastVamp(activity)
+
     override fun pause() = PlayerService.pause(activity)
 
     override fun resume() = PlayerService.resume(activity)

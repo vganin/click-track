@@ -11,6 +11,7 @@ data class PlayClickTrackState(
     val clickTrack: ClickTrackWithDatabaseId,
     val playProgress: PlayProgress?,
     val pendingSeek: Duration? = null,
+    val heldCueIndex: Int? = null,
 )
 
 val PlayClickTrackState.isSounding: Boolean get() = playProgress?.isPaused == false

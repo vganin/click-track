@@ -139,19 +139,21 @@ private struct RemainingTimeText: View {
     let track: PlaybackActivityAttributes.ContentState.Track
 
     var body: some View {
-        text
-            .font(.system(size: 13, weight: .medium))
-            .monospacedDigit()
-            .multilineTextAlignment(.trailing)
-            .foregroundStyle(Color.playbackSecondaryText)
-            .frame(width: 64, alignment: .trailing)
+        if let text {
+            text
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(Color.playbackSecondaryText)
+                .frame(width: 64, alignment: .trailing)
+        }
     }
 
-    private var text: Text {
+    private var text: Text? {
         if let seconds = track.pausedRemainingSeconds {
             return Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
         }
-        return Text(timerInterval: track.cueStart...track.cueEnd, countsDown: true)
+        return track.countdown.map { Text(timerInterval: $0, countsDown: true) }
     }
 }
 

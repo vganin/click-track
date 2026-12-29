@@ -29,7 +29,7 @@ suspend fun NowPlayingContent.toActivityState() = PlaybackActivityState(
             cueIndex = track.cueIndex,
             nextLabel = track.nextLabel.take(MAX_TEXT_LENGTH),
             cueDurationSeconds = track.cueDuration.toDouble(DurationUnit.SECONDS),
-            cueRemainingSeconds = track.cueRemaining.toDouble(DurationUnit.SECONDS),
+            cueRemainingSeconds = track.cueRemaining?.toDouble(DurationUnit.SECONDS),
         )
     },
 )

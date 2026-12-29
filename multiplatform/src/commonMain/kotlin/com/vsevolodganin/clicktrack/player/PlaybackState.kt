@@ -11,6 +11,8 @@ data class PlaybackState(
     val progress: PlayProgress,
     val seekCount: Int = 0,
     val duration: Duration? = null,
+    val heldCueIndex: Int? = null,
+    val continueCount: Int = 0,
 ) {
     fun progressIn(shownDuration: Duration): PlayProgress {
         if (duration == null || duration == shownDuration || !duration.isPositive() || !shownDuration.isPositive()) return progress

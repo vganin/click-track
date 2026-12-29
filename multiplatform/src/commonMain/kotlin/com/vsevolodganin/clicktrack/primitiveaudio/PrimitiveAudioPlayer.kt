@@ -8,9 +8,9 @@ expect class PrimitiveAudioPlayer {
 
     suspend fun play(
         startingAt: Duration,
-        iteration: OpenEndRange<Duration>,
+        segments: Sequence<PlaybackSegment>,
         playerEvents: Sequence<PlayerEvent>,
-        reportProgress: (Duration) -> Unit,
+        reportProgress: (PlayedPosition) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     )
 

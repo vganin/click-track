@@ -13,6 +13,7 @@ data class Cue(
     val pattern: NotePattern = NotePattern.STRAIGHT_X1,
     val accents: List<BeatAccent>? = null,
     val endBpm: BeatsPerMinute? = null,
+    val isVamp: Boolean = false,
 ) {
     val finalBpm: BeatsPerMinute get() = endBpm ?: bpm
 

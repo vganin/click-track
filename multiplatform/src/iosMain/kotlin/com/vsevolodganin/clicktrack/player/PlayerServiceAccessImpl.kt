@@ -61,6 +61,7 @@ class PlayerServiceAccessImpl(
         val soundsId: ClickSoundsId?,
         val isPaused: Boolean,
         val seekCount: Int = 0,
+        val continueCount: Int = 0,
     )
 
     private val state = MutableStateFlow<State?>(null)
@@ -84,8 +85,13 @@ class PlayerServiceAccessImpl(
                 soundsId = soundsId,
                 isPaused = false,
                 seekCount = if (atProgress == null) previous?.seekCount ?: seekCount else ++seekCount,
+                continueCount = previous?.continueCount ?: 0,
             )
         }
+    }
+
+    override fun continuePastVamp() {
+        state.update { it?.copy(continueCount = it.continueCount + 1, startAtProgress = null) }
     }
 
     override fun pause() {
@@ -134,7 +140,7 @@ class PlayerServiceAccessImpl(
             .map { state -> state?.let { NowPlayingItem(it.id, it.isPaused) } }
             .distinctUntilChanged()
             .flatMapLatest { item ->
-                if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, progressOf(item.id))
+                if (item == null) flowOf(null) else nowPlayingContentProvider.content(item.id, item.isPaused, playbackOf(item.id))
             }
             .combine(isSessionActive) { content, isSessionActive -> content.takeIf { isSessionActive } }
             .combine(displaySettings(), ::Pair)
@@ -222,13 +228,13 @@ class PlayerServiceAccessImpl(
         }
     }
 
-    private fun progressOf(id: PlayableId): Flow<PlayProgress?> {
-        return player.playbackState().map { playbackState -> playbackState?.takeIf { it.id == id }?.progress }
-    }
+    private fun playbackOf(id: PlayableId): Flow<PlaybackState?> = player.playbackState().map { it?.takeIf { it.id == id } }
+
+    private fun progressOf(id: PlayableId): Flow<PlayProgress?> = playbackOf(id).map { it?.progress }
 
     private suspend fun playbackComponent() = coroutineScope {
         launch {
-            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused)
+            fun State.toPlayerInput() = Player.Input(id, startAtProgress, soundsId, seekCount, isPaused, continueCount)
 
             state.map { it != null }.distinctUntilChanged().collectLatest { startPlay ->
                 if (startPlay) {

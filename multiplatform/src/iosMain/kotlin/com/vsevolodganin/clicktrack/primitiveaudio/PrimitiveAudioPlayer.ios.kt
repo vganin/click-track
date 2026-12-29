@@ -60,17 +60,17 @@ actual class PrimitiveAudioPlayer(
 
     actual suspend fun play(
         startingAt: Duration,
-        iteration: OpenEndRange<Duration>,
+        segments: Sequence<PlaybackSegment>,
         playerEvents: Sequence<PlayerEvent>,
-        reportProgress: (Duration) -> Unit,
+        reportProgress: (PlayedPosition) -> Unit,
         soundSourceProvider: SoundSourceProvider,
     ) {
         var isEngineStopped = restarts.tryReceive().isSuccess
-        playThroughRestarts(startingAt, iteration, playerEvents, restarts, TimeSource.Monotonic) { position, events ->
+        playThroughRestarts(startingAt, segments, playerEvents, restarts, TimeSource.Monotonic) { position, segments, events ->
             if (isEngineStopped) releaseEngine()
             isEngineStopped = true
             val switcher = (engine ?: startEngine()).switcher
-            switcher.play(position, iteration, events, reportProgress, soundSourceProvider)
+            switcher.play(position, segments, events, reportProgress, soundSourceProvider)
         }
     }
 
