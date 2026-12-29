@@ -21,6 +21,7 @@ import com.vsevolodganin.clicktrack.testutil.createTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
@@ -118,7 +119,8 @@ class OpenedFileViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onSaveClick()
 
-        val stored = repository.getAll().awaitValue { it.size == 2 }
+        importer.messages.first()
+        val stored = repository.getAll().first()
         assertEquals(listOf(first, second), stored.map { it.value })
     }
 
