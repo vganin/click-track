@@ -18,6 +18,7 @@ import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -157,6 +158,14 @@ class EditClickTrackViewModelImpl(
 
     override fun onTempoOffsetChange(offset: BeatsPerMinuteOffset) = edit(EditChange.TempoOffset) {
         copy(tempoOffset = offset)
+    }
+
+    override fun onLoopChange(isLooped: Boolean) = edit(EditChange.Single) {
+        copy(loop = isLooped, section = null)
+    }
+
+    override fun onSectionChange(section: CueSection) = edit(EditChange.Single) {
+        copy(section = section)
     }
 
     override fun onAddCueClick() = edit(EditChange.Single) {

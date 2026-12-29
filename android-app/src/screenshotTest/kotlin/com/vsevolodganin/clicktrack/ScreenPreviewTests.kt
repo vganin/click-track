@@ -37,6 +37,7 @@ import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackMoreOptionsPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PlayClickTrackSectionScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.PolyrhythmsScreenPreview
+import com.vsevolodganin.clicktrack.ui.screen.RepeatingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingClickTrackListScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingEditClickTrackScreenPreview
 import com.vsevolodganin.clicktrack.ui.screen.SelectingSoundLibraryScreenPreview
@@ -953,3 +954,23 @@ fun LandscapeMistakeInFileDialog() = MistakeInFileDialogPreview()
 @Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun DarkLandscapeMistakeInFileDialog() = MistakeInFileDialogPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun RepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkRepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE)
+@Composable
+fun LandscapeRepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()
+
+@PreviewTest
+@Preview(device = LANDSCAPE_DEVICE, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun DarkLandscapeRepeatingEditClickTrackScreen() = RepeatingEditClickTrackScreenPreview()

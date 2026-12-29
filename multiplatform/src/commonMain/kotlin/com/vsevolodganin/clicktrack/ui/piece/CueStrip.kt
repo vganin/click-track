@@ -72,7 +72,7 @@ fun CueStrip(
             val shape = Path().apply { addRoundRect(RoundRect(left, 0f, left + width, size.height, radius)) }
 
             clipPath(shape) {
-                val alpha = if (section == null || index in section.indices) 1f else OUTSIDE_SECTION_ALPHA
+                val alpha = if (section == null || index in section.indices || index == selectedCueIndex) 1f else OUTSIDE_SECTION_ALPHA
                 val fillColor = if (index == selectedCueIndex) activeFillColor else idleFillColor
                 drawRect(color = trackColor, topLeft = Offset(left, 0f), size = Size(width, size.height), alpha = alpha)
                 drawFill(segment, left, width, width, fillColor, alpha)

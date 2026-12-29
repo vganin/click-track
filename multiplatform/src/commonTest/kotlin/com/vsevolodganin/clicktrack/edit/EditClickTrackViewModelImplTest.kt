@@ -549,6 +549,27 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given repeated cue when choosing the whole track then it repeats and undo returns the cue`() = runTest {
+        val viewModel = loadedViewModel()
+
+        viewModel.onLoopChange(true)
+
+        assertEquals(clickTrack.copy(loop = true, section = null), viewModel.clickTrack)
+        viewModel.onUndoClick()
+        assertEquals(clickTrack, viewModel.clickTrack)
+    }
+
+    @Test
+    fun `given chosen cues when done is clicked then they are stored`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onSectionChange(CueSection(0, 1))
+
+        viewModel.onDoneClick()
+
+        assertEquals(clickTrack.copy(section = CueSection(0, 1)), storedClickTrack())
+    }
+
+    @Test
     fun `given repeated cue when removing it and undoing then it repeats again`() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onCueRemove(viewModel.cueId(1))

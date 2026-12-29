@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class CueSection(val first: Int, val last: Int) {
     val indices: IntRange get() = first..last
+
+    val cueNumbers: String get() = setOf(first + 1, last + 1).joinToString("–")
 }
 
 val ClickTrack.repeatedSection: CueSection?
@@ -17,6 +19,8 @@ val ClickTrack.repeatedSection: CueSection?
 
 fun ClickTrack.rangeOf(section: CueSection?): OpenEndRange<Duration> =
     if (section == null) Duration.ZERO..<durationInTime else startOfCue(section.first)..<startOfCue(section.last + 1)
+
+val ClickTrack.isRepeated: Boolean get() = loop || repeatedSection != null
 
 val ClickTrack.playedRange: OpenEndRange<Duration> get() = rangeOf(repeatedSection)
 

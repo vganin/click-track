@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,6 +87,8 @@ import clicktrack.multiplatform.generated.resources.edit_click_track_last_cue
 import clicktrack.multiplatform.generated.resources.edit_click_track_leave_description
 import clicktrack.multiplatform.generated.resources.edit_click_track_leave_discard
 import clicktrack.multiplatform.generated.resources.edit_click_track_leave_title
+import clicktrack.multiplatform.generated.resources.edit_click_track_repeated_cue
+import clicktrack.multiplatform.generated.resources.edit_click_track_repeated_cues
 import clicktrack.multiplatform.generated.resources.edit_click_track_screen_title
 import clicktrack.multiplatform.generated.resources.edit_click_track_title_hint
 import clicktrack.multiplatform.generated.resources.edit_click_track_undo
@@ -94,6 +97,9 @@ import clicktrack.multiplatform.generated.resources.general_undo
 import clicktrack.multiplatform.generated.resources.play_click_track_cue_position
 import clicktrack.multiplatform.generated.resources.play_click_track_next_cue
 import clicktrack.multiplatform.generated.resources.play_click_track_previous_cue
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat_off
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat_track
 import com.vsevolodganin.clicktrack.common.collapsed
 import com.vsevolodganin.clicktrack.edit.EditClickTrackState
 import com.vsevolodganin.clicktrack.edit.EditClickTrackViewModel
@@ -106,9 +112,12 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TempoCurve
 import com.vsevolodganin.clicktrack.model.TimeSignature
+import com.vsevolodganin.clicktrack.model.isRepeated
+import com.vsevolodganin.clicktrack.model.repeatedSection
 import com.vsevolodganin.clicktrack.model.tempoRange
 import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.ui.piece.CueEditor
@@ -121,6 +130,7 @@ import com.vsevolodganin.clicktrack.ui.piece.KeepDraggedItemInPlace
 import com.vsevolodganin.clicktrack.ui.piece.NameField
 import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.NumberInputFormat
+import com.vsevolodganin.clicktrack.ui.piece.RepeatSheet
 import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
 import com.vsevolodganin.clicktrack.ui.piece.SelectionMark
 import com.vsevolodganin.clicktrack.ui.piece.SelectionTopBar
@@ -408,6 +418,7 @@ private fun CueList(
 
     val clickTrack = remember(state) { state.toClickTrack() }
     val tempoRange = remember(clickTrack) { clickTrack.tempoRange() }
+    val section = clickTrack.repeatedSection
 
     LazyColumn(
         state = listState,
@@ -430,6 +441,7 @@ private fun CueList(
             CueStrip(
                 clickTrack = clickTrack,
                 selectedCueIndex = activeCueIndex,
+                section = section,
                 modifier = Modifier
                     .padding(start = 16.dp, top = 14.dp, end = 16.dp)
                     .fillMaxWidth()
@@ -446,7 +458,17 @@ private fun CueList(
             )
         }
 
+        item {
+            Repeat(
+                viewModel = viewModel,
+                clickTrack = clickTrack,
+                selectedCueIndex = state.selectedCueIndex,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            )
+        }
+
         itemsIndexed(items = cues, key = { _, cue -> cue.id }) { index, cue ->
+            val cueIndex = if (cues.size == state.cues.size) index else state.cues.indexOf(cue)
             ReorderableItem(state = reorderableListState, key = cue.id) { isDragging ->
                 RemovableItem(
                     isRemovable = state.cues.size > 1,
@@ -455,7 +477,8 @@ private fun CueList(
                 ) {
                     CueListItem(
                         cue = cue.cue,
-                        index = if (cues.size == state.cues.size) index else state.cues.indexOf(cue),
+                        index = cueIndex,
+                        isRepeated = section?.let { cueIndex in it.indices },
                         tempoOffset = state.tempoOffset,
                         tempoRange = tempoRange,
                         isActive = index == activeCueIndex && !isSelecting,
@@ -533,6 +556,51 @@ private fun TempoOffset(
     }
 }
 
+@Composable
+private fun Repeat(
+    viewModel: EditClickTrackViewModel,
+    clickTrack: ClickTrack,
+    selectedCueIndex: Int,
+    modifier: Modifier = Modifier,
+) {
+    val section = clickTrack.repeatedSection
+    var isSheetOpened by rememberSaveable { mutableStateOf(false) }
+
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(Res.string.play_click_track_repeat),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        WideButton(
+            icon = Icons.Default.Repeat,
+            text = when {
+                section != null ->
+                    pluralStringResource(
+                        Res.plurals.edit_click_track_repeated_cues,
+                        section.indices.count().coerceAtMost(2),
+                        section.cueNumbers,
+                    )
+                clickTrack.loop -> stringResource(Res.string.play_click_track_repeat_track)
+                else -> stringResource(Res.string.play_click_track_repeat_off)
+            },
+            onClick = { if (clickTrack.cues.size > 1) isSheetOpened = true else viewModel.onLoopChange(!clickTrack.isRepeated) },
+            height = 48.dp,
+        )
+    }
+
+    RepeatSheet(
+        isOpened = isSheetOpened,
+        clickTrack = clickTrack,
+        section = section,
+        currentCueIndex = { selectedCueIndex },
+        onLoopChange = viewModel::onLoopChange,
+        onSectionChange = viewModel::onSectionChange,
+        onDismiss = { isSheetOpened = false },
+    )
+}
+
 private fun signedNumber(value: Int): String = when {
     value > 0 -> "+$value"
     value < 0 -> "−${-value}"
@@ -559,6 +627,7 @@ private fun RemovableItem(isRemovable: Boolean, isSwipeEnabled: Boolean, onRemov
 private fun CueListItem(
     cue: Cue,
     index: Int,
+    isRepeated: Boolean?,
     tempoOffset: BeatsPerMinuteOffset,
     tempoRange: IntRange,
     isActive: Boolean,
@@ -585,7 +654,9 @@ private fun CueListItem(
         stackSize = stackSize,
     ) {
         Row(
-            modifier = Modifier.padding(start = 3.dp, top = 10.dp, end = if (isSelecting) 9.dp else 16.dp, bottom = 10.dp),
+            modifier = Modifier
+                .alpha(if (isRepeated == false && !isActive && !isSelecting) NOT_REPEATED_ALPHA else 1f)
+                .padding(start = 3.dp, top = 10.dp, end = if (isSelecting) 9.dp else 16.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DragHandle(modifier = dragHandleModifier, isVisible = !isSelecting || isSelected)
@@ -602,13 +673,22 @@ private fun CueListItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = cue.description(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (isRepeated == true) {
+                        Icon(
+                            imageVector = Icons.Default.Repeat,
+                            contentDescription = stringResource(Res.string.edit_click_track_repeated_cue),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Text(
+                        text = cue.description(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             TempoText(
                 text = cue.tempoText(tempoOffset),
@@ -772,9 +852,10 @@ private fun WideButton(
     }
 }
 
-private const val NUMBER_OF_ITEMS_BEFORE_CUES = 3
+private const val NUMBER_OF_ITEMS_BEFORE_CUES = 4
 private val TEMPO_OFFSET_RANGE = -998..998
 private val CUE_PADDING = 4.dp
+private const val NOT_REPEATED_ALPHA = 0.45f
 
 private val LONG_NAMES_CLICK_TRACK = PREVIEW_CLICK_TRACK_1.value.let { clickTrack ->
     clickTrack.copy(
@@ -828,6 +909,10 @@ private fun previewViewModel(
 
     override fun onTempoOffsetChange(offset: BeatsPerMinuteOffset) = Unit
 
+    override fun onLoopChange(isLooped: Boolean) = Unit
+
+    override fun onSectionChange(section: CueSection) = Unit
+
     override fun onAddCueClick() = Unit
 
     override fun onCueSelect(id: String) = Unit
@@ -871,6 +956,14 @@ private fun previewViewModel(
 @Composable
 fun EditClickTrackScreenPreview() = ClickTrackTheme {
     EditClickTrackScreenView(viewModel = remember { previewViewModel() })
+}
+
+@Preview
+@Composable
+fun RepeatingEditClickTrackScreenPreview() = ClickTrackTheme {
+    EditClickTrackScreenView(
+        viewModel = remember { previewViewModel(clickTrack = PREVIEW_CLICK_TRACK_1.value.copy(section = CueSection(1, 2))) },
+    )
 }
 
 @Preview

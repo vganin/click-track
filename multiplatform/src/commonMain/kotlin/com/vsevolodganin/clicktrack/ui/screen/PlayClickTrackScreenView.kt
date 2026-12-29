@@ -119,6 +119,7 @@ import com.vsevolodganin.clicktrack.model.PlayProgress
 import com.vsevolodganin.clicktrack.model.barsAt
 import com.vsevolodganin.clicktrack.model.cueAt
 import com.vsevolodganin.clicktrack.model.cueStartNear
+import com.vsevolodganin.clicktrack.model.isRepeated
 import com.vsevolodganin.clicktrack.model.nearestPlayedPosition
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.repeatedSection
@@ -668,14 +669,14 @@ private fun RepeatButton(viewModel: PlayClickTrackViewModel, state: PlayClickTra
     var isSheetOpened by rememberSaveable { mutableStateOf(false) }
 
     FilledIconToggleButton(
-        checked = clickTrack.loop || section != null,
+        checked = clickTrack.isRepeated,
         onCheckedChange = {
             if (clickTrack.cues.size >
                 1
             ) {
                 isSheetOpened = true
             } else {
-                viewModel.onLoopChange(section == null && !clickTrack.loop)
+                viewModel.onLoopChange(!clickTrack.isRepeated)
             }
         },
         modifier = Modifier.size(CONTROL_BUTTON_SIZE),
@@ -690,7 +691,7 @@ private fun RepeatButton(viewModel: PlayClickTrackViewModel, state: PlayClickTra
             Icon(imageVector = Icons.Default.Repeat, contentDescription = stringResource(Res.string.play_click_track_repeat))
             if (section != null) {
                 Text(
-                    text = setOf(section.first + 1, section.last + 1).joinToString("–"),
+                    text = section.cueNumbers,
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontSize = with(LocalDensity.current) { 12.dp.toSp() },
                         lineHeight = with(LocalDensity.current) { 14.dp.toSp() },
