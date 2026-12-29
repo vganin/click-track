@@ -235,6 +235,6 @@ private class GitHubApi(private val repository: String, private val token: Strin
     }
 }
 
-private fun parse(json: String): Any = JsonSlurper().parseText(json)
+internal fun parse(json: String): Any = JsonSlurper().parseText(json)
 
-private fun encode(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8)
+internal fun encode(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8)

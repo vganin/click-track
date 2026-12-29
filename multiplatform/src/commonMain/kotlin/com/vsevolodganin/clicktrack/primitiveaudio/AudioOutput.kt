@@ -83,8 +83,9 @@ internal class AudioOutput(private val sink: AudioSink, private val logger: Logg
         return delayFrames > 0
     }
 
-    fun letClickFinish(delayFrames: Int, sharedClick: SharedClick?): Boolean {
-        val frame = maxOf(sink.headFrame + delayFrames, sharedClick?.let { it.frame + 1 } ?: 0)
+    fun letClickFinish(delayFrames: Int, isContinued: Boolean, sharedClick: SharedClick?): Boolean {
+        val swapFrame = maxOf(sink.headFrame + delayFrames, if (isContinued) positionReadFrame else 0)
+        val frame = maxOf(swapFrame, sharedClick?.let { it.frame + 1 } ?: 0)
         while (clicks.isNotEmpty() && framesUntil(clicks.first().last) < 0) clicks.removeFirst()
         val index = clicks.indexOfLast { it.first < frame }
         val click = clicks.getOrNull(index) ?: return false
