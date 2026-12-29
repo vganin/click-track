@@ -50,7 +50,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -122,6 +121,7 @@ import com.vsevolodganin.clicktrack.ui.piece.DarkTopAppBarWithBack
 import com.vsevolodganin.clicktrack.ui.piece.DeleteConfirmationDialog
 import com.vsevolodganin.clicktrack.ui.piece.DragHandle
 import com.vsevolodganin.clicktrack.ui.piece.KeepDraggedItemInPlace
+import com.vsevolodganin.clicktrack.ui.piece.NameField
 import com.vsevolodganin.clicktrack.ui.piece.NumberEditorState
 import com.vsevolodganin.clicktrack.ui.piece.NumberInputFormat
 import com.vsevolodganin.clicktrack.ui.piece.SelectableCard
@@ -133,7 +133,6 @@ import com.vsevolodganin.clicktrack.ui.piece.ToggleChip
 import com.vsevolodganin.clicktrack.ui.piece.cueDisplayName
 import com.vsevolodganin.clicktrack.ui.piece.description
 import com.vsevolodganin.clicktrack.ui.piece.finishNumberEditingOnOutsideTouch
-import com.vsevolodganin.clicktrack.ui.piece.plainTextFieldColors
 import com.vsevolodganin.clicktrack.ui.piece.tempoFillLevel
 import com.vsevolodganin.clicktrack.ui.piece.tempoFillPath
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
@@ -420,16 +419,14 @@ private fun CueList(
         contentPadding = contentPadding,
     ) {
         item {
-            TextField(
-                value = state.name,
-                onValueChange = viewModel::onNameChange,
+            NameField(
+                name = state.name,
+                onNameChange = viewModel::onNameChange,
+                textStyle = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth(),
                 placeholder = { Text(text = stringResource(Res.string.edit_click_track_title_hint)) },
-                textStyle = MaterialTheme.typography.headlineSmall,
-                singleLine = true,
-                colors = plainTextFieldColors(),
             )
         }
 
@@ -801,6 +798,13 @@ private const val NUMBER_OF_ITEMS_BEFORE_CUES = 3
 private val TEMPO_OFFSET_RANGE = -998..998
 private val CUE_PADDING = 4.dp
 
+private val LONG_NAMES_CLICK_TRACK = PREVIEW_CLICK_TRACK_1.value.let { clickTrack ->
+    clickTrack.copy(
+        name = "Grieg – In the Hall of the Mountain King",
+        cues = clickTrack.cues.map { it.copy(name = "Second verse – drums drop out, bass keeps going") },
+    )
+}
+
 private fun previewViewModel(
     selectedCueIndices: Set<Int> = emptySet(),
     clickTrack: ClickTrack = PREVIEW_CLICK_TRACK_1.value,
@@ -901,6 +905,12 @@ fun SelectingEditClickTrackScreenPreview() = ClickTrackTheme {
 
 @Preview
 @Composable
+fun LongNamesEditClickTrackScreenPreview() = ClickTrackTheme {
+    EditClickTrackScreenView(viewModel = remember { previewViewModel(clickTrack = LONG_NAMES_CLICK_TRACK) })
+}
+
+@Preview
+@Composable
 fun GradualTempoEditClickTrackScreenPreview() = ClickTrackTheme {
     EditClickTrackScreenView(
         viewModel = remember { previewViewModel(clickTrack = PREVIEW_GRADUAL_TEMPO_CLICK_TRACK.value, openedCueIndex = 1) },
@@ -915,6 +925,10 @@ fun EditCuePreview() = CuePanelPreview(previewViewModel())
 @Composable
 fun GradualTempoEditCuePreview() =
     CuePanelPreview(previewViewModel(clickTrack = PREVIEW_GRADUAL_TEMPO_CLICK_TRACK.value, openedCueIndex = 1))
+
+@Preview
+@Composable
+fun LongNameEditCuePreview() = CuePanelPreview(previewViewModel(clickTrack = LONG_NAMES_CLICK_TRACK))
 
 @Composable
 private fun CuePanelPreview(viewModel: EditClickTrackViewModel) = ClickTrackTheme {

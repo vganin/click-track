@@ -255,6 +255,7 @@ Normal releases are deployed from main. When main already has features that a ho
 - `EditHistory` keeps the states before each change for Undo. It lives in the instance keeper, so it survives rotation but not process death. Changes with an equal `EditChange` made within 600 ms are one step, and so is a whole drag. `EditChange.Single` never merges. Undo in the cue sheet uses the same history but stops at the checkpoint set when the sheet opens, because the sheet hides everything else. Undo selects the cue it changes.
 - The cue panel is a bottom sheet in portrait and the right half of the screen in landscape. The view model tracks which cue is selected; whether the sheet is open is UI state.
 - A click track always keeps at least one cue: `onCueRemove` ignores the last one, and its row isn't swipeable. With all cues selected, the delete button is dimmed and explains why. `SwipeToDelete` hides its content before calling `onDeleted`, so an ignored deletion would leave an invisible row.
+- Track and cue names wrap in `NameField`, so that the whole name can be seen and tapped. A name still has no line breaks: Enter closes the keyboard, and pasted line breaks become spaces.
 
 **Training screen.**
 - `TrainingSettings` holds the form, `TrainingValidState` is what's stored in preferences. The generated click track is part of the screen state, and the same cues are saved by "Create click track".
