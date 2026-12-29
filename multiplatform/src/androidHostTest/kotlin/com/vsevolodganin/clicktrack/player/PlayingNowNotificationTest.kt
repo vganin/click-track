@@ -158,9 +158,9 @@ class PlayingNowNotificationTest : PlatformTest() {
 
     @Test
     fun `given repeated cue when creating content then the same cue comes next`() = runTest {
-        val section = CueSection(0, 0)
+        val repeating = clickTrack.copy(section = CueSection(0, 0))
 
-        val content = clickTrackNotificationContent(clickTrack, cueIndex = 0, isPaused = false, section)
+        val content = clickTrackNotificationContent(repeating, cueIndex = 0, isPaused = false)
 
         assertEquals("Then Verse, 70 BPM, 3/4", content.next)
     }

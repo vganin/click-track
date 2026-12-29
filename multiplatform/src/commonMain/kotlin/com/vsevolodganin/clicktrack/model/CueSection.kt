@@ -9,18 +9,19 @@ data class CueSection(val first: Int, val last: Int) {
     val indices: IntRange get() = first..last
 }
 
-fun ClickTrack.fitted(section: CueSection?): CueSection? {
-    if (section == null || section.first > cues.lastIndex) return null
-    val fitted = section.copy(last = minOf(section.last, cues.lastIndex))
-    return fitted.takeIf { !rangeOf(it).isEmpty() }
-}
+val ClickTrack.repeatedSection: CueSection?
+    get() = section
+        ?.takeIf { it.first in cues.indices && it.last >= it.first }
+        ?.let { it.copy(last = minOf(it.last, cues.lastIndex)) }
+        ?.takeIf { !rangeOf(it).isEmpty() }
 
 fun ClickTrack.rangeOf(section: CueSection?): OpenEndRange<Duration> =
     if (section == null) Duration.ZERO..<durationInTime else startOfCue(section.first)..<startOfCue(section.last + 1)
 
-fun ClickTrack.nearestPositionIn(section: CueSection?, position: Duration): Duration {
-    if (section == null) return position
-    val range = rangeOf(section)
+val ClickTrack.playedRange: OpenEndRange<Duration> get() = rangeOf(repeatedSection)
+
+fun ClickTrack.nearestPlayedPosition(position: Duration): Duration {
+    val range = rangeOf(repeatedSection ?: return position)
     return position.coerceAtMost(range.lastPosition).coerceAtLeast(range.start)
 }
 

@@ -23,7 +23,7 @@ interface PlayClickTrackViewModel {
 
     fun onLoopChange(isLooped: Boolean)
 
-    fun onSectionChange(section: CueSection?)
+    fun onSectionChange(section: CueSection)
 
     fun onEditClick()
 

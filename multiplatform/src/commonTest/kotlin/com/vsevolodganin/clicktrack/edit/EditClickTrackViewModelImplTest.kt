@@ -6,6 +6,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -28,7 +29,12 @@ import kotlinx.serialization.json.Json
 class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     private val componentContext = TestComponentContext()
     private val repository = ClickTrackRepository(createTestDatabase(), Json)
-    private val clickTrack = ClickTrack("Track", listOf(DefaultCue.copy(name = "First"), DefaultCue.copy(name = "Second")), loop = false)
+    private val clickTrack = ClickTrack(
+        name = "Track",
+        cues = listOf(DefaultCue.copy(name = "First"), DefaultCue.copy(name = "Second")),
+        loop = false,
+        section = CueSection(1, 1),
+    )
     private val id = repository.insert(clickTrack)
 
     private fun viewModel(

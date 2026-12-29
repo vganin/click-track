@@ -9,7 +9,6 @@ import clicktrack.multiplatform.generated.resources.player_service_notification_
 import clicktrack.multiplatform.generated.resources.player_service_notification_paused
 import clicktrack.multiplatform.generated.resources.player_service_notification_polyrhythm_title
 import com.vsevolodganin.clicktrack.model.ClickTrack
-import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.TwoLayerPolyrhythm
 import com.vsevolodganin.clicktrack.model.nextCueIndex
 import com.vsevolodganin.clicktrack.model.tempoText
@@ -31,13 +30,8 @@ data class PlayingNowNotificationContent(
     val isPaused: Boolean get() = buttons.any { it.action == PlayingNowAction.RESUME }
 }
 
-suspend fun clickTrackNotificationContent(
-    clickTrack: ClickTrack,
-    cueIndex: Int,
-    isPaused: Boolean,
-    section: CueSection? = null,
-): PlayingNowNotificationContent {
-    val nextCueIndex = clickTrack.nextCueIndex(cueIndex, section)
+suspend fun clickTrackNotificationContent(clickTrack: ClickTrack, cueIndex: Int, isPaused: Boolean): PlayingNowNotificationContent {
+    val nextCueIndex = clickTrack.nextCueIndex(cueIndex)
     return PlayingNowNotificationContent(
         title = clickTrack.name,
         text = clickTrack.cueDescription(cueIndex),

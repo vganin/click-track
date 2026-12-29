@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.Cue
 import com.vsevolodganin.clicktrack.model.CueDuration
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.model.NotePattern
 import com.vsevolodganin.clicktrack.model.TimeSignature
@@ -30,6 +31,7 @@ class ClickTrackFileFormatTest {
         ),
         loop = true,
         tempoOffset = BeatsPerMinuteOffset(-5),
+        section = CueSection(1, 2),
     )
 
     private fun file(cue: String = CUE) = """{"clickTracks":[{"name":"Song","cues":[$cue],"loop":false}]}"""
