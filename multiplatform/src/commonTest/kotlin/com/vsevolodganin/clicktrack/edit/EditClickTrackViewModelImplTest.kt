@@ -115,10 +115,9 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         val viewModel = loadedViewModel()
 
         viewModel.onNameChange(" Renamed ")
-        viewModel.onToggleLoop()
         viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(-7))
 
-        val expected = clickTrack.copy(name = "Renamed", loop = true, tempoOffset = BeatsPerMinuteOffset(-7))
+        val expected = clickTrack.copy(name = "Renamed", tempoOffset = BeatsPerMinuteOffset(-7))
         assertEquals(expected, viewModel.clickTrack)
     }
 
@@ -264,7 +263,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
         val viewModel = loadedViewModel()
         viewModel.onCueRemove(viewModel.cueId(0))
 
-        viewModel.onToggleLoop()
+        viewModel.onNameChange("Renamed")
 
         assertNull(viewModel.removedCues.value)
     }
@@ -285,7 +284,7 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     fun `given several changes when undoing all then original click track is back`() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onNameChange("Renamed")
-        viewModel.onToggleLoop()
+        viewModel.onTempoOffsetChange(BeatsPerMinuteOffset(-7))
         viewModel.onItemMove(1, 0)
         viewModel.onItemMoveFinished()
         viewModel.onAddCueClick()

@@ -154,10 +154,6 @@ class EditClickTrackViewModelImpl(
         copy(name = name)
     }
 
-    override fun onToggleLoop() = edit(EditChange.Single) {
-        copy(loop = !loop)
-    }
-
     override fun onTempoOffsetChange(offset: BeatsPerMinuteOffset) = edit(EditChange.TempoOffset) {
         copy(tempoOffset = offset)
     }

@@ -36,8 +36,6 @@ interface EditClickTrackViewModel {
 
     fun onNameChange(name: String)
 
-    fun onToggleLoop()
-
     fun onTempoOffsetChange(offset: BeatsPerMinuteOffset)
 
     fun onAddCueClick()

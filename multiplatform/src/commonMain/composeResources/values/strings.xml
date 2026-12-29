@@ -103,7 +103,6 @@
     <string name="edit_click_track_leave_description">If you don’t save, the changes to this click track will be lost.</string>
     <string name="edit_click_track_leave_discard">Don’t save</string>
     <string name="edit_click_track_leave_title">Save changes?</string>
-    <string name="edit_click_track_loop">Loop</string>
     <string name="edit_click_track_screen_title">Edit</string>
     <string name="edit_click_track_title_hint">Name your click track</string>
     <string name="edit_click_track_undo">Undo last change</string>
