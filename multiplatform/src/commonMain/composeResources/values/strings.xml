@@ -195,6 +195,8 @@
     <string name="play_click_track_bar">Bar in the cue</string>
     <string name="play_click_track_bar_position">Bar %1$d of %2$d</string>
     <string name="play_click_track_continue">Continue</string>
+    <string name="play_click_track_continue_to">Continue to %1$s</string>
+    <string name="play_click_track_vamp_status">Repeating until you continue</string>
     <string name="play_click_track_cue_position">Cue %1$d of %2$d</string>
     <string name="play_click_track_count_in">Count-in</string>
     <string name="play_click_track_delete">Delete click track</string>

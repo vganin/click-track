@@ -779,6 +779,11 @@ fun LandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
 @Composable
 fun DarkLandscapePlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
 
+@PreviewTest
+@Preview(device = SMALL_DEVICE, locale = "ru")
+@Composable
+fun RussianSmallPlayClickTrackVampScreen() = PlayClickTrackVampScreenPreview()
+
 private const val NARROW_SETTINGS_DEVICE = "spec:width=360dp,height=1500dp,dpi=320"
 private const val FULL_SETTINGS_DEVICE = "spec:width=400dp,height=1500dp,dpi=320"
 private const val LANDSCAPE_FULL_SETTINGS_DEVICE = "spec:width=1100dp,height=1000dp,dpi=320"
