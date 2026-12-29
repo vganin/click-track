@@ -163,10 +163,11 @@ class PlayClickTrackViewModelImpl(
         onSeek(clickTrack.startOfCue(nextIndex))
     }
 
-    override fun onToggleLoop() {
+    override fun onLoopChange(isLooped: Boolean) {
+        if (state.value?.section != null) onSectionChange(null)
         scope.launch {
             val clickTrack = clickTrackRepository.getById(config.id).first()?.value ?: return@launch
-            clickTrackRepository.update(config.id, clickTrack.copy(loop = !clickTrack.loop))
+            if (clickTrack.loop != isLooped) clickTrackRepository.update(config.id, clickTrack.copy(loop = isLooped))
         }
     }
 

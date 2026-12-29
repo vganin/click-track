@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,10 +27,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import clicktrack.multiplatform.generated.resources.Res
 import clicktrack.multiplatform.generated.resources.bpm_value
-import clicktrack.multiplatform.generated.resources.play_click_track_section
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat_cues
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat_off
+import clicktrack.multiplatform.generated.resources.play_click_track_repeat_track
 import clicktrack.multiplatform.generated.resources.play_click_track_section_hint
 import clicktrack.multiplatform.generated.resources.play_click_track_section_repeat
-import clicktrack.multiplatform.generated.resources.play_click_track_section_stop
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.CueSectionPicker
@@ -37,30 +40,78 @@ import com.vsevolodganin.clicktrack.model.tempoText
 import com.vsevolodganin.clicktrack.ui.preview.PREVIEW_CLICK_TRACK_1
 import com.vsevolodganin.clicktrack.ui.theme.ClickTrackTheme
 import com.vsevolodganin.clicktrack.ui.theme.controlContainer
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun CueSectionSheetContent(
+fun RepeatSheet(
+    isOpened: Boolean,
+    clickTrack: ClickTrack,
+    section: CueSection?,
+    currentCueIndex: () -> Int,
+    onLoopChange: (Boolean) -> Unit,
+    onSectionChange: (CueSection) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    SlidingBottomSheet(isOpened = isOpened, onDismiss = onDismiss) {
+        RepeatSheetContent(
+            clickTrack = clickTrack,
+            section = section,
+            currentCueIndex = remember { currentCueIndex() },
+            onLoopChange = {
+                onLoopChange(it)
+                onDismiss()
+            },
+            onSectionChange = {
+                onSectionChange(it)
+                onDismiss()
+            },
+        )
+    }
+}
+
+@Composable
+private fun RepeatSheetContent(
     clickTrack: ClickTrack,
     section: CueSection?,
     currentCueIndex: Int,
-    onSectionChange: (CueSection?) -> Unit,
+    onLoopChange: (Boolean) -> Unit,
+    onSectionChange: (CueSection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var picker by rememberSaveable(stateSaver = CueSectionPickerSaver) {
-        mutableStateOf(CueSectionPicker(section ?: CueSection(currentCueIndex, currentCueIndex)))
-    }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = picker.section.first)
+    var picker by rememberSaveable(stateSaver = CueSectionPickerSaver) { mutableStateOf(section?.let(::CueSectionPicker)) }
+    val pickedSection = picker?.section
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = pickedSection?.first ?: currentCueIndex)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = stringResource(Res.string.play_click_track_section), style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = stringResource(Res.string.play_click_track_section_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(text = stringResource(Res.string.play_click_track_repeat), style = MaterialTheme.typography.titleLarge)
+        SegmentedChoice(
+            options = RepeatMode.entries,
+            selected = when {
+                pickedSection != null -> RepeatMode.CUES
+                clickTrack.loop -> RepeatMode.TRACK
+                else -> RepeatMode.OFF
+            },
+            onSelect = { mode ->
+                when (mode) {
+                    RepeatMode.OFF -> {
+                        picker = null
+                        onLoopChange(false)
+                    }
+                    RepeatMode.TRACK -> {
+                        picker = null
+                        onLoopChange(true)
+                    }
+                    RepeatMode.CUES -> if (picker == null) picker = CueSectionPicker(CueSection(currentCueIndex, currentCueIndex))
+                }
+            },
+            label = { stringResource(it.label) },
+        )
+        Text(
+            text = stringResource(Res.string.play_click_track_section_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         LazyColumn(
             modifier = Modifier.weight(1f, fill = false),
             state = listState,
@@ -70,25 +121,17 @@ fun CueSectionSheetContent(
                 CueRow(
                     clickTrack = clickTrack,
                     index = index,
-                    isSelected = index in picker.section.indices,
-                    onClick = { picker = picker.pick(index) },
+                    isSelected = pickedSection != null && index in pickedSection.indices,
+                    onClick = { picker = (picker ?: CueSectionPicker(CueSection(index, index))).pick(index) },
                 )
             }
         }
-        SheetButtonRow {
-            if (section != null) {
-                SecondarySheetButton(
-                    text = stringResource(Res.string.play_click_track_section_stop),
-                    onClick = { onSectionChange(null) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            PrimarySheetButton(
-                text = stringResource(Res.string.play_click_track_section_repeat),
-                onClick = { onSectionChange(picker.section) },
-                modifier = Modifier.weight(1f),
-            )
-        }
+        PrimarySheetButton(
+            text = stringResource(Res.string.play_click_track_section_repeat),
+            onClick = { pickedSection?.let(onSectionChange) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = pickedSection != null,
+        )
     }
 }
 
@@ -132,20 +175,27 @@ private fun CueRow(clickTrack: ClickTrack, index: Int, isSelected: Boolean, onCl
     }
 }
 
-private val CueSectionPickerSaver = listSaver<CueSectionPicker, Any>(
-    save = { listOf(it.section.first, it.section.last, it.isPickingLast) },
+private enum class RepeatMode(val label: StringResource) {
+    OFF(Res.string.play_click_track_repeat_off),
+    TRACK(Res.string.play_click_track_repeat_track),
+    CUES(Res.string.play_click_track_repeat_cues),
+}
+
+private val CueSectionPickerSaver = listSaver<CueSectionPicker?, Any>(
+    save = { picker -> picker?.let { listOf(it.section.first, it.section.last, it.isPickingLast) }.orEmpty() },
     restore = { (first, last, isPickingLast) -> CueSectionPicker(CueSection(first as Int, last as Int), isPickingLast as Boolean) },
 )
 
 @Preview
 @Composable
-fun CueSectionSheetPreview() = ClickTrackTheme {
+fun RepeatSheetPreview(section: CueSection? = CueSection(1, 2)) = ClickTrackTheme {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.padding(20.dp)) {
-            CueSectionSheetContent(
+            RepeatSheetContent(
                 clickTrack = PREVIEW_CLICK_TRACK_1.value,
-                section = CueSection(1, 2),
-                currentCueIndex = 1,
+                section = section,
+                currentCueIndex = 0,
+                onLoopChange = {},
                 onSectionChange = {},
             )
         }
