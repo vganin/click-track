@@ -533,6 +533,34 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `given repeated cue when dragging another one across it and back then the same cue repeats`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onAddCueClick()
+
+        viewModel.onItemMoveStarted(viewModel.cueId(0))
+        viewModel.onItemMove(0, 1)
+        val sectionWhileDragging = viewModel.clickTrack.section
+        viewModel.onItemMove(1, 2)
+        viewModel.onItemMove(2, 0)
+        viewModel.onItemMoveFinished()
+
+        assertEquals(CueSection(0, 0), sectionWhileDragging)
+        assertEquals(CueSection(1, 1), viewModel.clickTrack.section)
+    }
+
+    @Test
+    fun `given repeated cue when removing it and undoing then it repeats again`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onCueRemove(viewModel.cueId(1))
+        val sectionAfterRemoval = viewModel.clickTrack.section
+
+        viewModel.onUndoClick()
+
+        assertNull(sectionAfterRemoval)
+        assertEquals(CueSection(1, 1), viewModel.clickTrack.section)
+    }
+
+    @Test
     fun `given selected cues when dragging one of them then all move together as one step`() = runTest {
         val viewModel = loadedViewModel()
         repeat(2) { viewModel.onAddCueClick() }

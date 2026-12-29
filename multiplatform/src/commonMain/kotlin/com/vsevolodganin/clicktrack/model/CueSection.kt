@@ -25,6 +25,17 @@ fun ClickTrack.nearestPlayedPosition(position: Duration): Duration {
     return position.coerceAtMost(range.lastPosition).coerceAtLeast(range.start)
 }
 
+fun CueSection.following(idsBefore: List<String>, idsAfter: List<String>, movedIds: Set<String> = emptySet()): CueSection? {
+    val ids = idsBefore.slice(indices).toSet()
+    val anchorIds = (ids - movedIds).ifEmpty { ids }
+    val anchors = idsAfter.indices.filter { idsAfter[it] in anchorIds }
+    if (anchors.isEmpty()) return null
+    return CueSection(
+        first = (anchors.first() downTo 0).takeWhile { it == anchors.first() || idsAfter[it] in ids }.last(),
+        last = (anchors.last()..idsAfter.lastIndex).takeWhile { it == anchors.last() || idsAfter[it] in ids }.last(),
+    )
+}
+
 val OpenEndRange<Duration>.lastPosition: Duration get() = endExclusive - LAST_POSITION_MARGIN
 
 class CueSectionPicker(val section: CueSection, val isPickingLast: Boolean = false) {
