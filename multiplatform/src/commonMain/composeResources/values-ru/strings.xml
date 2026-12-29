@@ -210,6 +210,12 @@
     <string name="opened_file_description">Можно сначала послушать. В приложении ничего не останется, пока вы не сохраните.</string>
     <string name="opened_file_duplicate">Уже есть в списке</string>
     <string name="opened_file_nothing_selected">Ничего не выбрано</string>
+    <plurals name="opened_file_played_cues">
+        <item quantity="one">Играет только часть %1$s</item>
+        <item quantity="few">Играют только части %1$s</item>
+        <item quantity="many">Играют только части %1$s</item>
+        <item quantity="other">Играют только части %1$s</item>
+    </plurals>
     <string name="opened_file_save">Сохранить клик-трек</string>
     <plurals name="opened_file_save_count">
         <item quantity="one">Сохранить %1$d клик-трек</item>

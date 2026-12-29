@@ -187,6 +187,10 @@
     <string name="opened_file_description">Listen first if you like. Nothing is kept in the app until you save it.</string>
     <string name="opened_file_duplicate">Already in your list</string>
     <string name="opened_file_nothing_selected">Nothing selected</string>
+    <plurals name="opened_file_played_cues">
+        <item quantity="one">Plays only cue %1$s</item>
+        <item quantity="other">Plays only cues %1$s</item>
+    </plurals>
     <string name="opened_file_save">Save click track</string>
     <plurals name="opened_file_save_count">
         <item quantity="one">Save %1$d click track</item>

@@ -226,7 +226,7 @@ class Player(
     }
 
     private fun isPlayingOutside(loop: Loop?, id: PlayableId, duration: Duration): Boolean {
-        val progress = playbackState.value?.takeIf { it.id == id }?.let { it.realPosition / it.duration }
+        val progress = playbackState.value?.takeIf { it.id == id }?.let { it.playedPosition / it.duration }
         return loop != null && progress != null && duration * progress !in loop
     }
 
@@ -440,6 +440,8 @@ class Player(
         private val isSounding get() = stage == Stage.STARTING || stage == Stage.RUNNING
 
         val realPosition: Duration get() = if (isSounding) position + emissionTime.elapsedNow() else position
+
+        val playedPosition: Duration get() = loop?.let { realPosition.coerceAtMost(it.range.lastPosition) } ?: realPosition
 
         fun timeUntilHeard(latency: Duration): Duration =
             if (stage == Stage.RUNNING) (latency - emissionTime.elapsedNow()).coerceAtLeast(Duration.ZERO) else Duration.ZERO
