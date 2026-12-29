@@ -19,6 +19,6 @@ data class NowPlayingContent(
         val cueName: String,
         val nextLabel: String,
         val cueDuration: Duration,
-        val cueRemaining: Duration,
+        val cueRemaining: Duration?,
     )
 }

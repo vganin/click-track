@@ -8,8 +8,7 @@ struct PlaybackActivityAttributes: ActivityAttributes {
             let strip: [Int]
             let cueIndex: Int
             let nextLabel: String
-            let cueStart: Date
-            let cueEnd: Date
+            let countdown: ClosedRange<Date>?
             let pausedRemainingSeconds: Int?
         }
 

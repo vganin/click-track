@@ -300,9 +300,9 @@ class PlayerService : Service() {
 
     private fun changeTempo(difference: Int) = userPreferences.changeTempo(state.value?.id, difference)
 
-    private fun progressOf(id: PlayableId): Flow<PlayProgress?> {
-        return player.playbackState().map { playbackState -> playbackState?.takeIf { it.id == id }?.progress }
-    }
+    private fun playbackOf(id: PlayableId): Flow<PlaybackState?> = player.playbackState().map { it?.takeIf { it.id == id } }
+
+    private fun progressOf(id: PlayableId): Flow<PlayProgress?> = playbackOf(id).map { it?.progress }
 
     private suspend fun audioFocusComponent() {
         combine(
@@ -353,8 +353,12 @@ class PlayerService : Service() {
             playableContentProvider.clickTrackFlow(id)
                 .filterNotNull()
                 .flatMapLatest { clickTrack ->
-                    clickTrack.currentCueIndex(progressOf(id))
-                        .map { clickTrackNotificationContent(clickTrack, it, isPaused) }
+                    combine(
+                        clickTrack.currentCueIndex(progressOf(id)),
+                        playbackOf(id).map { it?.heldCueIndex }.distinctUntilChanged(),
+                    ) { cueIndex, heldCueIndex ->
+                        clickTrackNotificationContent(clickTrack, cueIndex, isPaused, isHeld = cueIndex == heldCueIndex)
+                    }
                 }
         TwoLayerPolyrhythmId ->
             playableContentProvider.twoLayerPolyrhythmFlow()

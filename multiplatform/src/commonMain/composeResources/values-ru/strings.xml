@@ -262,6 +262,8 @@
     <string name="play_click_track_share_description">Отправляет файл, который можно открыть в Click Track</string>
     <string name="player_service_notification_cue">%1$s, %2$s уд/мин, %3$d/%4$d</string>
     <string name="player_service_notification_faster">Быстрее на %1$d</string>
+    <string name="player_service_notification_held_next_cue">Повторяется, затем %1$s</string>
+    <string name="player_service_notification_held_next_end">Повторяется, затем конец трека</string>
     <string name="player_service_notification_next_cue">Затем %1$s</string>
     <string name="player_service_notification_next_end">Затем конец трека</string>
     <string name="player_service_notification_paused">На паузе</string>

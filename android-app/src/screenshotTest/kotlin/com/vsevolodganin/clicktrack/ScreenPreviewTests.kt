@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Density
 import com.android.tools.screenshot.PreviewTest
 import com.vsevolodganin.clicktrack.export.ExportNotificationPreview
 import com.vsevolodganin.clicktrack.player.PlayingNowNotificationPreview
+import com.vsevolodganin.clicktrack.player.VampPlayingNowNotificationPreview
 import com.vsevolodganin.clicktrack.ui.DrawerPreview
 import com.vsevolodganin.clicktrack.ui.DrawerWithoutExportsPreview
 import com.vsevolodganin.clicktrack.ui.piece.BeatFlashPreview
@@ -529,6 +530,11 @@ fun DarkLandscapeGradualTempoEditCueScreen() = GradualTempoEditCuePreview()
 @Preview(device = DEVICE)
 @Composable
 fun PlayingNowNotification() = PlayingNowNotificationPreview()
+
+@PreviewTest
+@Preview(device = DEVICE)
+@Composable
+fun VampPlayingNowNotification() = VampPlayingNowNotificationPreview()
 
 @PreviewTest
 @Preview(device = DEVICE)

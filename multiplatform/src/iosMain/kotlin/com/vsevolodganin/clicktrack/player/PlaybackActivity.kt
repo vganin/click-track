@@ -27,6 +27,6 @@ data class PlaybackActivityState(
         val cueIndex: Int,
         val nextLabel: String,
         val cueDurationSeconds: Double,
-        val cueRemainingSeconds: Double,
+        val cueRemainingSeconds: Double?,
     )
 }

@@ -166,6 +166,24 @@ class PlayingNowNotificationTest : PlatformTest() {
     }
 
     @Test
+    fun `given held vamp when creating content then it says that the cue repeats before the next one`() = runTest {
+        val isHeld = true
+
+        val content = clickTrackNotificationContent(clickTrack, cueIndex = 0, isPaused = false, isHeld = isHeld)
+
+        assertEquals("Repeats, then Cue 2, 130 BPM, 5/4", content.next)
+    }
+
+    @Test
+    fun `given held vamp in the last cue when creating content then the end of the track comes after it`() = runTest {
+        val isHeld = true
+
+        val content = clickTrackNotificationContent(clickTrack, cueIndex = 1, isPaused = false, isHeld = isHeld)
+
+        assertEquals("Repeats, then the end of the track", content.next)
+    }
+
+    @Test
     fun `given last cue of looped track when creating content then first cue comes next`() = runTest {
         val cueIndex = 1
 
