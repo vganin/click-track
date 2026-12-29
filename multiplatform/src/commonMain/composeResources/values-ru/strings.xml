@@ -163,6 +163,7 @@
     <string name="exports_not_opened_text">Экспортированные файлы находятся в %1$s.</string>
     <string name="general_cancel">Отмена</string>
     <string name="general_change_sign">Сменить знак</string>
+    <string name="general_copy_suffix">(копия)</string>
     <string name="general_done">Готово</string>
     <string name="general_menu">Открыть меню</string>
     <string name="general_metronome_click_track_title">Метроном</string>
@@ -236,6 +237,8 @@
     <string name="play_click_track_count_in">Отсчёт</string>
     <string name="play_click_track_delete">Удалить клик-трек</string>
     <string name="play_click_track_delete_description">Это можно будет сразу отменить</string>
+    <string name="play_click_track_duplicate">Дублировать клик-трек</string>
+    <string name="play_click_track_duplicate_description">Открывает копию для редактирования</string>
     <string name="play_click_track_edit">Редактировать</string>
     <string name="play_click_track_end">Конец трека</string>
     <string name="play_click_track_export_to_audio_file">Экспортировать в аудиофайл</string>

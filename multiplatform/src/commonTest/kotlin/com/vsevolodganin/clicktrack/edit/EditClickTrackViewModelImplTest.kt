@@ -238,8 +238,18 @@ class EditClickTrackViewModelImplTest : MainDispatcherTest() {
 
         viewModel.onCueDuplicate(viewModel.cueId(0))
 
-        assertEquals(listOf<String?>("First", "First", "Second"), viewModel.clickTrack.cues.map { it.name })
+        assertEquals(listOf<String?>("First", "First general_copy_suffix", "Second"), viewModel.cueNames)
         assertEquals(1, viewModel.state.value!!.selectedCueIndex)
+    }
+
+    @Test
+    fun `given cue without a name when duplicating it then copy has no name either`() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onCueNameChange(viewModel.cueId(0), "")
+
+        viewModel.onCueDuplicate(viewModel.cueId(0))
+
+        assertEquals(listOf(null, "Second"), viewModel.cueNames.drop(1))
     }
 
     @Test

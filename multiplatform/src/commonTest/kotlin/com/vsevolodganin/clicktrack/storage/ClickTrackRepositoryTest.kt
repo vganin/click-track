@@ -5,6 +5,7 @@ import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.ClickTrackId
 import com.vsevolodganin.clicktrack.model.ClickTrackWithSpecificId
+import com.vsevolodganin.clicktrack.model.CueSection
 import com.vsevolodganin.clicktrack.model.DefaultCue
 import com.vsevolodganin.clicktrack.premade.PreMadeClickTracks
 import com.vsevolodganin.clicktrack.testutil.createTestDatabase
@@ -104,6 +105,39 @@ class ClickTrackRepositoryTest {
         repository.updateOrdering(listOf(secondId, firstId))
 
         assertEquals(listOf(secondId, firstId), repository.getAll().first().map { it.id })
+    }
+
+    @Test
+    fun `given stored click tracks when duplicating the first one then its copy is put right after it`() = runTest {
+        val firstId = repository.insert(first)
+        val secondId = repository.insert(second)
+
+        val copyId = repository.duplicate(firstId, name = "Copy")!!
+
+        val expected = listOf(firstId to first, copyId to first.copy(name = "Copy"), secondId to second)
+        assertEquals(expected.map { (id, clickTrack) -> ClickTrackWithSpecificId(id, clickTrack) }, repository.getAll().first())
+    }
+
+    @Test
+    fun `given click track with repeated cues and a vamp when duplicating it then its copy keeps them`() = runTest {
+        val clickTrack = second.copy(
+            cues = listOf(DefaultCue, DefaultCue.copy(isVamp = true)),
+            tempoOffset = BeatsPerMinuteOffset(5),
+            section = CueSection(first = 0, last = 1),
+        )
+        val id = repository.insert(clickTrack)
+
+        val copyId = repository.duplicate(id, name = "Copy")!!
+
+        assertEquals(clickTrack.copy(name = "Copy"), repository.getById(copyId).first()?.value)
+    }
+
+    @Test
+    fun `given missing click track when duplicating it then nothing is stored`() = runTest {
+        val copyId = repository.duplicate(ClickTrackId.Database(42), name = "Copy")
+
+        assertNull(copyId)
+        assertEquals(emptyList(), repository.getAll().first())
     }
 
     @Test

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileUpload
@@ -100,6 +101,8 @@ import clicktrack.multiplatform.generated.resources.play_click_track_count_in
 import clicktrack.multiplatform.generated.resources.play_click_track_cue_position
 import clicktrack.multiplatform.generated.resources.play_click_track_delete
 import clicktrack.multiplatform.generated.resources.play_click_track_delete_description
+import clicktrack.multiplatform.generated.resources.play_click_track_duplicate
+import clicktrack.multiplatform.generated.resources.play_click_track_duplicate_description
 import clicktrack.multiplatform.generated.resources.play_click_track_edit
 import clicktrack.multiplatform.generated.resources.play_click_track_end
 import clicktrack.multiplatform.generated.resources.play_click_track_export_to_audio_file
@@ -918,6 +921,10 @@ private fun MoreSheet(
     ) { shownContent ->
         when (shownContent) {
             MoreSheetContent.Options -> MoreOptions(
+                onDuplicate = {
+                    onDismiss()
+                    viewModel.onDuplicateClick()
+                },
                 onShare = {
                     onDismiss()
                     viewModel.onShareClick()
@@ -942,12 +949,19 @@ private fun MoreSheet(
 
 @Composable
 private fun MoreOptions(
+    onDuplicate: () -> Unit,
     onShare: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OptionRow(
+            icon = Icons.Default.ContentCopy,
+            title = stringResource(Res.string.play_click_track_duplicate),
+            description = stringResource(Res.string.play_click_track_duplicate_description),
+            onClick = onDuplicate,
+        )
         OptionRow(
             icon = Icons.Default.Share,
             title = stringResource(Res.string.play_click_track_share),
@@ -1120,6 +1134,8 @@ fun PlayClickTrackScreenPreview(
 
             override fun onRemoveClick() = Unit
 
+            override fun onDuplicateClick() = Unit
+
             override fun onShareClick() = Unit
 
             override fun onExportClick() = Unit
@@ -1135,7 +1151,7 @@ fun PlayClickTrackSectionScreenPreview() = PlayClickTrackScreenPreview(position 
 @Composable
 fun PlayClickTrackMoreOptionsPreview() = ClickTrackTheme {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        MoreOptions(onShare = {}, onExport = {}, onDelete = {}, modifier = Modifier.padding(20.dp))
+        MoreOptions(onDuplicate = {}, onShare = {}, onExport = {}, onDelete = {}, modifier = Modifier.padding(20.dp))
     }
 }
 

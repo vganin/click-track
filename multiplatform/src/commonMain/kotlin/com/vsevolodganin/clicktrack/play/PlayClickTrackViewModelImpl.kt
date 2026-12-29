@@ -1,10 +1,13 @@
 package com.vsevolodganin.clicktrack.play
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.router.stack.navigate
 import com.arkivanov.decompose.router.stack.pop
 import com.vsevolodganin.clicktrack.ScreenConfiguration
 import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ClickTrackRemover
+import com.vsevolodganin.clicktrack.common.StringResolver
+import com.vsevolodganin.clicktrack.common.copyName
 import com.vsevolodganin.clicktrack.export.InAppExport
 import com.vsevolodganin.clicktrack.model.ClickTrack
 import com.vsevolodganin.clicktrack.model.CuePosition
@@ -50,6 +53,7 @@ class PlayClickTrackViewModelImpl(
     private val playerServiceAccess: PlayerServiceAccess,
     override val inAppExport: InAppExport,
     private val sharing: ClickTrackSharing,
+    private val stringResolver: StringResolver,
 ) : PlayClickTrackViewModel, ComponentContext by componentContext {
 
     @AssistedFactory
@@ -195,6 +199,18 @@ class PlayClickTrackViewModelImpl(
             clickTrackRemover.remove(listOf(config.id))
             withContext(Dispatchers.Main) {
                 navigation.pop()
+            }
+        }
+    }
+
+    override fun onDuplicateClick() {
+        val name = state.value?.clickTrack?.value?.name ?: return
+        scope.launch {
+            val copyId = clickTrackRepository.duplicate(config.id, stringResolver.copyName(name)) ?: return@launch
+            withContext(Dispatchers.Main) {
+                navigation.navigate { stack ->
+                    stack - config + ScreenConfiguration.PlayClickTrack(copyId) + ScreenConfiguration.EditClickTrack(copyId)
+                }
             }
         }
     }

@@ -12,6 +12,7 @@ import com.vsevolodganin.clicktrack.ScreenStackNavigation
 import com.vsevolodganin.clicktrack.common.ItemSelection
 import com.vsevolodganin.clicktrack.common.NewClickTrackNameSuggester
 import com.vsevolodganin.clicktrack.common.StringResolver
+import com.vsevolodganin.clicktrack.common.copyName
 import com.vsevolodganin.clicktrack.model.BeatsPerMinute
 import com.vsevolodganin.clicktrack.model.BeatsPerMinuteOffset
 import com.vsevolodganin.clicktrack.model.ClickTrack
@@ -57,6 +58,7 @@ class EditClickTrackViewModelImpl(
         ): EditClickTrackViewModelImpl
     }
 
+    private val scope = coroutineScope()
     private val history = instanceKeeper.getOrCreate(key = "history") { EditHistory() }
     private val _state: MutableStateFlow<EditClickTrackState?> = MutableStateFlow(consumeSavedState())
     private val _removedCues: MutableStateFlow<RemovedCues?> = MutableStateFlow(null)
@@ -87,7 +89,7 @@ class EditClickTrackViewModelImpl(
 
     init {
         if (_state.value == null) {
-            coroutineScope().launch {
+            scope.launch {
                 val clickTrack = if (config.id == null) newClickTrack() else clickTrackRepository.getById(config.id).firstOrNull()?.value
                 val initialState = clickTrack?.toEditState() ?: return@launch
                 savedClickTrack = initialState.toClickTrack()
@@ -206,11 +208,17 @@ class EditClickTrackViewModelImpl(
         )
     }
 
-    override fun onCueDuplicate(id: String) = edit(EditChange.Single) {
-        val index = cues.indexOfFirst { it.id == id }
-        if (index < 0) return@edit this
-        val duplicate = EditCueState(cue = cues[index].cue)
-        withCues(cues.toMutableList().apply { add(index + 1, duplicate) }).copy(selectedCueId = duplicate.id)
+    override fun onCueDuplicate(id: String) {
+        val cue = _state.value?.cues?.firstOrNull { it.id == id }?.cue ?: return
+        scope.launch(Dispatchers.Main) {
+            val copyName = cue.name?.takeIf(String::isNotBlank)?.let { stringResolver.copyName(it) }
+            edit(EditChange.Single) {
+                val index = cues.indexOfFirst { it.id == id }
+                if (index < 0) return@edit this
+                val duplicate = EditCueState(cue = cue.copy(name = copyName))
+                withCues(cues.toMutableList().apply { add(index + 1, duplicate) }).copy(selectedCueId = duplicate.id)
+            }
+        }
     }
 
     override fun onCueNameChange(id: String, name: String) = editCue(id, EditChange.CueName(id)) {
