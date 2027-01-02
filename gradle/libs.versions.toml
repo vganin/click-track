@@ -62,7 +62,7 @@ sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", 
 sqldelight-nativeDriver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
 sqldelight-sqliteDriver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
-testParameterInjector = "com.google.testparameterinjector:test-parameter-injector:1.25"
+testParameterInjector = "com.google.testparameterinjector:test-parameter-injector:1.26"
 turbine = "app.cash.turbine:turbine:1.2.1"
 uuid = "com.benasher44:uuid:0.8.4"
 
